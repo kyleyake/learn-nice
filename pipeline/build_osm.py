@@ -76,7 +76,6 @@ def from_overture():
   for typ in('water','land_use','land','infrastructure'):
     for line in open(f'{SRC}/ov/{typ}.geojsonseq'):
       f=json.loads(line);p=f['properties']
-      if typ=='land' and p.get('class') in('tree',):continue
       if typ=='infrastructure' and p.get('subtype') not in('transit','bridge','tower','pier','airport','pedestrian'):continue
       t=dict(p.get('source_tags') or []);t['@id']=p['@id']
       if name(p):t['name']=name(p)
@@ -108,7 +107,7 @@ def quartier_of(pt):
   return None
 
 # ---------- 3. Basemap layers
-out={k:open(f'{LAY}/{k}.geojsonseq','w') for k in['water','waterway','landcover','buildings','roads','transit','stations','depth']}
+out={k:open(f'{LAY}/{k}.geojsonseq','w') for k in['water','waterway','landcover','buildings','roads','transit','stations','depth','trees']}
 def emit(layer,geom,props,minzoom=None):
   f={'type':'Feature','properties':props,'geometry':geom if isinstance(geom,dict) else mapping(geom)}
   out[layer].write(json.dumps(f,separators=(',',':'))+'\n')
@@ -150,14 +149,20 @@ def parse_h(v):
   return float(m.group(1)) if m else None
 CSS={'white':'#f4f1ea','beige':'#e8d9b5','yellow':'#ecd27c','lightyellow':'#f2e6b0','orange':'#e0904a','red':'#b5473a','pink':'#e3a495','brown':'#9a6a45','grey':'#a8a39b','gray':'#a8a39b','lightgrey':'#cfcac2',
  'darkgrey':'#7d7a74','cream':'#efe2c4','ochre':'#d9a35b','tan':'#d2b48c','salmon':'#e39a80','terracotta':'#c9694a','green':'#8aa37b','blue':'#8fa8c0','black':'#55524e','silver':'#c4c4c4','maroon':'#8a3b2e','gold':'#d9b45b','sand':'#e3cfa3','ivory':'#f2ecd9','khaki':'#cdbb85','peach':'#efc39f','coral':'#e5866f','olive':'#9a9459','purple':'#9b7fa5','violet':'#a58fb5'}
+def soften(h,k=.35):
+  r,g,b=(int(h[i:i+2],16) for i in(1,3,5));m=(r+g+b)/3
+  r,g,b=(int(x+(m-x)*k*.6+(236-x)*k*.4) for x in(r,g,b))
+  return '#%02x%02x%02x'%tuple(max(0,min(255,x)) for x in(r,g,b))
 def colour_of(v):
+  c=_colour_of(v);return soften(c) if c else None
+def _colour_of(v):
   if not v:return None
   v=v.strip().lower().replace(' ','')
   if re.match(r'^#[0-9a-f]{6}$',v):return v
   if re.match(r'^#[0-9a-f]{3}$',v):return '#'+''.join(c*2 for c in v[1:])
   return CSS.get(v)
 # Niçois palette, weighted: pale yellows and ochres most common, then terracotta and Genoese red
-PAL=['#ecd9a0','#e9cf8e','#e6b980','#d9a35b','#efe2c4','#f1e4c8','#e3a495','#d98c6a','#c9694a','#b5473a','#e8c49a','#dcb06e','#f0d9b0','#cf8a5a']
+PAL=['#ecd9a0','#e9cf8e','#e6b980','#d9a35b','#efe2c4','#f1e4c8','#e3a495','#d98c6a','#c4704f','#b3584a','#e8c49a','#dcb06e','#f0d9b0','#cf8a5a']
 WALLWT=[10,8,9,8,7,6,5,4,4,3,6,5,6,3]
 PALW=[c for c,w in zip(PAL,WALLWT) for _ in range(w)]
 MODERN=['#f1ede4','#e9e4da','#ddd8cf','#efe6d4','#e6dccb']
@@ -220,6 +225,9 @@ for f in F:
       p={'k':'tram' if rw in('tram','light_rail') else 'rail','tn':1 if t.get('tunnel') else 0}
       if lines:p['ref']=lines[0];p['refs']=' '.join(lines);p['col']=colour.get(lines[0],'')
       emit('transit',g,p,z)
+  if gt=='Point' and t.get('natural')=='tree':
+    palm=any('palm' in str(t.get(k,'')).lower() or str(t.get(k,'')).startswith(('Phoenix','Washingtonia','Trachycarpus','Chamaerops','Butia','Syagrus')) for k in('genus','species','taxon','leaf_type','species:fr','genus:fr'))
+    emit('trees',g,{'p':1} if palm else {});continue
   if gt=='Point':
     rw=t.get('railway');n=t.get('name')
     if n and (rw in('station','halt') or rw=='tram_stop'):

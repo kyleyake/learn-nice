@@ -10,7 +10,7 @@ for f in water depth landcover waterway roads transit stations; do
 done
 common=(-q --force --read-parallel --no-tile-size-limit --no-feature-limit --simplification=4)
 tippecanoe "${common[@]}" -o $T/base.pmtiles -Z10 -z15 "${args[@]}" --drop-densest-as-needed
-tippecanoe "${common[@]}" -o $T/bld.pmtiles -Z13 -z15 -L "{\"file\":\"$L/buildings.geojsonseq\",\"layer\":\"buildings\"}" --no-tiny-polygon-reduction
+tippecanoe "${common[@]}" -o $T/bld.pmtiles -Z13 -z15 -L "{\"file\":\"$L/buildings.geojsonseq\",\"layer\":\"buildings\"}" -L "{\"file\":\"$L/trees.geojsonseq\",\"layer\":\"trees\"}" --no-tiny-polygon-reduction
 tile-join -q --force -o app/nice.pmtiles --no-tile-size-limit \
   --attribution='<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>' --name='Learn Nice basemap' \
   $T/base.pmtiles $T/bld.pmtiles

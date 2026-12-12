@@ -237,6 +237,7 @@ function style(){return{version:8,glyphs:BASE+'fonts/{fontstack}/{range}.pbf',
  layers:[
   {id:'bg',type:'background',paint:{'background-color':C.land}},
   {id:'lc',type:'fill',source:'base','source-layer':'landcover',paint:{'fill-color':['match',['get','k'],...Object.entries(LCC).flat(),'#e8e2d6'],'fill-opacity':['match',['get','k'],'plaza',.9,'beach',1,.85]}},
+  {id:'beach',type:'fill',source:'base','source-layer':'landcover',minzoom:13,filter:['==',['get','k'],'beach'],paint:{'fill-pattern':'pebbles','fill-opacity':.95}},
   {id:'hills',type:'hillshade',source:'demh',paint:{'hillshade-shadow-color':'#5b4632','hillshade-highlight-color':'#fffaf0','hillshade-accent-color':'#6d5a45','hillshade-exaggeration':.45,'hillshade-illumination-direction':315}},
   {id:'water',type:'fill',source:'base','source-layer':'water',paint:{'fill-color':C.sea}},
   {id:'depth',type:'fill',source:'base','source-layer':'depth',paint:{'fill-color':['match',['get','d'],...DEPTH,C.sea],'fill-antialias':false}},
@@ -264,7 +265,7 @@ function addLayers(){
   map.addLayer({id:'qfill',type:'fill',source:'q',paint:{'fill-color':qColor,'fill-opacity':.10}});
   map.addLayer({id:'qprog',type:'fill',source:'q',filter:['in',['get','id'],['literal',[]]],paint:{'fill-color':'#16a06a','fill-opacity':.25}});
   map.addLayer({id:'rprog',type:'line',source:'r',filter:['in',['get','id'],['literal',[]]],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#16a06a','line-width':['interpolate',['linear'],['zoom'],12,2.5,16,9]}});
-  map.addLayer({id:'qcase',type:'line',source:'q',layout:{'line-join':'round'},paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],11,2.5,16,7],'line-opacity':.9}});
+  map.addLayer({id:'qcase',type:'line',source:'q',layout:{'line-join':'round'},paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],11,1.5,16,4],'line-opacity':.55}});
   map.addLayer({id:'qline',type:'line',source:'q',layout:{'line-join':'round'},paint:{'line-color':qColor,'line-width':['interpolate',['linear'],['zoom'],11,1.2,16,3],'line-dasharray':[3,1.5]}});
   map.addLayer({id:'hlqf',type:'fill',source:'q',filter:['==',['get','id'],-1],paint:{'fill-color':'#ff6a3d','fill-opacity':.28}});
   map.addLayer({id:'hlql',type:'line',source:'q',filter:['==',['get','id'],-1],paint:{'line-color':'#ff6a3d','line-width':4}});
@@ -273,6 +274,8 @@ function addLayers(){
   map.addLayer({id:'hl',type:'line',source:'r',filter:['==',['get','id'],-1],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff6a3d','line-width':['interpolate',['linear'],['zoom'],12,4,16,11]}});
   map.addLayer({id:'bld',type:'fill-extrusion',source:'base','source-layer':'buildings',minzoom:13,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':['interpolate',['linear'],['zoom'],13,0,13.6,['get','h']],'fill-extrusion-base':['get','mh'],'fill-extrusion-opacity':.95,'fill-extrusion-vertical-gradient':true}});
   map.addLayer({id:'roof',type:'fill-extrusion',source:'base','source-layer':'buildings',minzoom:15,paint:{'fill-extrusion-color':['get','rc'],'fill-extrusion-height':['+',['get','h'],.05],'fill-extrusion-base':['max',['get','mh'],['-',['get','h'],.7]],'fill-extrusion-opacity':.95,'fill-extrusion-vertical-gradient':false}});
+  map.addLayer({id:'tree',type:'circle',source:'base','source-layer':'trees',minzoom:15,filter:['!',['has','p']],paint:{'circle-radius':['interpolate',['exponential',2],['zoom'],15,1.6,18,7],'circle-color':'#5b8f4e','circle-opacity':.85,'circle-pitch-alignment':'map','circle-stroke-color':'#3f6c36','circle-stroke-width':.6}});
+  map.addLayer({id:'palms',type:'symbol',source:'base','source-layer':'trees',minzoom:15,filter:['has','p'],layout:{'icon-image':'palm','icon-anchor':'bottom','icon-size':['interpolate',['linear'],['zoom'],15,.45,18,1],'icon-allow-overlap':true,'icon-pitch-alignment':'viewport'}});
   map.addLayer({id:'stn',type:'circle',source:'base','source-layer':'stations',minzoom:12.5,paint:{'circle-radius':['interpolate',['linear'],['zoom'],13,2.5,17,6],'circle-color':'#ffffff','circle-stroke-color':['match',['get','k'],'tram','#c8102e','#41607a'],'circle-stroke-width':['interpolate',['linear'],['zoom'],13,1.5,17,3]}});
   map.addLayer({id:'fbline',type:'line',source:'fb',filter:['==',['geometry-type'],'LineString'],paint:{'line-color':'#e5484d','line-width':3,'line-dasharray':[2,1.5]}});
   map.addLayer({id:'hit',type:'line',source:'r',filter:['has','id'],paint:{'line-width':26,'line-opacity':0}});
@@ -294,7 +297,19 @@ function maskOf(g){
   return{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[[6.9,43.5],[7.6,43.5],[7.6,43.95],[6.9,43.95],[6.9,43.5]],...holes]}};
 }
 const PINSVG=k=>'<svg xmlns="http://www.w3.org/2000/svg" width="68" height="84" viewBox="0 0 34 42"><path d="M17 41C17 41 3 26 3 16a14 14 0 0 1 28 0c0 10-14 25-14 25z" fill="'+KIND[k][1]+'" stroke="#fff" stroke-width="2.5"/><g transform="translate(7 6) scale(.83)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICON[k]+'</g></svg>';
-function loadPins(){return Promise.all(Object.keys(KIND).map(k=>new Promise(res=>{const img=new Image(68,84);img.onload=()=>{try{if(!map.hasImage('pin-'+k))map.addImage('pin-'+k,img,{pixelRatio:2})}catch(e){}res()};img.onerror=()=>res();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(PINSVG(k))})))}
+function patternImages(){
+  const c=document.createElement('canvas');c.width=c.height=48;const g=c.getContext('2d');if(!g||!g.fillRect)return;
+  g.fillStyle='#d8d1c3';g.fillRect(0,0,48,48);let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const cols=['#c9c1b2','#e6e0d5','#bdb5a6','#efe9df','#cfc6b5','#a9a194'];
+  for(let i=0;i<70;i++){g.fillStyle=cols[i%cols.length];g.beginPath();g.ellipse(rnd()*48,rnd()*48,1+rnd()*2.2,.8+rnd()*1.6,rnd()*3,0,7);g.fill()}
+  try{if(!map.hasImage('pebbles'))map.addImage('pebbles',g.getImageData(0,0,48,48),{pixelRatio:2})}catch(e){}
+  const p=document.createElement('canvas');p.width=40;p.height=56;const h=p.getContext('2d');
+  h.strokeStyle='#7a5a3a';h.lineWidth=3;h.beginPath();h.moveTo(20,55);h.quadraticCurveTo(22,35,20,20);h.stroke();
+  h.fillStyle='#3f7d3a';for(let a=0;a<7;a++){const t=a/7*Math.PI*2;h.beginPath();h.ellipse(20+Math.cos(t)*9,18+Math.sin(t)*5,10,3.2,t,0,7);h.fill()}
+  h.fillStyle='#4f9447';h.beginPath();h.arc(20,18,4,0,7);h.fill();
+  try{if(!map.hasImage('palm'))map.addImage('palm',h.getImageData(0,0,40,56),{pixelRatio:2})}catch(e){}
+}
+function loadPins(){patternImages();return Promise.all(Object.keys(KIND).map(k=>new Promise(res=>{const img=new Image(68,84);img.onload=()=>{try{if(!map.hasImage('pin-'+k))map.addImage('pin-'+k,img,{pixelRatio:2})}catch(e){}res()};img.onerror=()=>res();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(PINSVG(k))})))}
 const LMLAYERS=['lmhot','lm1','lm2','lm3'];
 function pinMode(mode,dimIds){
   const tf=mode==='label'?['case',['in',['get','id'],['literal',[hideId,...hideLm]]],'',['get','n']]:'';
@@ -723,7 +738,7 @@ Promise.all(['meta','roads','quartiers','qlabels','city','landmarks'].map(n=>fet
   let ok=true;try{const c=document.createElement('canvas');ok=!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){ok=false}
   if(!ok){$('#nogl').style.display='grid';return}
   const proto=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',proto.tile);
-  try{map=new maplibregl.Map({container:'map',style:style(),bounds:[[7.2,43.66],[7.33,43.75]],pitch:45,bearing:-10,maxPitch:70,minZoom:10.5,maxBounds:[[7.0,43.55],[7.5,43.88]],attributionControl:{compact:true},maxTileCacheZoomLevels:3,fadeDuration:150});window.__map=map}catch(e){$('#nogl').style.display='grid';return}
+  try{map=new maplibregl.Map({container:'map',style:style(),bounds:[[7.2,43.66],[7.33,43.75]],pitch:45,bearing:-10,maxPitch:70,minZoom:10.5,maxBounds:[[7.0,43.55],[7.5,43.88]],attributionControl:{compact:true},maxTileCacheZoomLevels:3,fadeDuration:150,pixelRatio:Math.min(devicePixelRatio||1,2)});window.__map=map}catch(e){$('#nogl').style.display='grid';return}
   map.on('load',async()=>{await loadPins();addLayers();setTerrain();setup();goHome()});
   map.on('error',e=>{console.error('map',e&&e.error&&e.error.message)});
 }).catch(err=>{body.innerHTML='<p>The map data did not load ('+esc(err.message)+'). Reopen the page to try again.</p>'});
