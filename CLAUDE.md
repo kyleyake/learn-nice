@@ -2,13 +2,18 @@
 
 A phone-first web app for memorising every street, quartier and landmark of Nice, France, on a 3D map. Owner: Kyle, who lives in Nice and is learning French. Mostly used on an iPhone.
 
-## Current state (v0, moved from a claude.ai artifact)
+## Current state (v1)
 
-- `app/` is a static site: `index.html` (all UI and logic), MapLibre GL 4.7.1 bundled locally, `data/*.json`, basemap tiles in `app/tiles/{z}/{x}/{y}.txt` (base64 vector tiles, z10-14), glyphs in `app/fonts/*/*.txt` (base64). The base64 trick and the custom `nb://` protocol in `index.html` exist only because the artifact host refused binary files. Replace them with normal `.pbf` or one `.pmtiles` file on GitHub Pages.
-- `pipeline/build_data.py` builds `app/data/` (roads merged by name, quartiers, landmarks, lessons, street adjacency). `pipeline/build_tiles.py` cuts the tiles.
-- `tests/sim.js` runs a simulated learner through every screen in jsdom with a fake map, and validates every layer and filter with the MapLibre style spec. Run it after every change: `cd tests && npm i jsdom@24 @maplibre/maplibre-gl-style-spec@20 && node sim.js`.
+- `app/` is a static site: `index.html` (all UI and logic), MapLibre GL JS 5.24 and pmtiles.js bundled locally, `data/*.json`, basemap `nice.pmtiles` (vector, z10-15), terrain `terrain.pmtiles` (terrarium WebP, z8-13), glyphs `fonts/*/*.pbf`, Outfit font self-hosted. Needs an HTTP server with Range requests (GitHub Pages has them; `python -m http.server` does not, use `npx http-server`).
+- Data build (all in `pipeline/`, inputs in `sources/`, git-ignored):
+  1. `fetch_overture.py`: OpenStreetMap-derived roads, rail, buildings (height, levels, colours), water, land use from Overture Maps on S3 (ODbL). Used because Geofabrik and Overpass were unreachable from the build machine; `fetch_osm.sh` + osmium is the OSM-direct path and `build_osm.py` reads either.
+  2. `wikidata_sparql.py`: landmarks (items located in Nice with coordinates, sitelinks) and streets with "named after" (P138). `wikidata_people.py`: matches the person part of a street name to a Wikidata human. Wikidata Query Service is rate-limited to about 1 request a minute.
+  3. `build_terrain.py fetch` then `build_terrain.py`: AWS Terrain Tiles -> `app/terrain.pmtiles`, sea-depth bands.
+  4. `build_osm.py`: streets merged by name (incl. pedestrian, steps, squares), adjacency, quartier assignment, landmarks (tiers), lessons (`lessons.json` + auto), hooks (`hooks.tsv` hand-written, then Wikidata), basemap layers. Item ids are stable through `ids.json`.
+  5. `build_tiles.sh`: tippecanoe -> `app/nice.pmtiles`. Do not put per-feature `tippecanoe.minzoom` in the input: tippecanoe 2.49 then drops most features.
+- `tests/sim.js` runs a simulated learner through every screen in jsdom with a fake map, and validates every layer and filter with the MapLibre style spec. `tests/shots.js` takes phone screenshots with real WebGL (SwiftShader). Run both after every change: `cd tests && npm i jsdom@24 @maplibre/maplibre-gl-style-spec@20 && node sim.js`, then serve `app/` and `node shots.js`.
 
-## Where the v0 data came from (all were workarounds)
+## Where the v0 data came from (replaced in v1, kept for history)
 
 The old workspace couldn't reach OpenStreetMap, so v0 uses other people's GitHub files:
 - Roads: `data/NCE/roads.geojson.gz` and basemap `NCE.pmtiles` from github.com/pierreggt/subway-builder-nice (OSM-derived; car roads only).
@@ -16,12 +21,12 @@ The old workspace couldn't reach OpenStreetMap, so v0 uses other people's GitHub
 - Quartiers: 41 polygons from INSEE/IGN Contours IRIS, via github.com/WizyxGH/Maioun (`frontend/src/district-boundaries.generated.ts`). Licence Ouverte, credit required.
 - Landmarks: 19 positions typed by hand and checked against nearby streets. Approximate.
 
-## Known gaps to fix first
+## Known gaps
 
-1. Pedestrian streets are missing: Cours Saleya, Rue Masséna, Rue Paradis, Rue Droite, all of Vieux-Nice's lanes. Avenue Malausséna and Rue de la République are only partly there (tram sections). No tram or rail lines.
-2. Landmark positions are hand-made. Use OSM or Wikidata coordinates.
-3. The 3D map has never been seen running. The old preview had WebGL off. Get a headless browser with WebGL working (Playwright Chromium with `--use-angle=swiftshader` or `--enable-unsafe-swiftshader`) and screenshot phone-sized views before trusting any visual change.
-4. Street "length" was dropped because dual carriageways double it. Compute it properly from a centreline if you bring it back.
+1. Tram lines are drawn in one colour: Overture keeps no route numbers (L1, L2, L3). The OSM-direct path (`fetch_osm.sh`) would give them.
+2. Street hooks exist for core-lesson streets (hand-written) and Wikidata matches; most minor streets have none.
+3. Street "length" is still not shown (dual carriageways double it).
+4. Frame rate can't be measured here (SwiftShader runs on the CPU); check on the iPhone.
 
 ## Plan
 

@@ -1,0 +1,198 @@
+[
+ {
+  "t": "The seafront and the spine",
+  "d": "Seven roads every Niçois uses to find their way.",
+  "items": [
+   "Promenade des Anglais",
+   "Quai des États-Unis",
+   "Avenue Jean Médecin",
+   "Boulevard Victor Hugo",
+   "Boulevard Gambetta",
+   "Voie Pierre Mathis",
+   "Boulevard Jean Jaurès"
+  ]
+ },
+ {
+  "t": "Squares and landmarks of the centre",
+  "d": "Anchors you can see from far away.",
+  "items": [
+   "Place Masséna",
+   "Place Garibaldi",
+   "Promenade du Paillon",
+   "Colline du Château",
+   "Cours Saleya",
+   "Opéra de Nice",
+   "Cathédrale Sainte-Réparate",
+   "Port Lympia",
+   "Hôtel Negresco",
+   "Jardin Albert Ier",
+   "MAMAC",
+   "Acropolis",
+   "Gare Nice-Ville"
+  ]
+ },
+ {
+  "t": "Quartiers of the centre",
+  "d": "Where one neighbourhood ends and the next begins.",
+  "items": [
+   "Vieux-Nice",
+   "Le Port",
+   "Jean Médecin",
+   "Thiers",
+   "Rue de France",
+   "Gambetta",
+   "Carabacel",
+   "Libération",
+   "Saint-Roch",
+   "Riquier",
+   "Cimiez",
+   "Mont Boron",
+   "Baumettes",
+   "Saint-Philippe"
+  ]
+ },
+ {
+  "t": "Carré d'Or and the Musiciens",
+  "d": "The grid between the Promenade and the station.",
+  "items": [
+   "Rue de France",
+   "Rue de la Buffa",
+   "Avenue de Verdun",
+   "Avenue de Suède",
+   "Rue de la Liberté",
+   "Rue Alphonse Karr",
+   "Rue du Maréchal Joffre",
+   "Rue Pastorelli",
+   "Rue de Rivoli",
+   "Rue Meyerbeer",
+   "Rue Rossini",
+   "Rue Dalpozzo",
+   "Rue Verdi"
+  ]
+ },
+ {
+  "t": "Around Jean Médecin and Thiers",
+  "d": "Shopping streets and the station district.",
+  "items": [
+   "Avenue Thiers",
+   "Avenue Durante",
+   "Avenue Georges Clemenceau",
+   "Avenue du Maréchal Foch",
+   "Avenue Notre-Dame",
+   "Rue Pertinax",
+   "Rue Gioffredo",
+   "Rue de l'Hôtel des Postes",
+   "Boulevard Dubouchage",
+   "Rue Biscarra",
+   "Rue de Belgique",
+   "Rue d'Italie",
+   "Rue Lamartine",
+   "Rue de Russie",
+   "Rue Hancy",
+   "Basilique Notre-Dame",
+   "Nice Étoile"
+  ]
+ },
+ {
+  "t": "Vieux-Nice to the Port",
+  "d": "Old town edges, Garibaldi and the harbour.",
+  "items": [
+   "Rue de la Préfecture",
+   "Rue Rossetti",
+   "Rue Cassini",
+   "Rue Bonaparte",
+   "Quai Lunel",
+   "Quai Papacino",
+   "Boulevard Stalingrad",
+   "Boulevard Franck Pilatte",
+   "Boulevard Carnot",
+   "Rue Barla",
+   "Rue Arson",
+   "Boulevard Risso",
+   "Rue Smolett",
+   "Rue Fodéré",
+   "Place de l'Ile de Beauté"
+  ]
+ },
+ {
+  "t": "Inside Vieux-Nice",
+  "d": "The pedestrian lanes and squares of the old town.",
+  "items": [
+   "Cours Saleya",
+   "Rue Droite",
+   "Rue Pairolière",
+   "Rue Saint-François de Paule",
+   "Place Rossetti",
+   "Place Saint-François",
+   "Rue de la Boucherie",
+   "Rue du Marché",
+   "Rue Benoît Bunico",
+   "Rue du Collet",
+   "Place du Palais de Justice",
+   "Rue de la Loge",
+   "Place Charles Felix"
+  ]
+ },
+ {
+  "t": "The pedestrian centre",
+  "d": "Car-free streets between Masséna and the sea.",
+  "items": [
+   "Rue Masséna",
+   "Rue Paradis",
+   "Place Magenta",
+   "Rue Massenet",
+   "Rue Halévy",
+   "Rue du Congrès"
+  ]
+ },
+ {
+  "t": "North: Libération to Cimiez",
+  "d": "Up the hill to the museums.",
+  "items": [
+   "Avenue Malausséna",
+   "Boulevard Gorbella",
+   "Boulevard de Cimiez",
+   "Boulevard Carabacel",
+   "Avenue Alfred Borriglione",
+   "Avenue Saint-Lambert",
+   "Boulevard Raimbaldi",
+   "Boulevard Joseph Garnier",
+   "Avenue Cyrille Besset",
+   "Avenue des Arènes de Cimiez",
+   "Boulevard Saint-Roch",
+   "Musée Chagall",
+   "Musée Matisse",
+   "Monastère de Cimiez"
+  ]
+ },
+ {
+  "t": "West: Fabron to the airport",
+  "d": "The long boulevards of the west.",
+  "items": [
+   "Avenue de la Californie",
+   "Boulevard René Cassin",
+   "Boulevard de la Madeleine",
+   "Boulevard François Grosso",
+   "Caucade",
+   "Avenue de Fabron",
+   "Roquebillière",
+   "Route de Grenoble",
+   "Boulevard Impératrice Eugénie",
+   "Cathédrale Saint-Nicolas",
+   "Allianz Riviera",
+   "Aéroport Nice Côte d'Azur"
+  ]
+ },
+ {
+  "t": "East: the Port to Mont Boron",
+  "d": "Corniches and the eastern hills.",
+  "items": [
+   "Boulevard du Mont Boron",
+   "Boulevard Princesse Grâce de Monaco",
+   "Route de Turin",
+   "Boulevard Pasteur",
+   "Boulevard de l'Observatoire",
+   "Observatoire de Nice"
+  ]
+ }
+]

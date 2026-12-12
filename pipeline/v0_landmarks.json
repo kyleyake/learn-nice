@@ -1,0 +1,173 @@
+{
+ "2000": {
+  "n": "Hôtel Negresco",
+  "k": "hotel",
+  "p": [
+   7.25815,
+   43.69455
+  ],
+  "fact": "Belle Époque palace hotel on the Promenade, pink dome."
+ },
+ "2001": {
+  "n": "Jardin Albert Ier",
+  "k": "park",
+  "p": [
+   7.2692,
+   43.6959
+  ],
+  "fact": "Oldest park in Nice, between Place Masséna and the sea."
+ },
+ "2002": {
+  "n": "Opéra de Nice",
+  "k": "culture",
+  "p": [
+   7.2729,
+   43.6955
+  ],
+  "fact": "Opera house, its back faces the Quai des États-Unis."
+ },
+ "2003": {
+  "n": "Cours Saleya",
+  "k": "market",
+  "p": [
+   7.2753,
+   43.6955
+  ],
+  "fact": "Flower and produce market at the foot of Vieux-Nice."
+ },
+ "2004": {
+  "n": "Cathédrale Sainte-Réparate",
+  "k": "church",
+  "p": [
+   7.2758,
+   43.6974
+  ],
+  "fact": "Baroque cathedral on Place Rossetti."
+ },
+ "2005": {
+  "n": "Colline du Château",
+  "k": "view",
+  "p": [
+   7.2812,
+   43.695
+  ],
+  "fact": "Castle hill with the waterfall and the best view of the Baie des Anges."
+ },
+ "2006": {
+  "n": "Port Lympia",
+  "k": "port",
+  "p": [
+   7.2855,
+   43.6967
+  ],
+  "fact": "The old harbour, ferries to Corsica."
+ },
+ "2007": {
+  "n": "MAMAC",
+  "k": "museum",
+  "p": [
+   7.2784,
+   43.7013
+  ],
+  "fact": "Modern and contemporary art museum, rooftop terraces."
+ },
+ "2008": {
+  "n": "Acropolis",
+  "k": "culture",
+  "p": [
+   7.2793,
+   43.7058
+  ],
+  "fact": "Convention centre built over the Paillon."
+ },
+ "2009": {
+  "n": "Gare Nice-Ville",
+  "k": "station",
+  "p": [
+   7.2617,
+   43.7046
+  ],
+  "fact": "Main train station, Avenue Thiers."
+ },
+ "2010": {
+  "n": "Basilique Notre-Dame",
+  "k": "church",
+  "p": [
+   7.266,
+   43.7031
+  ],
+  "fact": "Neo-gothic basilica on Avenue Jean Médecin."
+ },
+ "2011": {
+  "n": "Nice Étoile",
+  "k": "shop",
+  "p": [
+   7.2687,
+   43.7015
+  ],
+  "fact": "Shopping centre on Avenue Jean Médecin."
+ },
+ "2012": {
+  "n": "Cathédrale Saint-Nicolas",
+  "k": "church",
+  "p": [
+   7.2531,
+   43.7038
+  ],
+  "fact": "Russian Orthodox cathedral with onion domes."
+ },
+ "2013": {
+  "n": "Musée Chagall",
+  "k": "museum",
+  "p": [
+   7.2695,
+   43.7092
+  ],
+  "fact": "National Marc Chagall museum, foot of Cimiez."
+ },
+ "2014": {
+  "n": "Musée Matisse",
+  "k": "museum",
+  "p": [
+   7.276,
+   43.7194
+  ],
+  "fact": "Red Genoese villa among the olive trees of Cimiez."
+ },
+ "2015": {
+  "n": "Monastère de Cimiez",
+  "k": "church",
+  "p": [
+   7.2788,
+   43.7207
+  ],
+  "fact": "Franciscan monastery and gardens, Matisse is buried nearby."
+ },
+ "2016": {
+  "n": "Allianz Riviera",
+  "k": "stadium",
+  "p": [
+   7.1926,
+   43.7052
+  ],
+  "fact": "OGC Nice stadium in the Var plain."
+ },
+ "2017": {
+  "n": "Observatoire de Nice",
+  "k": "view",
+  "p": [
+   7.3003,
+   43.7255
+  ],
+  "fact": "Observatory on Mont Gros, dome by Gustave Eiffel."
+ },
+ "2018": {
+  "n": "Aéroport Nice Côte d'Azur",
+  "k": "airport",
+  "p": [
+   7.2153,
+   43.6653
+  ],
+  "fact": "Airport on reclaimed land at the west end of the Promenade."
+ }
+}
