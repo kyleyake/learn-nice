@@ -250,7 +250,7 @@ print('buildings',nb,'tagged colour',ncol,'tagged height',nh)
 SK={'motorway':'highway','trunk':'highway','primary':'major','secondary':'major','tertiary':'major','unclassified':'minor','residential':'minor','living_street':'minor','road':'minor','service':'minor',
  'pedestrian':'ped','footway':'ped','steps':'ped','path':'ped','track':'minor','cycleway':'ped'}
 # private drives, house-number ways and motorway interchanges are not streets anyone learns
-JUNK=re.compile(r"(?i)^(voie priv[ée]e|voie au n°|voie d'accès|échangeur|bretelle|sortie|accès )")
+JUNK=re.compile(r"(?i)^(voie priv[ée]e|voie au n°|voie d'accès|échangeur|bretelle|sortie|accès |passerelle$|escaliers?$)")
 RANK={'highway':3,'major':2,'minor':1,'ped':0}
 streets=collections.OrderedDict()
 SQNAME=re.compile(r"(?i)^(Place|Placette|Square|Parvis|Esplanade|Rond-Point|Carrefour|Piazza|Largo)\b")
@@ -281,6 +281,32 @@ for f in F:
     for v in (t.get(k) or '').split(';'):
       if v.strip().startswith('Q'):e['ety'].add(v.strip())
   if t.get('wikidata'):e['wd'].add(t['wikidata'])
+# Parks that are also a named walk: the data has the Promenade du Paillon as park polygons from Place Masséna
+# and only its newest stretch (2025, up to the Palais des Expositions) as a path. Walk it along the covered river
+# under the park, from the park's Masséna end to that path, so the street is the whole promenade.
+PARK_SPINE={'Promenade du Paillon':'Le Paillon'}
+if os.path.exists(SRC+'/ov/land_use.geojsonseq') and os.path.exists(SRC+'/ov/water.geojsonseq'):
+  from shapely.ops import substring
+  parks=collections.defaultdict(list);rivers=collections.defaultdict(list)
+  for l in open(SRC+'/ov/land_use.geojsonseq'):
+    if '"park"' not in l:continue
+    f=json.loads(l);nm=((f['properties'].get('names') or {}).get('primary') or '')
+    if nm in PARK_SPINE:parks[nm].append(shape(f['geometry']))
+  for l in open(SRC+'/ov/water.geojsonseq'):
+    f=json.loads(l);nm=((f['properties'].get('names') or {}).get('primary') or '')
+    if nm in PARK_SPINE.values() and f['geometry']['type']=='LineString':rivers[nm].append(shape(f['geometry']))
+  for nm,riv in PARK_SPINE.items():
+    if nm not in streets or not parks[nm] or not rivers[riv]:continue
+    pk=unary_union(parks[nm]);rv=linemerge(unary_union(rivers[riv]))
+    rv=min(rv.geoms,key=lambda g:g.distance(pk)) if rv.geom_type=='MultiLineString' else rv
+    path=MultiLineString([[(x,y) for x,y,*_ in q] for q in streets[nm]['parts']])
+    # from the park's far end (Masséna) to the nearest point of the existing path, whichever way the river line runs
+    kp=[rv.project(Point(c)) for g in (getattr(pk,'geoms',None) or [pk]) for c in g.exterior.coords]
+    pp=sorted(rv.project(Point(c)) for q in path.geoms for c in q.coords)
+    if not pp:continue
+    mid=pp[len(pp)//2];a0=max(kp,key=lambda v:abs(v-mid));a1=min(pp,key=lambda v:abs(v-a0))
+    sp=substring(rv,min(a0,a1),max(a0,a1))
+    if sp.length>0:streets[nm]['parts'].append(list(sp.coords));streets[nm]['cl']='ped';print('park spine',nm,round(metres(sp)),'m')
 # ids stable by name: pipeline/ids.json maps 's:<street name>' and 'l:<wikidata id>' to item ids (seeded from v0)
 REG=json.load(open('pipeline/ids.json'))
 used_ids=set(REG.values())
@@ -292,6 +318,19 @@ def new_id(key,start):
 R=[]
 for e in streets.values():
   if not e['parts']:e['parts']=e.get('aparts',[])
+def far_pieces(n,parts,cl):
+  # one name in two places 250 m+ apart is two different streets (or a stray piece): keep the place that matters,
+  # most length in the centre, else the longest; expressways keep everything (tunnels leave gaps)
+  if cl=='highway' or len(parts)<2:return parts
+  ls=[LineString([(x,y) for x,y,*_ in p]) for p in parts if len(p)>1]
+  if len(ls)<2:return parts
+  bl=unary_union([l.buffer(250/111000) for l in ls]);cls=list(getattr(bl,'geoms',[bl]))
+  if len(cls)<2:return parts
+  cc=Polygon([(7.2440,43.6900),(7.2450,43.6960),(7.2470,43.7040),(7.2550,43.7125),(7.2650,43.7200),(7.2740,43.7240),(7.2850,43.7250),(7.2960,43.7180),(7.3050,43.7060),(7.3000,43.6930),(7.2960,43.6850),(7.2440,43.6850)])
+  sc=lambda c:(sum(l.intersection(cc).length for l in ls if c.intersects(l)),sum(l.length for l in ls if c.intersects(l)))
+  best=max(cls,key=sc);keep=[p for p,l in zip([p for p in parts if len(p)>1],ls) if best.intersects(l)]
+  print('  far pieces dropped:',n,len(parts)-len(keep));return keep
+for e_n,e in streets.items():e['parts']=far_pieces(e_n,e['parts'],e['cl'])
 for n,e in streets.items():
   g=MultiLineString([[(x,y) for x,y,*_ in p] for p in e['parts']])
   i=new_id('s:'+n,10000)
@@ -318,6 +357,12 @@ byname={r['n']:r for r in R};byid={r['id']:r for r in R}
 # where each street starts, ends and what it becomes (pipeline/ends.py)
 import ends as ENDSMOD
 ENDS=ENDSMOD.compute(R,lambda r:_lines(r['g']),lambda r:RANK[r['cl']])
+# a park walk starts in the park: it meets the street at its end, it doesn't carry one on
+for nm in PARK_SPINE:
+  r=byname.get(nm)
+  if r and r['id'] in ENDS:
+    for e in ENDS[r['id']]:
+      if e[3]:e[4]=list(dict.fromkeys(x for x in [e[5] or e[3]]+list(e[4]) if x));e[3]=0;e[5]=0
 print('street ends',len(ENDS),'with a continuation',sum(1 for e in ENDS.values() for x in e if x[3]))
 
 # ---------- 5. Wikidata cache (from pipeline/wikidata.py)
