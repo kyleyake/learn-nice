@@ -7,7 +7,7 @@ const {chromium}=require('playwright');
  await p.route('https://p.supabase.co/**',r=>{const u=r.request().url();const j=u.includes('/verify')?{access_token:tok,refresh_token:'r',expires_in:3600,user:{id:'u1',email:'me@example.com'}}:u.includes('/rest/')&&r.request().method()==='GET'?[]:{};
    r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},body:JSON.stringify(j)})});
  await p.goto('http://localhost:8765/');await p.waitForTimeout(6000);
- await p.click('[data-free="progress"]');await p.waitForTimeout(1500);
+ await p.evaluate(()=>document.querySelectorAll('details.grp').forEach(d=>d.open=true));await p.click('[data-free="progress"]');await p.waitForTimeout(1500);
  await p.evaluate(()=>document.querySelector('#sync').scrollIntoView());await p.screenshot({path:'/tmp/claude-0/s/053639045171/scratchpad/sync1.png'});
  await p.fill('#syem','me@example.com');await p.click('#sysend');await p.waitForTimeout(500);
  await p.evaluate(()=>document.querySelector('#sync').scrollIntoView());await p.screenshot({path:'/tmp/claude-0/s/053639045171/scratchpad/sync2.png'});

@@ -51,6 +51,7 @@ h2{font-size:27px}
 .btn{background:${L.ink};color:${L.paper};border-radius:4px;font-weight:600;letter-spacing:.02em}
 .btn.alt{background:transparent;color:${L.ink};box-shadow:inset 0 0 0 1.2px ${L.ink}99}
 .mode,.choices button,.badge,.seg button{background:transparent;border:1px solid ${L.ink2}77;border-radius:4px}
+input[type=search],#sync input,textarea,select{background:${L.ink2}12;border:1px solid ${L.ink2}77;border-radius:4px;color:${L.ink}}input::placeholder{color:${L.ink2}}
 .mode b{font-family:'IM Fell English',serif;font-weight:400;font-size:18px}
 .kpi,.goal{background:${L.ink}0d;border-radius:4px;box-shadow:inset 0 0 0 1px ${L.ink2}44}
 .kpi b{font-family:'IM Fell English',serif;font-weight:400;font-size:30px}
@@ -148,9 +149,11 @@ window.applyLook=async function(map,kind,icon){KIND=kind;ICON=icon;
   
   // cut-paper diorama: from afar each quartier is a sheet of tinted card, thicker the higher it sits;
   // the sheets fold flat as you zoom in and the buildings rise instead
+  // only the quartiers in the book are cut out and tinted; the rest of the city stays plain paper
+  const BQ=window.BOOKQ,inb=BQ?['in',['get','id'],['literal',BQ]]:true;
   if(L.diorama&&map.getSource('q')&&!map.getLayer('dio')){
     const th=['+',18,['*',.35,['coalesce',['get','el'],0]]];
-    map.addLayer({id:'dio',type:'fill-extrusion',source:'q',maxzoom:13.3,paint:{'fill-extrusion-color':['coalesce',['get','w'],L.paper],'fill-extrusion-opacity':['interpolate',['linear'],['zoom'],12.5,.9,13.2,0],'fill-extrusion-vertical-gradient':true,
+    map.addLayer({id:'dio',type:'fill-extrusion',source:'q',maxzoom:13.3,filter:inb,paint:{'fill-extrusion-color':['coalesce',['get','w'],L.paper],'fill-extrusion-opacity':['interpolate',['linear'],['zoom'],12.5,.9,13.2,0],'fill-extrusion-vertical-gradient':true,
       'fill-extrusion-height':['interpolate',['linear'],['zoom'],10,['*',4,th],12.4,['*',2,th],13.2,['*',.5,th]],'fill-extrusion-base':0},layout:{visibility:'none'}},'bld');
   }
   window.__dio=on=>Y('dio','visibility',on?'visible':'none');
@@ -192,7 +195,7 @@ window.applyLook=async function(map,kind,icon){KIND=kind;ICON=icon;
   // labels: book type, dark ink, paper halo
   const halo=mix(L.paper,'#ffffff',.25);
   [['rlab',L.font,L.ink],['hllab',L.font,L.red],['contlab',L.fontI,L.blue],['endlab',L.font,L.red],['stnlab',L.fontI,L.ink2],['rivlab',L.fontI,mix(L.sea,L.ink,.6)],['lm1',L.font,L.ink],['lm2',L.font,L.ink],['lm3',L.font,L.ink],['lmhot',L.font,L.red]].forEach(([id,f,c])=>{Y(id,'text-font',[f]);P(id,'text-color',c);P(id,'text-halo-color',halo);P(id,'text-halo-width',1.6)});
-  Y('qlab','text-font',[L.fontI]);P('qlab','text-color',L.ink2);P('qlab','text-halo-color',halo);
+  Y('qlab','text-font',[L.fontI]);P('qlab','text-color',BQ?['case',inb,L.ink2,L.ink2+'80']:L.ink2);P('qlab','text-halo-color',halo);
   Y('qlab','text-letter-spacing',.18);Y('qlab','text-transform','uppercase');Y('qlab','text-size',['interpolate',['linear'],['zoom'],11,10,15,15]);
   if(L.caps){['rlab','lm1','lm2','lm3'].forEach(id=>{Y(id,'text-transform','uppercase');Y(id,'text-letter-spacing',.08)})}
   ['rlab','hllab'].forEach(id=>Y(id,'text-size',['interpolate',['linear'],['zoom'],13,13,17,17]));

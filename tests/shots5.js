@@ -14,7 +14,7 @@ await p.click('[data-learn="0"]');await idle();await p.click('#go');await idle()
 await p.evaluate(()=>document.querySelector('#body').scrollTo(0,9999));await p.waitForTimeout(300);await p.screenshot({path:out+'/2-tour-scrolled.png'});
 console.log('TOUR:',(await p.textContent('#body')).replace(/\s+/g,' ').slice(0,700));
 await p.click('#home');await idle();
-await p.click('[data-free="lead"]');await idle();await p.screenshot({path:out+'/3-lead.png'});
+await p.evaluate(()=>document.querySelectorAll('details.grp').forEach(d=>d.open=true));await p.click('[data-free="lead"]');await idle();await p.screenshot({path:out+'/3-lead.png'});
 console.log('LEAD:',(await p.textContent('#body')).replace(/\s+/g,' ').slice(0,200));
 await p.click('[data-ld]');await idle();await p.screenshot({path:out+'/4-lead-answer.png'});
 console.log('errors:',errs);await b.close();})();

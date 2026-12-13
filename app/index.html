@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Learn Nice</title>
 <meta name="apple-mobile-web-app-title" content="Learn Nice">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-512.png">
 <meta name="claude:search" content="A 3D study map of Nice, France, for learning every street, quartier and landmark by heart. Lessons tour each place on a tilted map with buildings, then quiz you by tapping the map, naming highlighted places or building routes street by street, with spaced repetition and a progress map. Like a city geography trainer or a taxi driver's knowledge test.">
 <link rel="stylesheet" href="maplibre-gl.css">
 <style>
@@ -141,7 +143,7 @@ details summary{cursor:pointer;padding:12px 0;font-weight:600;border-top:1px sol
 .fb.info{background:#eef4fa;color:var(--deep)}
 .ask{font-size:14px;color:var(--mute);margin:0}
 .target{font-size:25px;font-weight:700;line-height:1.15;margin:2px 0 8px}
-input[type=search],#sync input{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font-size:16px}
+input[type=search],#sync input{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font-size:16px;background:color-mix(in srgb,var(--card) 70%,var(--ink) 5%);color:var(--ink)}
 .sug{display:flex;flex-direction:column;margin-top:6px}
 .sug button{border:0;background:none;text-align:left;padding:10px 4px;border-bottom:1px solid var(--line)}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}
@@ -179,6 +181,7 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:8p
 .bookmark .btn{margin-top:8px}
 .lesson details.inside{grid-column:1/-1;margin:-4px 0 0 54px}.lesson details.inside summary{cursor:pointer;font-size:14px!important;font-weight:400!important;color:var(--mute);min-height:32px;display:flex;align-items:center}.inside p{margin:4px 0 8px;line-height:1.5}.inside small{display:block;font-variant:small-caps;letter-spacing:.06em;color:var(--mute)}.inside span{display:inline-block;font-size:14px;margin-right:12px}.inside span.kn{color:var(--ok)}.inside span.sn{font-weight:600}
 .mode:disabled{opacity:.55}
+.todayline{margin:10px 0 2px;font-size:15px;color:var(--mute)}.todayline b{color:var(--ink)}.grp summary .cnt{color:var(--acc);font-weight:600}
 details.part{border-top:1px solid var(--line);padding:6px 0}
 details.part summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600;font-size:17px}
 details.part summary small{font-variant:small-caps;letter-spacing:.08em;color:var(--mute);font-weight:400}
@@ -192,7 +195,7 @@ details.part summary .mute{font-weight:400;font-size:13px;margin-left:auto}
 .titlepage h2{font-size:28px;margin:0 0 8px}
 .story::first-letter{float:left;font-size:2.7em;line-height:.85;margin:4px 6px 0 0;color:var(--acc);font-family:'IM Fell English',Georgia,serif}
 .seal{width:46px;height:46px;display:block;margin:0 auto 4px;filter:drop-shadow(0 1px 1px #0004)}
-.rank{display:flex;gap:12px;align-items:center;margin:0 0 12px}.rank .sigil{width:54px;height:64px;flex:none;filter:drop-shadow(0 1px 1px #0003)}.rcard .sigil{width:150px;height:180px;filter:drop-shadow(0 3px 4px #0004)}.sigil.r4{animation:glint 3s ease-in-out infinite}@keyframes glint{50%{filter:drop-shadow(0 0 8px #f2c94c) drop-shadow(0 3px 4px #0004)}}.rank>div{flex:1}.rank small{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.rank b{font-size:20px}.rank .tbar{margin:4px 0}
+.rank{display:flex;gap:12px;align-items:center;margin:0 0 12px}.rank .sigil{width:54px;height:64px;flex:none;filter:drop-shadow(0 1px 1px #0003)}.rcard .sigil{width:150px;height:180px;filter:drop-shadow(0 3px 4px #0004)}.sigil.r4{animation:glint 3s ease-in-out infinite}@keyframes glint{50%{filter:drop-shadow(0 0 8px #f2c94c) drop-shadow(0 3px 4px #0004)}}.rank>div{flex:1}.rank small{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.rank b{font-size:20px}.rank span{display:block}
 .rankup{position:fixed;inset:0;z-index:20;background:#0006;display:flex;align-items:center;justify-content:center;padding:24px}.rcard{background:var(--card);border-radius:14px;padding:22px;text-align:center;max-width:320px;width:100%;animation:rpop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes rpop{from{transform:scale(1.4) rotate(-6deg);opacity:0}}.rcard small{letter-spacing:.12em;text-transform:uppercase;opacity:.7}.rcard h2{margin:4px 0 8px}
 .pcnew{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid #d8c9ae;border-radius:10px;padding:8px 14px 8px 8px;box-shadow:0 8px 24px #0004;font:inherit;color:inherit;text-align:left;animation:pcin .5s cubic-bezier(.2,1.4,.4,1);transition:opacity .5s}.pcnew.out{opacity:0}.pcnew img{width:66px;height:44px;object-fit:cover;filter:sepia(.45) saturate(.8);border:2px solid #fbf6ea;box-shadow:0 0 0 1px #cbb896}.pcnew small{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.7}@keyframes pcin{from{transform:translate(-50%,120%) rotate(-6deg)}}
 .pcq{display:flex;justify-content:space-between;align-items:baseline}.album{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}.pcs{aspect-ratio:3/2;border-radius:3px;position:relative;overflow:hidden;border:none;padding:0;font:inherit}.pcs.got img{width:100%;height:100%;object-fit:cover;filter:sepia(.45) saturate(.8) contrast(1.04);display:block}.pcs.got{box-shadow:0 0 0 1px #cbb896,0 2px 4px #0002;background:#fbf6ea;padding:3px}.pcs.got span{position:absolute;left:3px;right:3px;bottom:3px;padding:10px 4px 3px;font-size:11px;font-style:italic;color:#fff;background:linear-gradient(#0000,#0008);text-align:left;line-height:1.15}.pcs.no{background:repeating-linear-gradient(45deg,#f3ead8 0 6px,#efe4cf 6px 12px);box-shadow:0 0 0 1px #d8c9ae;display:flex;align-items:center;justify-content:center;color:#a89580;font-style:italic}
@@ -298,7 +301,7 @@ function sigil(r){
   return '<svg viewBox="0 -4 120 144" class="sigil r'+r+'" aria-hidden="true">'+under+inner+'<path d="'+SH+'" fill="none" stroke="'+frame+'" stroke-width="'+fw+'"/>'+extra+'</svg>'}
 function rankBox(){const n=bookKnown(),N=book().length,r=rankOf(n),R=RANKS[r],nx=RANKS[r+1];
   const lo=Math.ceil(R[0]*N),hi=nx?Math.ceil(nx[0]*N):N,p=Math.min(100,Math.round(100*(n-lo)/Math.max(1,hi-lo)));
-  return '<div class="rank">'+sigil(r)+'<div><small>Your rank</small><b>'+esc(R[1])+'</b><div class="tbar"><i style="width:'+p+'%"></i></div><span class="mute small">'+
+  return '<div class="rank">'+sigil(r)+'<div><small>Your rank</small><b>'+esc(R[1])+'</b><span class="mute small">'+
    (nx?(hi-n)+' more place'+(hi-n===1?'':'s')+' known to become <i>'+esc(nx[1])+'</i>':n<N?(N-n)+' places left in the book':'You know the whole book.')+'</span></div></div>'}
 function rankUp(r){const R=RANKS[r],el=document.createElement('div');el.className='rankup';
   el.innerHTML='<div class="rcard">'+sigil(r)+'<small>New rank</small><h2>'+esc(R[1])+'</h2><p>You know '+bookKnown()+' of the book’s '+book().length+' places.</p>'+
@@ -631,28 +634,26 @@ function goHome(){
   const parts=[1,2,3,4].map(pt=>{const ls=M.lessons.filter(L=>(L.pt||1)===pt);if(!ls.length)return'';const done=ls.filter(L=>lessonPct(L)===100).length;
     return '<details class="part"'+(pt===curPart?' open':'')+'><summary><small>'+PARTS[pt][0]+'</small> '+PARTS[pt][1]+' <span class="mute">'+done+'/'+ls.length+' chapters</span></summary>'+(pt>curPart?'<p class="mute small">Best after '+PARTS[curPart][0]+'. You can still open any chapter.</p>':'')+ls.map(row).join('')+'</details>'}).join('');
   const t=today(),g=DAYS.goal,st=streak(),mis=Object.keys(mem).filter(k=>item(k)&&lvl(k)===0);
+  const rv=new Set([...due(),...mis]).size;
   render(
-   rankBox()+'<div class="today"><div class="trow"><span>Today <b>'+Math.min(t,g)+' / '+g+'</b>'+(st?' · '+st+'-day streak':'')+'</span><label>Goal <select id="goalsel">'+[10,20,40].map(n=>'<option'+(n===g?' selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'+
-   '<div class="tbar"><i style="width:'+Math.min(100,t/g*100)+'%"></i></div>'+
-   '<div class="tstats"><div><b>'+kn+'<small> / '+coreIds.length+'</small></b><span>essentials known</span></div><div><b>'+lrn+'</b><span>learning</span></div><div><b>'+dn+'</b><span>due now</span></div></div></div>'+
-   
+   rankBox()+
    (bm?'<div class="bookmark"><small>'+(bm.k>=0?'Continue reading':'Next chapter')+'</small><b>'+chap(bm.li)+': '+esc(M.lessons[bm.li].t)+'</b>'+(bm.k>=0?'<span class="mute">page '+(bm.k+1)+' of '+M.lessons[bm.li].items.length+'</span>':'')+'<button class="btn wide" data-learn="'+bm.li+'" data-k="'+bm.k+'">'+(bm.k>=0?'Open at the bookmark':'Begin')+'</button></div>':'')+
+   '<p class="todayline">Today <b>'+Math.min(t,g)+' / '+g+'</b> answers'+(st?' · '+st+'-day streak':'')+(t>=g?' · goal reached':'')+'</p>'+
    '<h3>Learn</h3><p class="mute small">Each chapter is a short walk: read each place on the map, then take the quiz. The main roads and places come first, the small lanes last.</p>'+parts+
-   '<h3>Review</h3><div class="modes">'+
+   '<details class="part grp"'+(rv?' open':'')+'><summary>Review'+(rv?' <span class="cnt">('+rv+')</span>':'')+'</summary><div class="modes">'+
    '<button class="mode" id="review"'+(dn?'':' disabled')+'><b>Due now</b><span>'+(dn?Math.min(dn,15)+' places to see again today':'Nothing due. Come back tomorrow.')+'</span></button>'+
-   '<button class="mode" id="mistakes"'+(mis.length?'':' disabled')+'><b>Mistakes</b><span>'+(mis.length?mis.length+' place'+(mis.length>1?'s':'')+' you missed last time':'No mistakes to fix.')+'</span></button></div>'+
-   '<h3>Games</h3><div class="modes">'+
+   '<button class="mode" id="mistakes"'+(mis.length?'':' disabled')+'><b>Mistakes</b><span>'+(mis.length?mis.length+' place'+(mis.length>1?'s':'')+' you missed last time':'No mistakes to fix.')+'</span></button></div></details>'+
+   '<details class="part grp"><summary>Games</summary><div class="modes">'+
    '<button class="mode" data-free="find"><b>Find it</b><span>Read the street sign, tap it on the map</span></button>'+
    '<button class="mode" data-free="name"><b>Name it</b><span>Something lights up, say what it is</span></button>'+
    '<button class="mode" data-free="where"><b>Where am I?</b><span>Street-level 3D, no names</span></button>'+
    '<button class="mode" data-free="lead"><b>Where does it lead?</b><span>Follow a street to its end: what does it become?</span></button>'+
-   '<button class="mode" data-free="route"><b>Lost tourist</b><span>Give the whole way there, street by street</span></button></div>'+
-   '<h3>Your Nice</h3><div class="modes">'+
+   '<button class="mode" data-free="route"><b>Lost tourist</b><span>Give the whole way there, street by street</span></button></div></details>'+
+   '<details class="part grp"><summary>Your Nice</summary><div class="modes">'+
    '<button class="mode" data-free="explore"><b>Explore</b><span>Tap, search or walk any street</span></button>'+
    '<button class="mode" data-free="cards"><b>Postcards</b><span>'+pcIds().filter(known).length+' of '+pcIds().length+' landmarks collected</span></button>'+
-   '<button class="mode" data-free="progress"><b>Progress</b><span>Your inked map, seals and backup</span></button></div>'+
+   '<button class="mode" data-free="progress"><b>Progress</b><span>Your inked map, seals and backup</span></button></div></details>'+
    CREDITS);
-  $('#goalsel').onchange=e=>{DAYS.goal=+e.target.value;DAYS.gt=Date.now();saveDays();goHome()};
   frame(CORE_B,{pitch:42,bearing:-10,maxZoom:14});
 }
 // the Pages workflow writes the commit and time here, so data files are fetched fresh after each deploy
@@ -846,15 +847,21 @@ function progress(){
   map.setPaintProperty('qprog','fill-color',qk.length?['match',['get','id'],...qk.flatMap(k=>[k,lvl(k)===0?'#e5484d':lvl(k)<3?'#f2b544':'#16a06a']),'#999']:'#999');
   pinMode('label',Object.keys(mem).filter(known).map(Number));
   const per=M.lessons.filter(L=>!L.auto&&!L.lm).map(L=>'<li>'+esc(L.t)+' <b style="float:right">'+lessonPct(L)+'%</b></li>').join('');
-  const qs=Q.features.map(f=>f.properties.id).sort((a,b)=>qPct(b)-qPct(a)||qn(a).localeCompare(qn(b)));
+  const qs=Q.features.map(f=>f.properties.id).filter(q=>!window.BOOKQ||BOOKQ.includes(q)).sort((a,b)=>qPct(b)-qPct(a)||qn(a).localeCompare(qn(b)));
   const badges='<div class="badges">'+qs.map(q=>{const b=badgeOf(q),p=Math.round(qPct(q)*100);return '<button class="badge" data-q="'+q+'">'+seal(qn(q)[0],b?b[2]:'',!!b)+'<b>'+esc(qn(q))+'</b><span>'+p+'%'+(b?' · '+b[1]:'')+'</span></button>'}).join('')+'</div>';
-  render('<h2>Your Nice so far</h2><p class="mute small">Streets you know are inked into the map.</p><div class="legend"><span><i style="background:#16a06a"></i>Known</span><span><i style="background:#f2b544"></i>Learning</span><span><i style="background:#e5484d"></i>Missed</span><span><i style="background:#fff;border:1px solid #ccc"></i>Not yet</span></div><div id="info"></div>'+
+  const gl=DAYS.goal,st=streak(),coreIds=[...CORE],kn=coreIds.filter(known).length,lrn=Object.keys(mem).filter(k=>item(k)&&!known(k)).length,bk=bookKnown();
+  render('<h2>Your Nice so far</h2>'+
+   '<div class="today"><div class="tstats"><div><b>'+bk+'<small> / '+book().length+'</small></b><span>places known</span></div><div><b>'+kn+'<small> / '+coreIds.length+'</small></b><span>of Part I</span></div><div><b>'+lrn+'</b><span>learning</span></div></div>'+
+   '<p class="mute small" style="margin:8px 0 0">Known: right twice, on different days. Learning: seen, not known yet.</p>'+
+   '<div class="trow" style="margin-top:8px"><span>Daily goal'+(st?' · '+st+'-day streak':'')+'</span><label>Answers <select id="goalsel">'+[10,20,40].map(n=>'<option'+(n===gl?' selected':'')+'>'+n+'</option>').join('')+'</select></label></div></div>'+
+   '<p class="mute small">Streets you know are inked into the map.</p><div class="legend"><span><i style="background:#16a06a"></i>Known</span><span><i style="background:#f2b544"></i>Learning</span><span><i style="background:#e5484d"></i>Missed</span><span><i style="background:#fff;border:1px solid #ccc"></i>Not yet</span></div><div id="info"></div>'+
    '<h3>Quartier seals</h3><p class="mute">Know a quartier’s streets and landmarks to earn its wax seal: brown at 25%, grey at 60%, red at 100%.</p>'+badges+
    '<h3>Lessons</h3><ul class="facts">'+per+'</ul>'+
    (window.NBHSync&&NBHSync.state().configured?'<h3>Sync across devices</h3><div id="sync"></div>':'')+
    '<h3>'+(window.NBHSync&&NBHSync.state().configured?'Or back up with a code':'Back up or move to a new phone')+'</h3><p class="mute">Copy this code somewhere safe, then paste it here on the new phone.</p><div class="row"><button class="btn" id="exp">Make backup code</button><button class="btn alt" id="imp">Restore from code</button></div><div id="bk"></div>'+
    '<div class="row" style="margin-top:14px"><button class="btn alt" id="hm">Home</button><button class="btn alt" id="reset">Reset progress</button></div>');
   body.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>showInfo(+b.dataset.q,true,true));
+  $('#goalsel').onchange=e=>{DAYS.goal=+e.target.value;DAYS.gt=Date.now();saveDays();progress()};
   syncBox();
   $('#exp').onclick=async()=>{const c=await exportCode();$('#bk').innerHTML='<textarea id="code" readonly rows="4">'+esc(c)+'</textarea><div class="row"><button class="btn sm" id="cp">Copy</button>'+(navigator.share?'<button class="btn alt sm" id="sh">Share</button>':'')+'</div>';
     $('#cp').onclick=()=>{const t=$('#code');t.select();(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>{$('#cp').textContent='Copied'},()=>{document.execCommand('copy');$('#cp').textContent='Copied'})};
@@ -1254,7 +1261,7 @@ Promise.all(['meta','roads','quartiers','qlabels','city','landmarks'].map(n=>fet
   if(!ok){$('#nogl').style.display='grid';return}
   const proto=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',proto.tile);
   try{map=new maplibregl.Map({container:'map',style:style(),bounds:[[7.2,43.66],[7.33,43.75]],pitch:45,bearing:-10,maxPitch:70,minZoom:10.5,maxBounds:[[7.0,43.55],[7.5,43.88]],attributionControl:{compact:true},maxTileCacheZoomLevels:3,fadeDuration:150,pixelRatio:Math.min(devicePixelRatio||1,2)});window.__map=map}catch(e){$('#nogl').style.display='grid';return}
-  map.on('load',async()=>{await loadPins();addLayers();endLayers();refreshInk();if(window.applyLook)await applyLook(map,KIND,ICON);setTerrain();setup();goHome();syncInit();map.on('moveend',qchip);addBiz();fetch('data/photos.json'+DV).then(r=>r.ok?r.json():{}).then(j=>{PHOTOS=j||{}}).catch(()=>{})});
+  map.on('load',async()=>{await loadPins();addLayers();endLayers();refreshInk();window.BOOKQ=book().filter(i=>item(i).t==='q');if(window.applyLook)await applyLook(map,KIND,ICON);setTerrain();setup();goHome();syncInit();map.on('moveend',qchip);addBiz();fetch('data/photos.json'+DV).then(r=>r.ok?r.json():{}).then(j=>{PHOTOS=j||{}}).catch(()=>{})});
   map.on('error',e=>{console.error('map',e&&e.error&&e.error.message)});
 }).catch(err=>{body.innerHTML='<p>The map data did not load ('+esc(err.message)+'). Reopen the page to try again.</p>'});
 }

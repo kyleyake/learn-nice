@@ -23,6 +23,6 @@ await p.evaluate(()=>{document.querySelector('#sheet').classList.add('min');wind
 await p.screenshot({path:out+'/6-3d.png'});
 await p.evaluate(()=>window.__map.jumpTo({center:[7.266,43.700],zoom:14.6,pitch:0,bearing:0}));await idle(2000);await p.screenshot({path:out+'/7-2d.png'});
 await p.evaluate(()=>window.__map.jumpTo({center:[7.235,43.69],zoom:13.6,pitch:0,bearing:0}));await idle(2000);await p.screenshot({path:out+'/8-2d-west.png'});
-await p.click('#home');await idle();await p.click('[data-free="find"]');await idle(2000);await p.screenshot({path:out+'/9-quiz.png'});
-await p.click('#home');await idle();await p.click('[data-free="progress"]');await idle(2000);await p.evaluate(()=>document.querySelector('#body').scrollTo(0,200));await p.waitForTimeout(300);await p.screenshot({path:out+'/10-progress.png'});
+await p.click('#home');await idle();await p.evaluate(()=>document.querySelectorAll('details.grp').forEach(d=>d.open=true));await p.click('[data-free="find"]');await idle(2000);await p.screenshot({path:out+'/9-quiz.png'});
+await p.click('#home');await idle();await p.evaluate(()=>document.querySelectorAll('details.grp').forEach(d=>d.open=true));await p.click('[data-free="progress"]');await idle(2000);await p.evaluate(()=>document.querySelector('#body').scrollTo(0,200));await p.waitForTimeout(300);await p.screenshot({path:out+'/10-progress.png'});
 console.log('errors:',errs);await b.close()})();
