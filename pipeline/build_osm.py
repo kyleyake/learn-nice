@@ -300,6 +300,10 @@ for (a,b),ids in cell.items():
     for dy in(-1,0,1):near|=cell.get((a+dx,b+dy),set())
   for i in ids:adj[i]|=near-{i}
 byname={r['n']:r for r in R};byid={r['id']:r for r in R}
+# where each street starts, ends and what it becomes (pipeline/ends.py)
+import ends as ENDSMOD
+ENDS=ENDSMOD.compute(R,lambda r:_lines(r['g']),lambda r:RANK[r['cl']])
+print('street ends',len(ENDS),'with a continuation',sum(1 for e in ENDS.values() for x in e if x[3]))
 
 # ---------- 5. Wikidata cache (from pipeline/wikidata.py)
 WD=json.load(open(SRC+'/wd.json')) if os.path.exists(SRC+'/wd.json') else {}
@@ -455,6 +459,12 @@ roads={'type':'FeatureCollection','features':[]}
 for r in R:
   g=r['g'].simplify(0.000015)
   roads['features'].append({'type':'Feature','id':r['id'],'properties':{'id':r['id'],'n':r['n'],'c':r['cl']},'geometry':{'type':'MultiLineString','coordinates':rr(_lines(g))}})
+# stories: pipeline/stories.tsv, 'kind:name<TAB>story<TAB>source' (s street, q quartier, l landmark), written by hand
+STORIES={}
+if os.path.exists('pipeline/stories.tsv'):
+  for line in open('pipeline/stories.tsv'):
+    if '\t' in line and not line.startswith('#'):
+      k,v,*src=line.rstrip('\n').split('\t');STORIES[k]={'t':v,'src':src[0] if src else ''}
 meta={'items':{},'lessons':lessons}
 nh=0
 for r in R:
@@ -462,16 +472,21 @@ for r in R:
   if r['sq']:it['sq']=1
   h=HOOKS.get(r['n']) or hook_for(r)
   if h:it['h']=h;nh+=1
+  if r['id'] in ENDS:it['e']=ENDS[r['id']]
+  st=STORIES.get('s:'+r['n'])
+  if st:it['st']=st
   meta['items'][r['id']]=it
 print('street hooks',nh)
 qlab={f['properties']['id']:f['geometry']['coordinates'] for f in json.load(open(OUT+'/qlabels.json'))['features']}
 for q in Q:
   b=q['g'].bounds;meta['items'][q['id']]={'t':'q','n':q['n'],'nb':[o['id'] for o in Q if o is not q and q['g'].buffer(0.0002).intersects(o['g'])],'b':[R5(x) for x in b],'p':qlab[q['id']]}
   if q['n'] in HOOKS:meta['items'][q['id']]['h']=HOOKS[q['n']]
+  if STORIES.get('q:'+q['n']):meta['items'][q['id']]['st']=STORIES['q:'+q['n']]
 for l in L:
   it={'t':'l','n':l['n'],'k':l['k'],'p':l['p'],'q':l['q'],'near':l['near'],'fact':l['fact'],'wd':l['wd'],'tier':l['tier']}
   if l['full']!=l['n']:it['full']=l['full']
   if l['n'] in HOOKS:it['h']=HOOKS[l['n']]
+  if STORIES.get('l:'+l['n']):it['st']=STORIES['l:'+l['n']]
   meta['items'][l['id']]=it
 lfc={'type':'FeatureCollection','features':[{'type':'Feature','id':l['id'],'properties':{'id':l['id'],'n':l['n'],'k':l['k'],'tier':l['tier']},'geometry':{'type':'Point','coordinates':l['p']}} for l in L]}
 J=lambda o,p:json.dump(o,open(p,'w'),ensure_ascii=False,separators=(',',':'))

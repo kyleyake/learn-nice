@@ -114,9 +114,9 @@ input[type=search]{width:100%;min-height:46px;border:1.5px solid var(--line);bor
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}
 .legend i{display:inline-block;width:14px;height:6px;border-radius:3px;margin-right:5px;vertical-align:2px}
 .small{font-size:12px;color:var(--mute);margin-top:14px}
+.src{color:#7a8691;font-size:12px}
 .sign{flex:0 1 auto;display:inline-block;background:#1d4f9c;color:#fff;border-radius:7px;padding:7px 16px 8px;box-shadow:inset 0 0 0 3px #1d4f9c,inset 0 0 0 5px #fff,0 3px 8px #0d3b5e40;font-weight:700;font-size:22px;line-height:1.1;letter-spacing:.03em;text-transform:uppercase;text-align:center}
 .sign small{display:block;font-size:12px;font-weight:600;letter-spacing:.14em;opacity:.9;margin-bottom:1px}
-.say{flex:none;margin-left:8px;box-shadow:none;background:#eef2f5;color:var(--deep)}
 .goal{background:#f4f7f9;border-radius:14px;padding:10px 12px;margin:6px 0 8px;font-size:14px}
 .goal .bar{margin:6px 0}
 .seg{gap:6px;font-size:13px;color:var(--mute)}
@@ -176,9 +176,6 @@ function toast(t){const el=document.createElement('div');el.className='toast';el
 const FR={rue:'street',avenue:'avenue',boulevard:'boulevard',place:'square',quai:'quay, along the water',promenade:'promenade',route:'road',voie:'way',chemin:'lane, path',impasse:'dead end',allée:'walk, alley',montée:'uphill street',esplanade:'esplanade',cours:'wide tree-lined street',corniche:'cliff road',traverse:'cross lane',passage:'passage',descente:'downhill street',square:'small garden square',ruelle:'narrow lane',tunnel:'tunnel',pont:'bridge',escalier:'stairs',escaliers:'stairs',parvis:'forecourt',jardin:'garden',sentier:'footpath',petite:'little',grande:'great',vieux:'old'};
 function frWord(n){const w=n.split(/[ '’]/)[0].toLowerCase();return FR[w]?[n.split(' ')[0],FR[w]]:null}
 function sign(n){const i=n.indexOf(' ');return '<div class="sign" lang="fr">'+(i>0?'<small>'+esc(n.slice(0,i))+'</small>'+esc(n.slice(i+1)):esc(n))+'</div>'}
-function say(n){try{const u=new SpeechSynthesisUtterance(n);u.lang='fr-FR';u.rate=.9;const v=speechSynthesis.getVoices().find(v=>/^fr/i.test(v.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
-const sayBtn=n=>'<button class="tool say" data-say="'+esc(n)+'" aria-label="Hear it in French"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>';
-document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b){e.stopPropagation();say(b.dataset.say)}},true);
 const known=id=>lvl(id)>=3, seen=id=>!!mem[id];
 const due=()=>Object.keys(mem).filter(k=>mem[k].d<=Date.now()&&M.items[k]);
 function lessonPct(L){const n=L.items.length;return Math.round(100*L.items.filter(i=>lvl(i)>=2).length/n)}
@@ -212,6 +209,7 @@ function facts(it){
     if(it.q&&it.q.length)f.push(['Quartier'+(it.q.length>1?'s':''),it.q.map(qn).join(', ')]);
     const rk=v=>(CORE.has(v)?2e5:0)+({highway:2,major:1}[item(v).c]||0)*1e5+(item(v).len||0);
     const x=(it.a||[]).filter(v=>item(v)).sort((p,q)=>rk(q)-rk(p)).slice(0,4).map(v=>item(v).n);
+    if(it.e){f.push(['Starts ('+it.e[0][2]+' end)',endText(it.e[0],0),1]);f.push(['Ends ('+it.e[1][2]+' end)',endText(it.e[1],1),1])}
     if(x.length)f.push(['Meets',x.join(', ')]);
   }else if(it.t==='q'){
     f.push(['Neighbours',(it.nb||[]).map(qn).join(', ')]);
@@ -220,7 +218,30 @@ function facts(it){
   }else{
     if(it.fact)f.push(['What',it.fact]);if(it.full)f.push(['Full name',it.full]);if(it.q)f.push(['Quartier',qn(it.q)]);if(it.near)f.push(['Nearest street',qn(it.near)]);
   }
-  return '<ul class="facts">'+f.map(([a,b])=>'<li><span class="mute">'+esc(a)+'</span><br>'+esc(b)+'</li>').join('')+'</ul>';
+  if(it.st)f.push(['Story',esc(it.st.t)+(it.st.src?'<br><small class="src">'+esc(it.st.src)+'</small>':''),1]);
+  return '<ul class="facts">'+f.map(([a,b,html])=>'<li><span class="mute">'+esc(a)+'</span><br>'+(html?b:esc(b))+'</li>').join('')+'</ul>';
+}
+// ---------- where a street starts and ends, and what it becomes (pipeline/ends.py)
+// each end: [lng, lat, compass word, continues-as id, [meeting ids], via id]
+function endText(e,isEnd){
+  const c=e[3]&&item(e[3])?e[3]:0,v=e[5]&&item(e[5])?e[5]:0,m=(e[4]||[]).filter(x=>item(x)&&x!==v);
+  const via=v?' (through '+esc(qn(v))+')':'',at=m.length?' at '+esc(qn(m[0])):'';
+  if(c)return(isEnd?'becomes ':'comes in from ')+'<b>'+esc(qn(c))+'</b>'+via+(isEnd?at:'');
+  if(m.length)return(isEnd?'ends at ':'starts at ')+'<b>'+m.slice(0,2).map(x=>esc(qn(x))).join('</b> and <b>')+'</b>';
+  return 'dead end';
+}
+function endsData(features){const s=map.getSource('ends');if(s)s.setData({type:'FeatureCollection',features})}
+// the street's two ends on the map, and the first few hundred metres of the road each end turns into
+function showEnds(id){
+  const it=item(id);if(!it||!it.e){endsData([]);return}
+  const F=[];
+  it.e.forEach((e,k)=>{
+    F.push({type:'Feature',properties:{lab:k?'End':'Start'},geometry:{type:'Point',coordinates:[e[0],e[1]]}});
+    const c=e[3];if(!c||!item(c))return;
+    const near=(geomOf[c]||[]).filter(l=>l.some(p=>distM(p,e)<420));
+    if(near.length)F.push({type:'Feature',properties:{n:(k?'becomes ':'from ')+qn(c)},geometry:{type:'MultiLineString',coordinates:near}});
+  });
+  endsData(F);
 }
 const idOf=it=>Object.keys(M.items).find(k=>M.items[k]===it);
 
@@ -280,6 +301,9 @@ function addLayers(){
   map.addLayer({id:'fbline',type:'line',source:'fb',filter:['==',['geometry-type'],'LineString'],paint:{'line-color':'#e5484d','line-width':3,'line-dasharray':[2,1.5]}});
   map.addLayer({id:'hit',type:'line',source:'r',filter:['has','id'],paint:{'line-width':26,'line-opacity':0}});
   map.addLayer({id:'rlab',type:'symbol',source:'r',filter:['in',['get','id'],['literal',[]]],layout:{'symbol-placement':'line','text-field':['get','n'],'text-font':['NotoSansMedium'],'text-size':['interpolate',['linear'],['zoom'],13,11,17,15],'text-max-angle':35,'symbol-spacing':260,'text-pitch-alignment':'viewport'},paint:{'text-color':'#24333f','text-halo-color':'#ffffff','text-halo-width':1.8}});
+  map.addSource('ends',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'contline',type:'line',source:'ends',filter:['==',['geometry-type'],'MultiLineString'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#1b7f8c','line-width':['interpolate',['linear'],['zoom'],12,3,16,7],'line-dasharray':[1.2,1.2],'line-opacity':.9}});
+  map.addLayer({id:'endpt',type:'circle',source:'ends',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':['interpolate',['linear'],['zoom'],12,5,16,9],'circle-color':'#ffffff','circle-stroke-color':'#b33a12','circle-stroke-width':3,'circle-pitch-alignment':'map'}});
   map.addLayer({id:'hllab',type:'symbol',source:'r',filter:['==',['get','id'],-1],layout:{'symbol-placement':'line','text-field':['get','n'],'text-font':['NotoSansMedium'],'text-size':16,'symbol-spacing':220,'text-allow-overlap':true,'text-pitch-alignment':'viewport'},paint:{'text-color':'#b33a12','text-halo-color':'#ffffff','text-halo-width':2.4}});
   map.addLayer({id:'qlab',type:'symbol',source:'ql',layout:{'text-field':['get','n'],'text-font':['NotoSansItalic'],'text-size':['interpolate',['linear'],['zoom'],11,11,15,17],'text-allow-overlap':false,'text-padding':4},paint:{'text-color':qColor,'text-halo-color':'#ffffff','text-halo-width':2}});
   map.addLayer({id:'stnlab',type:'symbol',source:'base','source-layer':'stations',minzoom:14.5,layout:{'text-field':['get','n'],'text-font':['NotoSansRegular'],'text-size':11,'text-offset':[0,.9],'text-anchor':'top','text-optional':true},paint:{'text-color':'#41607a','text-halo-color':'#fff','text-halo-width':1.5}});
@@ -333,12 +357,16 @@ function view({labels='known',qlab=true,pins='label',bld=.85,quiz=false}={}){
   map.setPaintProperty('bld','fill-extrusion-opacity',bld);
   pinMode(pins);map.setFilter('lmhot',['==',['get','id'],-1]);map.setFilter('lmring',['==',['get','id'],-1]);
 }
-function clearHL(){['hl','hlglow','hllab'].forEach(l=>map.setFilter(l,['==',['get','id'],-1]));['hlqf','hlql'].forEach(l=>map.setFilter(l,['==',['get','id'],-1]));map.setFilter('path',['in',['get','id'],['literal',[]]]);map.setFilter('lmhot',['==',['get','id'],-1]);map.setFilter('lmring',['==',['get','id'],-1]);fb([]);if(you){you.remove();you=null}}
+function clearHL(){['hl','hlglow','hllab'].forEach(l=>map.setFilter(l,['==',['get','id'],-1]));['hlqf','hlql'].forEach(l=>map.setFilter(l,['==',['get','id'],-1]));map.setFilter('path',['in',['get','id'],['literal',[]]]);map.setFilter('lmhot',['==',['get','id'],-1]);map.setFilter('lmring',['==',['get','id'],-1]);fb([]);endsData([]);if(you){you.remove();you=null}}
 function hl(id,withLabel){
   const it=item(id);
-  if(it.t==='s'){map.setFilter('hl',['==',['get','id'],id]);map.setFilter('hlglow',['==',['get','id'],id]);if(withLabel)map.setFilter('hllab',['==',['get','id'],id])}
+  if(it.t==='s'){map.setFilter('hl',['==',['get','id'],id]);map.setFilter('hlglow',['==',['get','id'],id]);if(withLabel){map.setFilter('hllab',['==',['get','id'],id]);showEnds(id)}}
   else if(it.t==='q'){map.setFilter('hlqf',['==',['get','id'],id]);map.setFilter('hlql',['==',['get','id'],id])}
   else{map.setFilter('lmhot',['==',['get','id'],id]);map.setFilter('lmring',['==',['get','id'],id]);map.setLayoutProperty('lmhot','text-field',withLabel?['get','n']:'')}
+}
+function endLayers(){
+  map.addLayer({id:'contlab',type:'symbol',source:'ends',filter:['==',['geometry-type'],'MultiLineString'],layout:{'symbol-placement':'line','text-field':['get','n'],'text-font':['NotoSansMedium'],'text-size':14,'symbol-spacing':260,'text-allow-overlap':true,'text-pitch-alignment':'viewport'},paint:{'text-color':'#0f5f69','text-halo-color':'#ffffff','text-halo-width':2.2}});
+  map.addLayer({id:'endlab',type:'symbol',source:'ends',filter:['==',['geometry-type'],'Point'],layout:{'text-field':['get','lab'],'text-font':['NotoSansMedium'],'text-size':13,'text-offset':[0,-1.3],'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#b33a12','text-halo-color':'#ffffff','text-halo-width':2.4}});
 }
 function fb(features){map.getSource('fb').setData({type:'FeatureCollection',features})}
 let you=null;
@@ -370,6 +398,7 @@ function goHome(){
    '<button class="mode" data-free="find"><b>Find it</b><span>Read the street sign, tap it on the map</span></button>'+
    '<button class="mode" data-free="name"><b>Name it</b><span>Something lights up, say what it is</span></button>'+
    '<button class="mode" data-free="where"><b>Where am I?</b><span>Street-level 3D, no names</span></button>'+
+   '<button class="mode" data-free="lead"><b>Where does it lead?</b><span>Follow a street to its end: what does it become?</span></button>'+
    '<button class="mode" data-free="route"><b>Route</b><span>Get from A to B street by street</span></button>'+
    '<button class="mode" data-free="explore"><b>Explore</b><span>Tap, search or walk any street</span></button>'+
    '<button class="mode" data-free="progress"><b>Progress</b><span>Your map, badges and backup</span></button></div>'+
@@ -385,12 +414,12 @@ body.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.learn)return learn(+b.dataset.learn,0);
   if(b.dataset.quiz)return quiz(M.lessons[+b.dataset.quiz].items,'Lesson '+(+b.dataset.quiz+1),+b.dataset.quiz);
-  if(b.dataset.free){const f=b.dataset.free;if(f==='explore')return explore();if(f==='progress')return progress();if(f==='route')return routeStart();if(f==='where')return whereStart();return freePlay(f)}
+  if(b.dataset.free){const f=b.dataset.free;if(f==='explore')return explore();if(f==='progress')return progress();if(f==='route')return routeStart();if(f==='where')return whereStart();if(f==='lead')return leadStart();return freePlay(f)}
   if(b.id==='review')return quiz(due().map(Number).sort(()=>Math.random()-.5).slice(0,15),'Review',-1);
 });
 
 // ----- learn (guided tour)
-const title=it=>it.t==='s'?'<div class="row" style="flex-wrap:nowrap;margin:4px 0 8px">'+sign(it.n)+sayBtn(it.n)+'</div>':'<div class="row" style="flex-wrap:nowrap"><p class="big" style="flex:1">'+esc(it.n)+'</p>'+sayBtn(it.n)+'</div>';
+const title=it=>it.t==='s'?'<div class="row" style="flex-wrap:nowrap;margin:4px 0 8px">'+sign(it.n)+'</div>':'<div class="row" style="flex-wrap:nowrap"><p class="big" style="flex:1">'+esc(it.n)+'</p>'+'</div>';
 function learn(li,k){
   hideId=-1;screen='learn';const L=M.lessons[li],id=L.items[k],it=item(id);
   clearHL();view({labels:'all',qlab:true,pins:'label'});hl(id,true);frameItem(id,{bearing:-15+((k%3)-1)*12});
@@ -441,7 +470,7 @@ function ask(){
   if(kind==='find'){
     view({labels:'known',qlab:it.t!=='q',pins:it.t==='l'?'nolabel':'label',bld:.6,quiz:true});
     frame(it.t==='q'?sess.bounds:findBox(id),{pitch:32,bearing:-8,maxZoom:16});
-    render(head+'<p class="ask">'+(it.t==='s'?'Tap this street on the map':it.t==='q'?'Tap inside this quartier':'Tap this landmark')+'</p>'+(it.t==='s'?'<div class="row" style="flex-wrap:nowrap;margin:4px 0 6px">'+sign(it.n)+sayBtn(it.n)+'</div>':'<p class="target">'+esc(it.n)+'</p>')+'<div id="out"></div><div class="row"><button class="btn alt" id="hint">Hint</button><button class="btn alt" id="skip">Show me</button></div>');
+    render(head+'<p class="ask">'+(it.t==='s'?'Tap this street on the map':it.t==='q'?'Tap inside this quartier':'Tap this landmark')+'</p>'+(it.t==='s'?'<div class="row" style="flex-wrap:nowrap;margin:4px 0 6px">'+sign(it.n)+'</div>':'<p class="target">'+esc(it.n)+'</p>')+'<div id="out"></div><div class="row"><button class="btn alt" id="hint">Hint</button><button class="btn alt" id="skip">Show me</button></div>');
     $('#hint').onclick=hint;$('#skip').onclick=()=>resolve(false,null,true);
   }else{
     view({labels:'known',qlab:it.t!=='q',pins:it.t==='l'?'nolabel':'label',bld:.6,quiz:true});
@@ -641,7 +670,7 @@ function walk(id,back){
   const p=walkPath(id);if(!p||p.length<2)return;
   stopWalk();const cum=[0];for(let i=1;i<p.length;i++)cum.push(cum[i-1]+distM(p[i-1],p[i]));const L=cum[cum.length-1];
   const it=item(id);screen='walk';clearHL();hideId=-1;view({labels:'all',qlab:false,pins:'label'});hl(id,true);
-  render('<p class="mute">Walking</p><div class="row" style="flex-wrap:nowrap;margin:4px 0 8px">'+sign(it.n)+sayBtn(it.n)+'</div><p class="mute">'+km(L)+' · watch which streets cross it.</p><div class="row"><button class="btn" id="wstop">Stop</button><button class="btn alt" id="wagain">Again</button></div>');
+  render('<p class="mute">Walking</p><div class="row" style="flex-wrap:nowrap;margin:4px 0 8px">'+sign(it.n)+'</div><p class="mute">'+km(L)+' · watch which streets cross it.</p><div class="row"><button class="btn" id="wstop">Stop</button><button class="btn alt" id="wagain">Again</button></div>');
   $('#sheet').classList.add('min');
   const speed=Math.min(110,Math.max(25,L/60)),start=performance.now()+1600;let br=bearingOf(p[0],along(p,cum,Math.min(L,40)));
   map.flyTo({center:p[0],zoom:17.3,pitch:66,bearing:br,duration:1500,essential:true});
@@ -657,7 +686,7 @@ function walk(id,back){
 // squares: circle the square slowly instead of walking its outline
 function orbit(id,back){
   stopWalk();const it=item(id),c=center(it);screen='walk';clearHL();hideId=-1;view({labels:'all',qlab:false,pins:'label'});hl(id,true);
-  render('<p class="mute">Looking around</p><div class="row" style="flex-wrap:nowrap;margin:4px 0 8px">'+sign(it.n)+sayBtn(it.n)+'</div><p class="mute">Turn once around the square and see what faces it.</p><div class="row"><button class="btn" id="wstop">Stop</button><button class="btn alt" id="wagain">Again</button></div>');
+  render('<p class="mute">Looking around</p><div class="row" style="flex-wrap:nowrap;margin:4px 0 8px">'+sign(it.n)+'</div><p class="mute">Turn once around the square and see what faces it.</p><div class="row"><button class="btn" id="wstop">Stop</button><button class="btn alt" id="wagain">Again</button></div>');
   $('#sheet').classList.add('min');
   const b0=map.getBearing(),start=performance.now()+1500;map.flyTo({center:c,zoom:17.4,pitch:62,bearing:b0,duration:1400,essential:true});map.once('dragstart',()=>stopWalk());
   const step=now=>{if(!WALK)return;const t=(now-start)/14000;if(now>=start)map.jumpTo({center:c,bearing:b0+Math.min(t,1)*360,zoom:17.4,pitch:62});if(t<1)WALK.raf=requestAnimationFrame(step);else{WALK=null;$('#sheet').classList.remove('min')}};
@@ -689,6 +718,37 @@ function whereAsk(){
     map.easeTo({zoom:16,pitch:show3d?50:0,duration:1200});
     $('#out').innerHTML=(ok?'<div class="fb ok">Right, you’re on '+esc(qn(id))+'.</div>':'<div class="fb bad">You’re on '+esc(qn(id))+'.</div>')+facts(item(id))+'<button class="btn wide" id="next">Next place</button>';
     $('#next').onclick=whereAsk;$('#next').scrollIntoView({block:'nearest'})});
+}
+
+// ---------- Where does it lead? Follow a street to one end and name the road it turns into
+let LD=null;
+const leads=i=>{const it=item(i);return it&&it.t==='s'&&it.e&&it.e.some(e=>e[3]&&item(e[3]))};
+function leadStart(){
+  stopWalk();const started=M.lessons.filter(L=>L.items.some(seen));
+  let pool=(started.length?started:M.lessons.filter(L=>!L.auto&&!L.lm).slice(0,2)).flatMap(L=>L.items).filter(leads);
+  if(pool.length<4)pool=[...CORE].filter(leads);
+  LD={pool,n:0,right:0,last:-1};leadAsk();
+}
+function leadAsk(){
+  screen='lead';answered=false;clearHL();
+  let id;do{id=LD.pool[Math.floor(Math.random()*LD.pool.length)]}while(LD.pool.length>1&&id===LD.last);LD.last=id;
+  const it=item(id),ends=it.e.map((e,k)=>[e,k]).filter(([e])=>e[3]&&item(e[3])),[e,k]=ends[Math.floor(Math.random()*ends.length)],ans=e[3];
+  hideId=ans;Qcur={id:ans,kind:'lead'};
+  view({labels:'none',qlab:false,pins:'nolabel',quiz:true});hl(id,false);
+  endsData([{type:'Feature',properties:{lab:'?'},geometry:{type:'Point',coordinates:[e[0],e[1]]}}]);
+  // wrong answers: other streets around that end, so the choice is about this junction
+  const skip=new Set([id,ans,e[5]]);
+  let near=[...new Set([...(e[4]||[]),...(item(ans).a||[]),...(it.a||[])])].filter(x=>item(x)&&item(x).t==='s'&&!skip.has(x)&&!item(x).sq);
+  near.sort((a,b)=>distM(nearestOn(a,e),e)-distM(nearestOn(b,e),e));near=near.slice(0,6).sort(()=>Math.random()-.5).slice(0,3);
+  if(near.length<3)near=near.concat(choicesFor(ans).filter(x=>x!==ans&&!skip.has(x)&&!near.includes(x))).slice(0,3);
+  const opts=[ans,...near].sort(()=>Math.random()-.5);
+  const b=it.b;frame([Math.min(b[0],e[0]),Math.min(b[1],e[1]),Math.max(b[2],e[0]),Math.max(b[3],e[1])],{pitch:35,maxZoom:16.2});
+  render('<p class="mute">Where does it lead? · '+LD.n+' done, '+LD.right+' right</p><div class="row" style="flex-wrap:nowrap;margin:4px 0 6px">'+sign(it.n)+'</div><p class="ask">Follow it to its '+esc(e[2])+' end (the ? on the map). What is the road called after that?</p><div class="choices">'+opts.map(o=>'<button data-ld="'+o+'">'+esc(qn(o))+'</button>').join('')+'</div><div id="out"></div><button class="btn alt wide" id="hm" style="margin-top:8px">Stop</button>');
+  $('#hm').onclick=goHome;
+  body.querySelectorAll('[data-ld]').forEach(bt=>bt.onclick=()=>{if(answered)return;answered=true;const ok=+bt.dataset.ld===ans;bt.classList.add(ok?'ok':'bad');if(!ok)body.querySelector('[data-ld="'+ans+'"]').classList.add('ok');
+    grade(ans,ok);LD.n++;if(ok)LD.right++;hideId=-1;setLabels('all');hl(id,true);
+    $('#out').innerHTML=(ok?'<div class="fb ok">Right: '+esc(it.n)+' becomes '+esc(qn(ans))+'.</div>':'<div class="fb bad">It becomes '+esc(qn(ans))+'.</div>')+'<ul class="facts"><li><span class="mute">'+esc(it.n)+'</span><br>Starts ('+esc(it.e[0][2])+' end): '+endText(it.e[0],0)+'<br>Ends ('+esc(it.e[1][2])+' end): '+endText(it.e[1],1)+'</li></ul><button class="btn wide" id="next">Next</button>';
+    $('#next').onclick=leadAsk;$('#next').scrollIntoView({block:'nearest'})});
 }
 
 // ---------- map events
@@ -739,7 +799,7 @@ Promise.all(['meta','roads','quartiers','qlabels','city','landmarks'].map(n=>fet
   if(!ok){$('#nogl').style.display='grid';return}
   const proto=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',proto.tile);
   try{map=new maplibregl.Map({container:'map',style:style(),bounds:[[7.2,43.66],[7.33,43.75]],pitch:45,bearing:-10,maxPitch:70,minZoom:10.5,maxBounds:[[7.0,43.55],[7.5,43.88]],attributionControl:{compact:true},maxTileCacheZoomLevels:3,fadeDuration:150,pixelRatio:Math.min(devicePixelRatio||1,2)});window.__map=map}catch(e){$('#nogl').style.display='grid';return}
-  map.on('load',async()=>{await loadPins();addLayers();setTerrain();setup();goHome()});
+  map.on('load',async()=>{await loadPins();addLayers();endLayers();setTerrain();setup();goHome()});
   map.on('error',e=>{console.error('map',e&&e.error&&e.error.message)});
 }).catch(err=>{body.innerHTML='<p>The map data did not load ('+esc(err.message)+'). Reopen the page to try again.</p>'});
 }

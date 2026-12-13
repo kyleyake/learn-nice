@@ -62,6 +62,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  click($('#hm'));click($('[data-free="progress"]'));console.log('PROG:',txt());
  click($('#hm'));click($('[data-quiz="2"]'));console.log('QUARTIER QUIZ:',txt());
  click($("#home"));click($('[data-free="where"]'));console.log('WHERE:',txt());click($('[data-w]'));console.log('WHERE ans:',$('#out').textContent.slice(0,120));click($('#next'));console.log('WHERE 2:',txt().slice(0,80));
+ click($("#home"));click($('[data-free="lead"]'));console.log('LEAD:',txt().slice(0,200));click($('[data-ld]'));console.log('LEAD ans:',$('#out').textContent.slice(0,240));click($('#next'));console.log('LEAD 2:',txt().slice(0,80));
+ if(/say|Hear it/.test(w.document.body.innerHTML))console.log('FAIL pronunciation button still present');
  click($('#hm'));click($('[data-free="explore"]'));inp.value='masséna';inp.dispatchEvent(new w.Event('input'));click($('#sug button'));click($('#walk'));console.log('WALK:',txt());await wait(300);click($('#wstop'));console.log('after walk:',txt().slice(0,60));
  click($('#hm'));click($('[data-free="progress"]'));click($('#exp'));await wait(300);const code=$('#code').value;console.log('CODE',code.slice(0,12),code.length);const before=JSON.stringify(w.localStorage.getItem('nicebyheart.v2')).length;click($('#reset'));click($('#reset'));click($('#imp'));$('#code').value=code;click($('#go'));await wait(300);console.log('RESTORE:',$('#bkout').textContent,'same size',JSON.stringify(w.localStorage.getItem('nicebyheart.v2')).length===before);
  const err=log.filter(l=>l[0]==='err');console.log('done',log.length,'map calls');

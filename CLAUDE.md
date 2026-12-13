@@ -10,6 +10,8 @@ A phone-first web app for memorising every street, quartier and landmark of Nice
   2. `wikidata_sparql.py`: landmarks (items located in Nice with coordinates, sitelinks) and streets with "named after" (P138). `wikidata_people.py`: matches the person part of a street name to a Wikidata human. Wikidata Query Service is rate-limited to about 1 request a minute.
   3. `build_terrain.py fetch` then `build_terrain.py`: AWS Terrain Tiles -> `app/terrain.pmtiles`, sea-depth bands.
   4. `build_osm.py`: streets merged by name (incl. pedestrian, steps, squares), adjacency, quartier assignment, landmarks (tiers), lessons (`lessons.json` + auto), hooks (`hooks.tsv` hand-written, then Wikidata), basemap layers. Item ids are stable through `ids.json`.
+  4b. `ends.py` (called by `build_osm.py`): each street's two ends, what it becomes at each end ("continues as", through short passages, bridges or small squares) and what it meets; the start is the end nearer Place Masséna. Shown as Starts/Ends rows, Start/End marks on the map, and the "Where does it lead?" quiz.
+  4c. Stories: `stories.tsv` (hand-written English, one or two sentences, source column) from Léon Sarty, *Nice d'antan : notes et souvenirs* (1920s, Internet Archive scan with its own OCR text layer; not in the repo) and French Wikipedia (`fetch_wiki.py` caches intro extracts in `sources/wiki.json`). Add a line per place; key is `s:`/`q:`/`l:` plus the exact name.
   5. `build_tiles.sh`: tippecanoe -> `app/nice.pmtiles`. Do not put per-feature `tippecanoe.minzoom` in the input: tippecanoe 2.49 then drops most features.
 - `tests/sim.js` runs a simulated learner through every screen in jsdom with a fake map, and validates every layer and filter with the MapLibre style spec. `tests/shots.js` takes phone screenshots with real WebGL (SwiftShader). Run both after every change: `cd tests && npm i jsdom@24 @maplibre/maplibre-gl-style-spec@20 && node sim.js`, then serve `app/` and `node shots.js`.
 
@@ -52,5 +54,7 @@ Hosting: GitHub Pages from `app/` via `.github/workflows/pages.yml` (runs on pus
 
 - Phone first: test at 390x844. 44px tap targets, bottom sheet, no hover-only features.
 - Don't show the answer's label during a quiz.
+- No pronunciation buttons (Kyle doesn't want them).
+- History is secondary to learning where things are: keep stories short and tied to the place.
 - Credit OpenStreetMap (ODbL), INSEE/IGN (Licence Ouverte), and font licences in the app.
 - Commit in small steps with clear messages. Run `tests/sim.js` and a screenshot check before each push.
