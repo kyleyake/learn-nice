@@ -130,6 +130,8 @@ else:
   if cross<0:sea.append(p)  # OSM coastline: land on the left, water on the right
 seapoly=unary_union(sea)
 emit('water',seapoly,{'k':'sea'})
+# the shore as lines, without the straight edges where the data box cuts the sea (drawn as the coastline and wave lines)
+emit('water',seapoly.boundary.difference(bb.exterior.buffer(0.0003)),{'k':'coast'})
 print('sea area ok',seapoly.area>0)
 for f in json.load(open(SRC+'/depth.geojson'))['features']:
   g=shape(f['geometry']).intersection(seapoly.buffer(0.00002))

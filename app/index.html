@@ -60,7 +60,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 </div>
 </div>
 <style>
-#sheet{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px #0d3b5e33;max-height:52vh;display:flex;flex-direction:column;transition:max-height .25s}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:4;will-change:transform;background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px #0d3b5e33;max-height:52vh;display:flex;flex-direction:column;transition:max-height .25s}
 #sheet.tall{max-height:88vh}
 #sheet.min{max-height:76px}
 .today{border:1px solid var(--line);border-radius:14px;padding:10px 14px 12px;margin:6px 0 12px;font-variant-numeric:lining-nums tabular-nums}
@@ -327,6 +327,8 @@ function style(){return{version:8,glyphs:BASE+'fonts/{fontstack}/{range}.pbf',
  sky:{'sky-color':'#7db7e6','horizon-color':'#f3e5cb','fog-color':'#efe7da','sky-horizon-blend':.55,'horizon-fog-blend':.6,'fog-ground-blend':.25,'atmosphere-blend':['interpolate',['linear'],['zoom'],10,1,14,.6,17,.2]},
  light:{anchor:'viewport',position:[1.3,210,35],intensity:.3,color:'#fff3df'},
  sources:{base:{type:'vector',url:'pmtiles://'+BASE+'nice.pmtiles'},
+  // open sea beyond the sea-depth data (which stops at 43.62 N), so a tilted view never shows bare land past the water
+  ocean:{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[[7.15,43.6205],[7.45,43.6205],[7.45,43.2],[6.9,43.2],[6.9,43.52],[7.15,43.52],[7.15,43.6205]]]}}},
   dem:{type:'raster-dem',url:'pmtiles://'+BASE+'terrain.pmtiles',encoding:'terrarium',tileSize:256},
   demh:{type:'raster-dem',url:'pmtiles://'+BASE+'terrain.pmtiles',encoding:'terrarium',tileSize:256}},
  layers:[
@@ -334,9 +336,10 @@ function style(){return{version:8,glyphs:BASE+'fonts/{fontstack}/{range}.pbf',
   {id:'lc',type:'fill',source:'base','source-layer':'landcover',paint:{'fill-color':['match',['get','k'],...Object.entries(LCC).flat(),'#e8e2d6'],'fill-opacity':['match',['get','k'],'plaza',.9,'beach',1,.85]}},
   {id:'beach',type:'fill',source:'base','source-layer':'landcover',minzoom:13,filter:['==',['get','k'],'beach'],paint:{'fill-pattern':'pebbles','fill-opacity':.95}},
   {id:'hills',type:'hillshade',source:'demh',paint:{'hillshade-shadow-color':'#5b4632','hillshade-highlight-color':'#fffaf0','hillshade-accent-color':'#6d5a45','hillshade-exaggeration':.45,'hillshade-illumination-direction':315}},
+  {id:'ocean',type:'fill',source:'ocean',paint:{'fill-color':C.sea,'fill-antialias':false}},
   {id:'water',type:'fill',source:'base','source-layer':'water',paint:{'fill-color':C.sea}},
   {id:'depth',type:'fill',source:'base','source-layer':'depth',paint:{'fill-color':['match',['get','d'],...DEPTH,C.sea],'fill-antialias':false}},
-  {id:'shore',type:'line',source:'base','source-layer':'water',filter:['==',['get','k'],'sea'],paint:{'line-color':'#a9d6ef','line-width':['interpolate',['linear'],['zoom'],11,1,16,5],'line-blur':2}},
+  {id:'shore',type:'line',source:'base','source-layer':'water',filter:['==',['get','k'],'coast'],paint:{'line-color':'#a9d6ef','line-width':['interpolate',['linear'],['zoom'],11,1,16,5],'line-blur':2}},
   {id:'river',type:'line',source:'base','source-layer':'waterway',filter:['!=',['get','tn'],1],layout:{'line-cap':'round'},paint:{'line-color':C.sea,'line-width':['interpolate',['linear'],['zoom'],11,['match',['get','k'],'river',2,.6],16,['match',['get','k'],'river',10,3]]}},
   {id:'rdcase',type:'line',source:'base','source-layer':'roads',minzoom:12.5,filter:['match',['get','c'],['hw','major','minor','hwl'],true,false],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#d6cab8','line-opacity':['case',['has','tn'],.25,1],'line-gap-width':['interpolate',['exponential',1.6],['zoom'],12,['match',['get','c'],'hw',2,'major',1.4,.6],17,['match',['get','c'],'hw',18,'major',14,8]],'line-width':['interpolate',['linear'],['zoom'],13,.6,17,1.4]}},
   {id:'rd',type:'line',source:'base','source-layer':'roads',layout:{'line-cap':'round','line-join':'round'},filter:['match',['get','c'],['hw','hwl','major','minor','service','ped','track','runway','taxiway'],true,false],paint:{'line-color':['match',['get','c'],'hw','#f5c97a','hwl','#f5d699','ped','#f8f1e4','track','#ede3d0','runway','#c9c5bd','taxiway','#d4d0c8','#ffffff'],'line-opacity':['case',['has','tn'],.35,1],'line-width':['interpolate',['exponential',1.6],['zoom'],10,['match',['get','c'],'hw',1.4,'major',.8,'runway',2,.2],17,['match',['get','c'],'hw',18,'major',14,'minor',8,'runway',40,'ped',7,5]]}},
@@ -356,7 +359,7 @@ function addLayers(){
   map.addSource('ql',{type:'geojson',data:QL});
   map.addSource('r',{type:'geojson',data:R});
   map.addSource('fb',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-  map.addLayer({id:'mask',type:'fill',source:'city-mask',paint:{'fill-color':'#ffffff','fill-opacity':.5}},'water');
+  map.addLayer({id:'mask',type:'fill',source:'city-mask',paint:{'fill-color':'#ffffff','fill-opacity':.5}},'ocean');
   map.addLayer({id:'qfill',type:'fill',source:'q',paint:{'fill-color':qColor,'fill-opacity':.10}});
   map.addLayer({id:'qprog',type:'fill',source:'q',filter:['in',['get','id'],['literal',[]]],paint:{'fill-color':'#16a06a','fill-opacity':.25}});
   map.addLayer({id:'rprog',type:'line',source:'r',filter:['in',['get','id'],['literal',[]]],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#16a06a','line-width':['interpolate',['linear'],['zoom'],12,2.5,16,9]}});
@@ -958,30 +961,41 @@ function setup(){
 }
 $('#home').onclick=()=>goHome();
 // the panel: drag it by its top, or pull from the content when it is scrolled to the top (like Apple Maps).
-// It follows the finger and snaps to tucked (76 px), half (52% of the screen) or tall (88%), with a flick carrying it further.
-{const sh=$('#sheet'),g=$('#grab');let D=null,justDragged=0;
- const snaps=()=>[76,innerHeight*.52,innerHeight*.88];
+// While dragging, only a transform moves (no layout per frame): at the start the panel is given its tall height and
+// pushed down by the difference, so nothing visibly changes; then it slides with the finger. On release it glides to
+// tucked (76 px), half (52%) or tall (88%), a flick carrying it further, and the real height is set once it lands.
+{const sh=$('#sheet'),g=$('#grab');let D=null,justDragged=0,anim=0;
  const desktop=()=>innerWidth>=900;
- function begin(y,x,onGrab){D={y0:y,x0:x,h0:sh.getBoundingClientRect().height,onGrab,go:null,last:[[performance.now(),y]]}}
+ const vis=()=>sh.getBoundingClientRect().height-(D?D.off:0);
+ function begin(y,x,onGrab){if(anim)return;D={y0:y,x0:x,onGrab,go:null,last:[[performance.now(),y]]}}
+ function start(){const h0=sh.getBoundingClientRect().height;
+   sh.style.transition='none';sh.style.maxHeight=(innerHeight*.88)+'px';
+   const H=sh.getBoundingClientRect().height;D.H=H;D.h0=h0;D.off=H-h0;sh.style.transform='translateY('+D.off+'px)'}
  function move(y,x){if(!D)return false;const dy=y-D.y0,dx=x-D.x0;
-   if(D.go===null){if(Math.abs(dy)<3&&Math.abs(dx)<3)return D.onGrab||sh.classList.contains('min');   // claim the gesture early, or iOS starts scrolling and won't give it back
-
+   if(D.go===null){if(Math.abs(dy)<3&&Math.abs(dx)<3)return D.onGrab||sh.classList.contains('min');   // claim early, or iOS starts scrolling and won't give it back
      const top=body.scrollTop<=0,tall=sh.classList.contains('tall'),min=sh.classList.contains('min');
-     D.go=Math.abs(dy)>Math.abs(dx)&&(D.onGrab||min||(top&&dy>0)||(top&&dy<0&&!tall));if(D.go)sh.style.transition='none'}
+     D.go=Math.abs(dy)>Math.abs(dx)&&(D.onGrab||min||(top&&dy>0)||(top&&dy<0&&!tall));if(D.go)start()}
    if(!D.go)return false;
-   const [lo,,hi]=snaps();let h=D.h0-dy;if(h<lo)h=lo-(lo-h)*.3;if(h>hi)h=hi+(h-hi)*.3;
-   sh.style.maxHeight=h+'px';D.last.push([performance.now(),y]);if(D.last.length>5)D.last.shift();return true}
- function end(){if(!D)return;const d=D;D=null;if(!d.go)return;justDragged=performance.now();
-   const [a,b]=[d.last[0],d.last[d.last.length-1]],v=b[0]>a[0]?(b[1]-a[1])/(b[0]-a[0]):0;   // px per ms, + is down
-   const h=sh.getBoundingClientRect().height,aim=h-v*220,S=snaps();let k=0;S.forEach((s,i)=>{if(Math.abs(s-aim)<Math.abs(S[k]-aim))k=i});
-   sh.style.transition='max-height .28s cubic-bezier(.2,.8,.2,1)';
-   requestAnimationFrame(()=>{sh.classList.toggle('min',k===0);sh.classList.toggle('tall',k===2);sh.style.maxHeight='';
-     setTimeout(()=>{sh.style.transition=''},320)})}
+   let off=D.H-D.h0+dy;const maxOff=D.H-76;
+   if(off<0)off=off*.3;if(off>maxOff)off=maxOff+(off-maxOff)*.3;   // rubber band past the ends
+   D.off=off;sh.style.transform='translateY('+off+'px)';
+   D.last.push([performance.now(),y]);if(D.last.length>6)D.last.shift();return true}
+ function end(){if(!D)return;const d=D;if(!d.go){D=null;return}justDragged=performance.now();
+   const a=d.last[0],b=d.last[d.last.length-1],v=b[0]-a[0]>0?(b[1]-a[1])/(b[0]-a[0]):0;   // px per ms, + is down
+   const h=d.H-d.off,aim=h-v*220,S=[76,Math.min(innerHeight*.52,d.H),d.H];let k=0;S.forEach((s,i)=>{if(Math.abs(s-aim)<Math.abs(S[k]-aim))k=i});
+   if(k===1&&d.H<=innerHeight*.52+1)k=aim<(76+d.H)/2?0:1;   // short content: half and tall are the same
+   const target=d.H-S[k];anim=1;
+   sh.style.transition='transform .3s cubic-bezier(.2,.8,.2,1)';sh.style.transform='translateY('+target+'px)';
+   const land=()=>{if(!anim)return;anim=0;D=null;sh.style.transition='none';
+     sh.classList.toggle('min',k===0);sh.classList.toggle('tall',k===2&&d.H>innerHeight*.52+1);sh.style.maxHeight='';sh.style.transform='';
+     sh.getBoundingClientRect();sh.style.transition=''};
+   sh.addEventListener('transitionend',function te(e){if(e.target===sh&&e.propertyName==='transform'){sh.removeEventListener('transitionend',te);land()}});
+   setTimeout(land,420)}
  sh.addEventListener('touchstart',e=>{if(desktop()||e.touches.length>1)return;const t=e.touches[0];begin(t.clientY,t.clientX,!!e.target.closest('#grab,h2,.ribbon'))},{passive:true});
- sh.addEventListener('touchmove',e=>{const t=e.touches[0];if(move(t.clientY,t.clientX))e.preventDefault()},{passive:false});
+ sh.addEventListener('touchmove',e=>{if(!D)return;const t=e.touches[0];if(move(t.clientY,t.clientX))e.preventDefault()},{passive:false});
  sh.addEventListener('touchend',end);sh.addEventListener('touchcancel',end);
  // mouse (desktop testing): drag the handle
- g.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;g.setPointerCapture(e.pointerId);begin(e.clientY,e.clientX,true)});
+ g.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||desktop())return;g.setPointerCapture(e.pointerId);begin(e.clientY,e.clientX,true)});
  g.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')move(e.clientY,e.clientX)});
  g.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')end()});
  // a tap on the handle toggles; a drag never also counts as a tap on whatever it started on

@@ -107,14 +107,14 @@ window.applyLook=async function(map,kind,icon){KIND=kind;ICON=icon;
   P('hills','hillshade-shadow-color',L.hill);P('hills','hillshade-highlight-color',mix(L.paper,'#ffffff',.5));P('hills','hillshade-accent-color',L.hill);P('hills','hillshade-exaggeration',LOOK==='atlas'?.7:.5);
   P('mask','fill-color',L.paper);P('mask','fill-opacity',.55);
   // sea
-  P('water','fill-color',L.sea);
+  P('water','fill-color',L.sea);P('ocean','fill-color',L.seaDeep);
   P('depth','fill-color',['interpolate',['linear'],['get','d'],-3000,L.seaDeep,-20,L.sea]);P('depth','fill-opacity',LOOK==='atlas'?0:.9);
   P('shore','line-color',L.ink);P('shore','line-width',['interpolate',['linear'],['zoom'],11,.6,16,1.4]);P('shore','line-blur',0);P('shore','line-opacity',.75);
   P('river','line-color',mix(L.sea,L.ink,.15));
   if(L.waterLines){
     add(map,'waves',img(48,(g,s)=>{g.strokeStyle=L.ink2;g.globalAlpha=.55;g.lineWidth=1;for(let y=6;y<s;y+=12){g.beginPath();for(let x=0;x<=s;x+=2)g.lineTo(x,y+Math.sin(x/s*Math.PI*2)*1.6);g.stroke()}}),{pixelRatio:2});
     map.addLayer({id:'waves',type:'fill',source:'base','source-layer':'water',filter:['==',['get','k'],'sea'],paint:{'fill-pattern':'waves','fill-opacity':.7}},'shore');
-    [[4,.5],[9,.32],[15,.2],[23,.12]].forEach(([o,a],i)=>map.addLayer({id:'wl'+i,type:'line',source:'base','source-layer':'water',filter:['==',['get','k'],'sea'],paint:{'line-color':L.ink,'line-width':.8,'line-offset':o,'line-opacity':a}},'shore'));
+    [[4,.5],[9,.32],[15,.2],[23,.12]].forEach(([o,a],i)=>map.addLayer({id:'wl'+i,type:'line',source:'base','source-layer':'water',filter:['==',['get','k'],'coast'],paint:{'line-color':L.ink,'line-width':.8,'line-offset':o,'line-opacity':a}},'shore'));
     add(map,'stipple',img(32,(g,s)=>{g.fillStyle=L.ink2;let q=5;const r=()=>(q=(q*16807)%2147483647)/2147483647;for(let i=0;i<14;i++){g.globalAlpha=.5;g.beginPath();g.arc(r()*s,r()*s,.9,0,7);g.fill()}}),{pixelRatio:2});
     map.addLayer({id:'stip',type:'fill',source:'base','source-layer':'landcover',filter:['match',['get','k'],['park','wood','scrub','grass','cemetery'],true,false],paint:{'fill-pattern':'stipple','fill-opacity':.8}},'hills');
   }
