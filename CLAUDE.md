@@ -24,7 +24,7 @@ The old workspace couldn't reach OpenStreetMap, so v0 uses other people's GitHub
 ## Known gaps
 
 1. Tram lines are drawn in one colour: Overture keeps no route numbers (L1, L2, L3). The OSM-direct path (`fetch_osm.sh`) would give them.
-2. Street hooks exist for core-lesson streets (hand-written) and Wikidata matches; most minor streets have none.
+2. Street hooks exist for core-lesson streets (hand-written) and Wikidata matches; `wikidata_people.py` adds "Probably named after" from name matches, but the Wikidata API rate-limits the cloud IP (429), so run it where that isn't a problem and rebuild.
 3. Street "length" is still not shown (dual carriageways double it).
 4. Frame rate can't be measured here (SwiftShader runs on the CPU); check on the iPhone.
 
@@ -46,7 +46,7 @@ Learning:
 - Add: memory hooks per place (who the street is named after, one line of history, in English with the French name kept); "walk it" mode that flies along a street in 3D; street-sign style prompts (blue Nice signs) for French reading practice; neighbourhood mastery badges; daily goal and streak; a "where am I?" mode with a 3D view and no labels.
 - Progress lives in localStorage. Add an export/import code so it survives a phone change.
 
-Hosting: GitHub Pages from `app/` (or a `dist/` build). The repo is private for now; Pages on a private repo needs a paid GitHub plan, otherwise make the repo public. Ask Kyle first.
+Hosting: GitHub Pages from `app/` via `.github/workflows/pages.yml` (runs on push to main, or by hand). Kyle chose to make the repo public; he flips visibility and sets Pages > Source: GitHub Actions himself (the cloud proxy blocks repo settings writes).
 
 ## House rules
 
