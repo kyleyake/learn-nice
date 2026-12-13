@@ -85,6 +85,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 #whud .lm{font-weight:600}
 #qchip{position:fixed;left:12px;z-index:2;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--card) 88%,transparent);box-shadow:0 2px 8px rgba(60,40,15,.18);font-size:12px;letter-spacing:.14em;text-transform:uppercase;pointer-events:none;color:var(--ink)}
 #qchip[hidden]{display:none}
+#bizpop{position:fixed;left:12px;right:12px;z-index:4;display:flex;align-items:center;gap:12px;padding:4px 4px 4px 14px;border-radius:14px;background:var(--card);box-shadow:0 4px 16px rgba(60,40,15,.25);font-size:16px}
+#bizpop b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bizpop a{display:flex;align-items:center;min-height:44px;color:var(--deep);white-space:nowrap}
+#bizpop button{width:44px;height:44px;border:0;background:none;font-size:24px;color:var(--mute)}
 #wgo{position:fixed;left:50%;transform:translateX(-50%);z-index:4;box-shadow:0 4px 16px rgba(60,40,15,.25)}
 #wmini{position:fixed;right:10px;top:70px;z-index:3;width:112px;height:112px;border-radius:12px;background:var(--card);box-shadow:0 4px 16px rgba(60,40,15,.18);pointer-events:none}
 @media(min-width:900px){#whud{left:432px;right:auto;width:380px;bottom:16px}}
@@ -123,6 +127,7 @@ details summary{cursor:pointer;padding:12px 0;font-weight:600;border-top:1px sol
 .facts{margin:6px 0 12px;padding:0;list-style:none;font-size:15px}
 .facts li{padding:4px 0;border-bottom:1px dashed var(--line)}
 .facts li:last-child{border:0}
+.card .gmaps{display:flex;align-items:center;min-height:44px;margin:0 0 2px;font-size:16px;color:var(--deep);text-decoration:underline;text-underline-offset:3px}
 .card .one{font-size:17px;line-height:1.4;margin:2px 0 10px}.card .story2{font-size:16px;line-height:1.45;margin:0 0 8px}.card .more{margin:0 0 10px;color:var(--mute);font-size:15px}.card .more summary{padding:8px 0;min-height:28px;cursor:pointer}.card .more .facts{color:var(--ink)}
 .bar{height:6px;border-radius:9px;background:#e8edf1;overflow:hidden;margin:4px 0 10px}
 .bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
@@ -305,8 +310,14 @@ function facts(it){
     if(it.fact)top.push('<p class="one">'+esc(it.fact)+'</p>');
     if(it.full)more.push(['Full name',it.full]);if(it.q)more.push(['Quartier',qn(it.q)]);if(it.near)more.push(['Nearest street',qn(it.near)]);
   }
-  return '<div class="card">'+top.join('')+(story?'<p class="story2">'+story+'</p>':'')+
+  return '<div class="card">'+top.join('')+(story?'<p class="story2">'+story+'</p>':'')+gmaps(it)+
     (more.length||src?'<details class="more"><summary>More</summary><ul class="facts">'+more.map(([a,b])=>'<li><span class="mute">'+esc(a)+'</span><br>'+esc(b)+'</li>').join('')+(src?'<li><span class="mute">Story source</span><br>'+src+'</li>':'')+'</ul></details>':'')+'</div>';
+}
+// opens the place in Google Maps (the app on iPhone if installed): search by name in Nice, which finds streets,
+// landmarks and quartiers; the Musiciens are "Quartier des Musiciens"
+function gmaps(it){
+  const n=it.t==='q'?(it.n==='Musiciens'?'Quartier des Musiciens':'Quartier '+it.n):(it.full||it.n);
+  return '<a class="gmaps" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(n+(/\bNice\b/.test(n)?', France':', Nice, France'))+'">Open in Google Maps</a>';
 }
 // "Runs north-west from Place Masséna and becomes Avenue Malausséna."
 function runsText(it){
@@ -482,6 +493,13 @@ async function addBiz(){
     bizMode();
   }catch(e){console.warn('businesses',e)}
 }
+// a tapped business: its name and a link to it in Google Maps (searched at its own spot, so it's this branch)
+function bizPop(f){let el=document.getElementById('bizpop');if(el)el.remove();if(!f)return;
+  const [x,y]=f.geometry.coordinates,n=f.properties.n;
+  el=document.createElement('div');el.id='bizpop';
+  el.innerHTML='<b>'+esc(n)+'</b><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/'+encodeURIComponent(n)+'/@'+y.toFixed(6)+','+x.toFixed(6)+',19z">Open in Google Maps</a><button aria-label="Close">×</button>';
+  el.querySelector('button').onclick=()=>el.remove();
+  const r=document.getElementById('home').getBoundingClientRect();el.style.top=(r.bottom+40)+'px';document.body.appendChild(el)}
 // quizzes: logos stay (they help you find your way), names go
 let BIZQ=false;
 function bizMode(){if(map.getLayer('bizname'))map.setLayoutProperty('bizname','visibility',BIZQ?'none':'visible')}
@@ -520,7 +538,7 @@ const BMK='nicebyheart.bookmark';let BM=null;try{BM=JSON.parse(localStorage.getI
 function setBM(li,k){BM={li,k,t:Date.now()};store(BMK,BM);synced()}
 const chap=li=>'Chapter '+(li+1);
 const ribbon=li=>'<div class="ribbon" aria-hidden="true"><span>'+(li+1)+'</span></div>';
-function render(html){if(screen!=='walk')stopWalk();else hudOff();body.innerHTML=html;$('#sheet').classList.remove('min');body.scrollTop=0}
+function render(html){if(screen!=='walk')stopWalk();else hudOff();bizPop(null);body.innerHTML=html;$('#sheet').classList.remove('min');body.scrollTop=0}
 function goHome(){
   hideId=-1;screen='home';sess=null;clearHL();view({labels:'all',qlab:true,pins:'label'});if(window.__dio)__dio(true);
   const coreIds=[...CORE];const kn=coreIds.filter(known).length,lrn=Object.keys(mem).filter(k=>item(k)&&!known(k)).length,dn=due().length;
@@ -1011,7 +1029,12 @@ function setup(){
     if(!wantQ&&!wantS){
       const pins=map.queryRenderedFeatures([[p.x-18,p.y-30],[p.x+18,p.y+8]],{layers:LMLAYERS.filter(l=>map.getLayer(l))});
       if(pins.length){const id=pins[0].properties.id;return onPick(id,item(id).p)}
+      if(['home','learn','explore','progress'].includes(screen)&&map.getLayer('bizlogo')){
+        const bz=map.queryRenderedFeatures([[p.x-16,p.y-16],[p.x+16,p.y+16]],{layers:['bizlogo','bizname']});
+        if(bz.length)return bizPop(bz[0]);
+      }
     }
+    bizPop(null);
     if(!wantQ){
       let hits=map.queryRenderedFeatures(box,{layers:['hit']});
       if(!hits.length)hits=map.queryRenderedFeatures([[p.x-28,p.y-28],[p.x+28,p.y+28]],{layers:['hit']});
