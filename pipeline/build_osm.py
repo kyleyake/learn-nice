@@ -250,15 +250,16 @@ print('buildings',nb,'tagged colour',ncol,'tagged height',nh)
 SK={'motorway':'highway','trunk':'highway','primary':'major','secondary':'major','tertiary':'major','unclassified':'minor','residential':'minor','living_street':'minor','road':'minor','service':'minor',
  'pedestrian':'ped','footway':'ped','steps':'ped','path':'ped','track':'minor','cycleway':'ped'}
 # private drives, house-number ways and motorway interchanges are not streets anyone learns
-JUNK=re.compile(r"(?i)^(voie priv[ée]e|voie au n°|voie d'accès|échangeur|bretelle|sortie|accès |passerelle$|escaliers?$)")
+JUNK=re.compile(r"(?i)^(voie priv[ée]e|voie au n°|voie d'accès|échangeur|bretelle|sortie|accès |passerelle$|escaliers?$|.* \d{1,3}$)")
 RANK={'highway':3,'major':2,'minor':1,'ped':0}
 streets=collections.OrderedDict()
+ALIAS={'Camin dau Pòrt':'Chemin du Port'}  # Niçard name on part of the same street
 SQNAME=re.compile(r"(?i)^(Place|Placette|Square|Parvis|Esplanade|Rond-Point|Carrefour|Piazza|Largo)\b")
 for f in F:
   t=tags(f);n=(t.get('name') or '').strip();g=f['geometry'];hw=t.get('highway')
   if not n:continue
   if JUNK.match(n):continue
-  n=n[0].upper()+n[1:]
+  n=n[0].upper()+n[1:];n=ALIAS.get(n,n)
   if hw=='cycleway' and re.match(r'(?i)^(piste|bande|voie verte|itinéraire)',n):continue
   area=t.get('place')=='square' or (hw=='pedestrian' and g['type'] in('Polygon','MultiPolygon')) or ('area:highway' in t)
   # a square is a place=square, or a pedestrian area whose name says so; pedestrian areas of streets are just street outlines
@@ -556,6 +557,13 @@ lm_lessons(2,'More landmarks',3)
 street_lessons(3,'Streets of ','Everyday streets of {q}.',12)
 lm_lessons(3,'Hidden corners',4)
 street_lessons(4,'Lanes of ','Lanes, stairs and corners of {q}.',12)
+# each place is taught once: first chapter wins; a landmark that is the same thing as a quartier (the port) goes
+SAME_AS_QUARTIER={'Port Lympia'}
+drop={l['id'] for l in L if l['n'] in SAME_AS_QUARTIER}
+seen_i=set()
+for l in lessons:
+  l['items']=[i for i in l['items'] if not(i in seen_i or i in drop or seen_i.add(i))]
+lessons=[l for l in lessons if l['items']]
 quiz=set(i for l in lessons for i in l['items'])
 print('lessons',len(lessons),'quiz items',len(quiz))
 
@@ -579,7 +587,7 @@ print('street hooks',nh)
 qlab={f['properties']['id']:f['geometry']['coordinates'] for f in json.load(open(OUT+'/qlabels.json'))['features']}
 for q in Q:
   b=q['g'].bounds;meta['items'][q['id']]={'t':'q','n':q['n'],'nb':[o['id'] for o in Q if o is not q and q['g'].buffer(0.0002).intersects(o['g'])],'b':[R5(x) for x in b],'p':qlab[q['id']]}
-  if q['n'] in HOOKS:meta['items'][q['id']]['h']=HOOKS[q['n']]
+  if q['n'] in HOOKS and q['n'] not in byname:meta['items'][q['id']]['h']=HOOKS[q['n']]  # Rue de France the quartier is not the street
   if STORIES.get('q:'+q['n']):meta['items'][q['id']]['st']=STORIES['q:'+q['n']]
 for l in L:
   it={'t':'l','n':l['n'],'k':l['k'],'p':l['p'],'q':l['q'],'near':l['near'],'fact':l['fact'],'wd':l['wd'],'tier':l['tier']}
