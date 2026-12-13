@@ -66,6 +66,7 @@ Hosting: GitHub Pages from `app/` via `.github/workflows/pages.yml` (runs on pus
 
 ## House rules
 
+- Ask Kyle every question as multiple choice (the question tool with options), never as an open question in text.
 - Phone first: test at 390x844. 44px tap targets, bottom sheet, no hover-only features.
 - Don't show the answer's label during a quiz.
 - No pronunciation buttons (Kyle doesn't want them).
