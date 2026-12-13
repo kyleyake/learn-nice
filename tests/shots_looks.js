@@ -12,7 +12,7 @@ await p.goto(url+'?look='+lk,{waitUntil:'load'});
 const idle=()=>p.waitForFunction(()=>window.__map&&window.__map.loaded()&&window.__map.areTilesLoaded(),null,{timeout:40000}).catch(()=>{}).then(()=>p.waitForTimeout(1800));
 await p.waitForSelector('[data-learn]',{timeout:60000});await idle();
 await p.screenshot({path:`${out}/${lk}-1-home.png`});
-await p.click('[data-learn="0"]');await idle();await p.screenshot({path:`${out}/${lk}-2-tour.png`});
+await p.click('[data-learn="0"]');await idle();await p.click('#go');await idle();await p.screenshot({path:`${out}/${lk}-2-tour.png`});
 await p.evaluate(()=>{document.querySelector('#sheet').classList.add('min');window.__map.jumpTo(new URLSearchParams(location.search).get('look')==='atlas'?{center:[7.2762,43.6967],zoom:16.2,pitch:20,bearing:0}:{center:[7.2762,43.6967],zoom:16.3,pitch:62,bearing:70})});await idle();
 await p.screenshot({path:`${out}/${lk}-3-3d.png`});
 if(lk==='popup'){for(const [i,k] of [[0,.15],[1,.45],[2,.8],[3,1.08],[4,1]]){await p.evaluate(k=>window.__pop(k),k);await idle();await p.screenshot({path:`${out}/pop-${i}.png`})}}

@@ -11,7 +11,7 @@ let bytes=0;p.on('response',async r=>{try{const l=+(r.headers()['content-length'
 await p.goto(url,{waitUntil:'load'});
 const idle=()=>p.waitForFunction(()=>window.__map&&window.__map.loaded()&&window.__map.areTilesLoaded(),null,{timeout:30000}).catch(()=>{}).then(()=>p.waitForTimeout(1500));
 await p.waitForSelector('[data-learn]',{timeout:60000});await idle();await p.screenshot({path:out+'/1-home.png'});
-await p.click('[data-learn="0"]');await idle();await p.screenshot({path:out+'/2-tour.png'});
+await p.click('[data-learn="0"]');await idle();await p.click('#go');await idle();await p.screenshot({path:out+'/2-tour.png'});
 await p.click('#nx');await idle();await p.screenshot({path:out+'/3-tour2.png'});
 await p.click('#home');await idle();
 await p.click('[data-free="find"]');await idle();await p.screenshot({path:out+'/4-find.png'});

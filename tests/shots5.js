@@ -10,7 +10,7 @@ const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message));p.on('respons
 await p.goto(url,{waitUntil:'load'});
 const idle=()=>p.waitForFunction(()=>window.__map&&window.__map.loaded()&&window.__map.areTilesLoaded(),null,{timeout:30000}).catch(()=>{}).then(()=>p.waitForTimeout(1500));
 await p.waitForSelector('[data-learn]',{timeout:60000});await idle();
-await p.click('[data-learn="0"]');await idle();await p.screenshot({path:out+'/1-tour.png'});
+await p.click('[data-learn="0"]');await idle();await p.click('#go');await idle();await p.screenshot({path:out+'/1-tour.png'});
 await p.evaluate(()=>document.querySelector('#body').scrollTo(0,9999));await p.waitForTimeout(300);await p.screenshot({path:out+'/2-tour-scrolled.png'});
 console.log('TOUR:',(await p.textContent('#body')).replace(/\s+/g,' ').slice(0,700));
 await p.click('#home');await idle();
