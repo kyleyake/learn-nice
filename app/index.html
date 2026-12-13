@@ -162,7 +162,7 @@ input[type=search],#sync input{width:100%;min-height:46px;border:1.5px solid var
 .badge span{font-size:11px;color:var(--mute)}
 textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:8px;font:13px/1.3 ui-monospace,monospace;margin:8px 0;word-break:break-all}
 .me{width:18px;height:18px;border-radius:50%;background:#2b7bb9;border:3px solid #fff;box-shadow:0 0 0 6px rgba(43,123,185,.25)}
-#tloc.busy{opacity:.5}
+#tloc.busy svg{animation:locpulse 1s ease-in-out infinite}@keyframes locpulse{50%{opacity:.25;transform:scale(.8)}}
 .toast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9;background:var(--deep);color:#fff;font-weight:600;padding:10px 16px;border-radius:12px;box-shadow:0 6px 20px #0004;max-width:90vw;transition:opacity .5s}
 .toast.out{opacity:0}
 .small a{color:inherit}
@@ -259,7 +259,7 @@ const badgeOf=q=>{const p=qPct(q);return BADGE.find(b=>p>=b[0])||null};
 function badgeLevels(id){const it=item(id);if(!it)return{};const qs=it.t==='q'?[id]:it.t==='l'?[it.q]:(it.q||[]).slice(0,1);const o={};qs.forEach(q=>{if(q!=null){const b=badgeOf(q);o[q]=b?b[1]:''}});return o}
 function badgeToast(id,before){const after=badgeLevels(id);for(const q in after)if(after[q]&&after[q]!==before[q]){const b=BADGE.find(x=>x[1]===after[q]);stamp(seal(qn(+q)[0],b[2],true),qn(+q)+' sealed')}}
 function stamp(svg,t){const el=document.createElement('div');el.className='stamp';el.innerHTML=svg+'<b>'+esc(t)+'</b>';document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),2600);setTimeout(()=>el.remove(),3200)}
-function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),2600);setTimeout(()=>el.remove(),3200)}
+function toast(t,ms=2600){document.querySelectorAll('.toast').forEach(e=>e.remove());const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),ms);setTimeout(()=>el.remove(),ms+600)}
 // ---------- French street words and signs
 const FR={rue:'street',avenue:'avenue',boulevard:'boulevard',place:'square',quai:'quay, along the water',promenade:'promenade',route:'road',voie:'way',chemin:'lane, path',impasse:'dead end',allée:'walk, alley',montée:'uphill street',esplanade:'esplanade',cours:'wide tree-lined street',corniche:'cliff road',traverse:'cross lane',passage:'passage',descente:'downhill street',square:'small garden square',ruelle:'narrow lane',tunnel:'tunnel',pont:'bridge',escalier:'stairs',escaliers:'stairs',parvis:'forecourt',jardin:'garden',sentier:'footpath',petite:'little',grande:'great',vieux:'old'};
 function frWord(n){const w=n.split(/[ '’]/)[0].toLowerCase();return FR[w]?[n.split(' ')[0],FR[w]]:null}
@@ -1141,16 +1141,25 @@ $('#t3d').onclick=()=>{show3d=!show3d;$('#t3d').setAttribute('aria-pressed',show
 function setTerrain(){try{map.setTerrain(show3d?{source:'dem',exaggeration:1.35}:null)}catch(e){}}
 // locate: a dot where you are, and which quartier that is (hidden during quizzes, it would give answers away)
 let meMk=null;
+const LOCHELP='Turn on location: Settings > Privacy & Security > Location Services > Safari Websites > While Using the App.';
+let locBusy=false;
 $('#tloc').onclick=()=>{
   if(screen==='quiz'||screen==='where')return toast('Location is off during a quiz.');
   if(!navigator.geolocation)return toast('This browser can’t share your location.');
-  $('#tloc').classList.add('busy');
-  navigator.geolocation.getCurrentPosition(pos=>{$('#tloc').classList.remove('busy');const pt=[pos.coords.longitude,pos.coords.latitude];
+  if(locBusy)return;locBusy=true;
+  const btn=$('#tloc');btn.classList.add('busy');toast('Finding where you are…');
+  let done=false;const end=()=>{done=true;locBusy=false;btn.classList.remove('busy');clearTimeout(guard)};
+  // iOS sometimes never answers (no prompt, no error): say so instead of doing nothing
+  const guard=setTimeout(()=>{if(!done){end();toast('No answer from the phone’s location. '+LOCHELP,7000)}},15000);
+  navigator.geolocation.getCurrentPosition(pos=>{if(done)return;end();const pt=[pos.coords.longitude,pos.coords.latitude];
     if(!inCity(pt))return toast('You’re outside Nice right now.');
     if(!meMk){const el=document.createElement('div');el.className='me';meMk=new maplibregl.Marker({element:el})}
-    meMk.setLngLat(pt).addTo(map);const q=qAt(pt);map.flyTo({center:pt,zoom:16.3,pitch:55,duration:1400,essential:true});
+    meMk.setLngLat(pt).addTo(map);const q=qAt(pt);
+    document.getElementById('sheet').classList.add('min');
+    map.flyTo({center:pt,zoom:16.3,pitch:show3d?55:0,duration:1400,essential:true});
     toast(q!=null?'You’re in '+qn(q)+'.':'You’re here.')},
-   e=>{$('#tloc').classList.remove('busy');toast(e.code===1?'Allow location for this site in Settings to use this.':'Couldn’t find your location.')},{enableHighAccuracy:true,timeout:12000,maximumAge:30000})};
+   e=>{if(done)return;end();toast(e.code===1?'Location is blocked for this app. '+LOCHELP:'Couldn’t find your location. Try again outside or with Wi-Fi on.',e.code===1?7000:3000)},
+   {enableHighAccuracy:false,timeout:12000,maximumAge:60000})};
 $('#tfit').onclick=()=>frame(CITYB,{pitch:45,maxZoom:13.2});
 
 // ---------- boot
