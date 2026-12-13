@@ -132,7 +132,7 @@ seapoly=unary_union(sea)
 emit('water',seapoly,{'k':'sea'})
 print('sea area ok',seapoly.area>0)
 for f in json.load(open(SRC+'/depth.geojson'))['features']:
-  g=shape(f['geometry']).intersection(seapoly.buffer(0.001))
+  g=shape(f['geometry']).intersection(seapoly.buffer(0.00002))
   if not g.is_empty:emit('depth',g,{'d':f['properties']['d']})
 LC={('leisure','park'):'park',('leisure','garden'):'park',('landuse','grass'):'grass',('landuse','meadow'):'grass',('landuse','recreation_ground'):'park',('leisure','playground'):'park',
  ('landuse','forest'):'wood',('natural','wood'):'wood',('natural','scrub'):'scrub',('natural','heath'):'scrub',('natural','grassland'):'grass',('landuse','vineyard'):'farm',('landuse','orchard'):'farm',('landuse','allotments'):'farm',
@@ -240,12 +240,15 @@ SK={'motorway':'highway','trunk':'highway','primary':'major','secondary':'major'
  'pedestrian':'ped','footway':'ped','steps':'ped','path':'ped','track':'minor','cycleway':'ped'}
 RANK={'highway':3,'major':2,'minor':1,'ped':0}
 streets=collections.OrderedDict()
+SQNAME=re.compile(r"(?i)^(Place|Placette|Square|Parvis|Esplanade|Rond-Point|Carrefour|Piazza|Largo)\b")
 for f in F:
   t=tags(f);n=(t.get('name') or '').strip();g=f['geometry'];hw=t.get('highway')
   if not n:continue
   if hw=='cycleway' and re.match(r'(?i)^(piste|bande|voie verte|itinéraire)',n):continue
-  sq=t.get('place')=='square' or (hw=='pedestrian' and g['type'] in('Polygon','MultiPolygon')) or ('area:highway' in t)
-  if not(hw in SK or sq):continue
+  area=t.get('place')=='square' or (hw=='pedestrian' and g['type'] in('Polygon','MultiPolygon')) or ('area:highway' in t)
+  # a square is a place=square, or a pedestrian area whose name says so; pedestrian areas of streets are just street outlines
+  sq=t.get('place')=='square' or (area and bool(SQNAME.match(n)))
+  if not(hw in SK or area):continue
   if hw and hw.endswith('_link'):continue
   sh=shape(g)
   if not sh.intersects(cityb):continue
@@ -256,6 +259,7 @@ for f in F:
   elif g['type']=='MultiLineString':lines=g['coordinates'];cl=SK.get(hw,'minor')
   else:continue
   e=streets.setdefault(n,{'parts':[],'cl':cl,'sq':False,'ety':set(),'wd':set(),'hw':set()})
+  if area and not sq:e.setdefault('aparts',[]).extend(lines);lines=[]
   e['parts']+=lines;e['sq']|=bool(sq);e['hw'].add(hw or 'square')
   if RANK[cl]>RANK[e['cl']]:e['cl']=cl
   for k in('name:etymology:wikidata',):
@@ -271,6 +275,8 @@ def new_id(key,start):
   while i in used_ids:i+=1
   REG[key]=i;used_ids.add(i);return i
 R=[]
+for e in streets.values():
+  if not e['parts']:e['parts']=e.get('aparts',[])
 for n,e in streets.items():
   g=MultiLineString([[(x,y) for x,y,*_ in p] for p in e['parts']])
   i=new_id('s:'+n,10000)
@@ -303,6 +309,8 @@ def years(q):
   e=WD.get(q) or {};b,d=e.get('born'),e.get('died')
   return f' ({b}–{d})' if b and d else (f' (born {b})' if b else '')
 WST=json.load(open(SRC+'/wd_streets.json')) if os.path.exists(SRC+'/wd_streets.json') else {}
+WPP=json.load(open(SRC+'/wd_people.json')) if os.path.exists(SRC+'/wd_people.json') else {}
+WPM=json.load(open(SRC+'/wd_people_map.json'))['streets'] if os.path.exists(SRC+'/wd_people_map.json') else {}
 def hook_for(r):
   e=WST.get(r['n'])
   if e and e['ns']:
@@ -317,7 +325,12 @@ def hook_for(r):
   if not qs:
     for w in r['wd']:qs+=(WD.get(w) or {}).get('named_after',[])
   qs=[q for q in qs if WD.get(q)]
-  if not qs:return None
+  if not qs:
+    x=WPP.get(WPM.get(r['n'],''))
+    if not x or not x.get('en'):return None
+    y=f" ({x['born']}–{x['died']})" if x.get('born') and x.get('died') else ''
+    d=x.get('desc') or ''
+    return 'Probably named after '+x['en']+y+(', '+d if d and len(d)<90 else '')+'.'
   bits=[]
   for q in qs[:2]:
     lab=wdl(q);desc=(WD[q].get('desc') or {}).get('en','')

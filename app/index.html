@@ -643,7 +643,7 @@ function walk(id,back){
   const it=item(id);screen='walk';clearHL();hideId=-1;view({labels:'all',qlab:false,pins:'label'});hl(id,true);
   render('<p class="mute">Walking</p><div class="row" style="flex-wrap:nowrap;margin:4px 0 8px">'+sign(it.n)+sayBtn(it.n)+'</div><p class="mute">'+km(L)+' · watch which streets cross it.</p><div class="row"><button class="btn" id="wstop">Stop</button><button class="btn alt" id="wagain">Again</button></div>');
   $('#sheet').classList.add('min');
-  const speed=Math.max(25,L/30),start=performance.now()+1600;let br=bearingOf(p[0],along(p,cum,Math.min(L,40)));
+  const speed=Math.min(110,Math.max(25,L/60)),start=performance.now()+1600;let br=bearingOf(p[0],along(p,cum,Math.min(L,40)));
   map.flyTo({center:p[0],zoom:17.3,pitch:66,bearing:br,duration:1500,essential:true});
   const stopOnTouch=()=>stopWalk();map.once('dragstart',stopOnTouch);
   const step=now=>{if(!WALK)return;const d=Math.max(0,(now-start)/1000*speed);
