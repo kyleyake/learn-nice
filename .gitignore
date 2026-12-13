@@ -4,3 +4,4 @@ sources/
 tests/node_modules/
 tests/package-lock.json
 tests/shots/
+tests/shots6/
