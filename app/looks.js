@@ -9,8 +9,8 @@ if(!LOOK)return;
 const L={
  popup:{name:'Pop-up book',paper:'#efe4cc',ink:'#2f261c',ink2:'#6d5f4b',sea:'#a9bab5',seaDeep:'#8c9f9c',park:'#c5c79c',wood:'#aeb487',beach:'#e6d8b6',road:'#fbf4e3',roadCase:'#8c7a62',bld:'#ffffff',roof:'#f1e6cc',red:'#a33a26',blue:'#3b5a78',hill:'#6e5a40',bldEx:1.3,bldOp:1,font:'Garamond',fontI:'GaramondItalic',light:.7,footprints:true},
  atlas:{name:'Engraved atlas',paper:'#ead9b5',ink:'#3a2a1a',ink2:'#7b6446',sea:'#d6c6a2',seaDeep:'#cbb995',park:'#d9c9a0',wood:'#cdbd92',beach:'#e8d8b2',road:'#f1e4c6',roadCase:'#4a3826',bld:'#d4bf96',roof:'#c9b287',red:'#8e2f1f',blue:'#3d4f63',hill:'#5a4329',bldEx:.45,bldOp:1,font:'IMFell',fontI:'IMFellItalic',light:.35,waterLines:true,hatch:true},
- journal:{name:'Travel sketchbook',paper:'#f5eee0',ink:'#3f3226',ink2:'#7a6a58',sea:'#a3bcc0',seaDeep:'#8eaab0',park:'#bccb9f',wood:'#a9bb8b',beach:'#eadcbd',road:'#f5eee0',roadCase:'#4e4033',bld:null,roof:null,red:'#b2533a',blue:'#4b6f8a',hill:'#7c6a55',bldEx:.9,bldOp:.72,font:'IMFell',fontI:'IMFellItalic',light:.3,penRoads:true},
- print:{name:'Letterpress print',paper:'#eee2c6',ink:'#26221e',ink2:'#5f564b',sea:'#4d5d63',seaDeep:'#45545a',park:'#a3a98a',wood:'#959c7d',beach:'#e2d1aa',road:'#f6ecd4',roadCase:'#26221e',bld:'#f4ead2',roof:'#a8432f',red:'#a8432f',blue:'#2e4256',hill:'#3e352b',bldEx:1.1,bldOp:1,font:'IMFell',fontI:'IMFellItalic',light:.6,caps:true}
+ journal:{name:'Travel sketchbook',paper:'#f5eee0',ink:'#3f3226',ink2:'#7a6a58',sea:'#a3bcc0',seaDeep:'#8eaab0',park:'#bccb9f',wood:'#a9bb8b',beach:'#eadcbd',road:'#f5eee0',roadCase:'#4e4033',bld:null,roof:'#c99c80',red:'#b2533a',blue:'#4b6f8a',hill:'#7c6a55',bldEx:.9,bldOp:.72,font:'IMFell',fontI:'IMFellItalic',light:.3,penRoads:true},
+ print:{name:'Letterpress print',paper:'#eee2c6',ink:'#26221e',ink2:'#5f564b',sea:'#4d5d63',seaDeep:'#45545a',park:'#a3a98a',wood:'#959c7d',beach:'#e2d1aa',road:'#f6ecd4',roadCase:'#26221e',bld:'#f4ead2',roof:'#a9705c',red:'#a8432f',blue:'#2e4256',hill:'#3e352b',bldEx:1.1,bldOp:1,font:'IMFell',fontI:'IMFellItalic',light:.6,caps:true}
 }[LOOK];
 if(!L)return;
 document.documentElement.dataset.look=LOOK;
@@ -62,7 +62,7 @@ h2{font-size:27px}
 .choices button.ok{background:#4f6b3a;border-color:#4f6b3a}.choices button.bad{background:${L.red};border-color:${L.red}}
 .small{font-style:italic}
 ${LOOK==='atlas'?`#compass{position:fixed;right:12px;top:calc(64px + env(safe-area-inset-top));width:64px;height:64px;z-index:3;pointer-events:none;opacity:.85}`:''}
-${L.caps?`.brand{text-transform:uppercase;letter-spacing:.12em;font-size:16px}h2{text-transform:uppercase;letter-spacing:.06em;font-size:22px}`:''}
+${L.caps?`.brand{text-transform:uppercase;letter-spacing:.12em;font-size:16px}.brand small{text-transform:none;letter-spacing:0}h2{text-transform:uppercase;letter-spacing:.06em;font-size:22px}`:''}
 `;
 const st=document.createElement('style');st.textContent=css;
 addEventListener('DOMContentLoaded',()=>{document.body.appendChild(st);
