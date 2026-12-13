@@ -427,6 +427,15 @@ for i,c in enumerate(keep):
   fact=c.get('fact') or (c['desc'][:1].upper()+c['desc'][1:]+'.' if c['desc'] else '')
   tier=1 if (i<25 or 'oid' in c) else 2 if i<60 else 3
   L.append(dict(id=id_,n=c.get('short') or c['n'],full=c['n'],k=c['k'],p=c['p'],q=quartier_of(pt),near=near['id'] if near else None,fact=fact,wd=c['wd'],tier=tier))
+# extra landmarks from geotagged Wikipedia articles (pipeline/extra_landmarks.tsv), each with its own story
+if os.path.exists('pipeline/extra_landmarks.tsv'):
+  for line in open('pipeline/extra_landmarks.tsv'):
+    if line.startswith('#') or not line.strip():continue
+    n,x,y,k,tier,story,src=line.rstrip('\n').split('\t')
+    pt=Point(float(x),float(y))
+    if any(l['n']==n or math.hypot((l['p'][0]-pt.x)*KX,(l['p'][1]-pt.y)*KY)<15 for l in L):continue
+    near=min(R,key=lambda r:r['g'].distance(pt))
+    L.append(dict(id=new_id('l:wp:'+n,2100),n=n,full=n,k=k,p=[R5(pt.x),R5(pt.y)],q=quartier_of(pt),near=near['id'],fact='',wd='',tier=int(tier),st={'t':story,'src':src}))
 print('landmarks',len(L),'tiers',collections.Counter(l['tier'] for l in L),'v0 matched',sorted(c['short'] for c in sel if 'oid' in c),'v0 unmatched',[o['n'] for k,o in V0.items() if not any(c.get('oid')==int(k) for c in sel)])
 for l in L[:30]:print('  ',l['tier'],l['k'],l['n'],'|',l['full'])
 
@@ -516,6 +525,7 @@ for l in L:
   if l['full']!=l['n']:it['full']=l['full']
   if l['n'] in HOOKS:it['h']=HOOKS[l['n']]
   if STORIES.get('l:'+l['n']):it['st']=STORIES['l:'+l['n']]
+  elif l.get('st'):it['st']=l['st']
   meta['items'][l['id']]=it
 lfc={'type':'FeatureCollection','features':[{'type':'Feature','id':l['id'],'properties':{'id':l['id'],'n':l['n'],'k':l['k'],'tier':l['tier']},'geometry':{'type':'Point','coordinates':l['p']}} for l in L]}
 J=lambda o,p:json.dump(o,open(p,'w'),ensure_ascii=False,separators=(',',':'))

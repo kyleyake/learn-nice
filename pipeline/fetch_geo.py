@@ -29,7 +29,7 @@ for lang in('fr','en'):
         r=api(lang,action='query',list='geosearch',gscoord=f'{y}|{x}',gsradius=1100,gslimit=500)
         for g in r.get('query',{}).get('geosearch',[]):
           D['pages'].setdefault(str(g['pageid']),{'t':g['title'],'p':[round(g['lon'],5),round(g['lat'],5)]})
-        D['cells'].append(key);time.sleep(.6)
+        D['cells'].append(key);time.sleep(2)
       x+=0.016
     y+=0.012
   json.dump(D,open(path,'w'),ensure_ascii=False)
@@ -41,6 +41,6 @@ for lang in('fr','en'):
     for pg in r.get('query',{}).get('pages',[]):
       v=D['pages'][str(pg['pageid'])];v['x']=(pg.get('extract') or '')[:1500];v['d']=pg.get('description','')
     if i%200==0:json.dump(D,open(path,'w'),ensure_ascii=False)
-    time.sleep(.6)
+    time.sleep(2)
   json.dump(D,open(path,'w'),ensure_ascii=False)
   print(lang,'done',len(D['pages']))

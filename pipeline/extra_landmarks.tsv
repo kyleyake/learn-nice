@@ -1,0 +1,37 @@
+# Landmarks added from geotagged Wikipedia articles (fetch_geo.py), with a short English story each.
+# name	lon	lat	kind	tier	story	source
+Croix de Marbre	7.26273	43.6961	history	2	A marble cross put up in 1568 to remember the Peace of Nice, signed here in 1538.	Wikipedia fr
+Colonne du Pape	7.26266	43.6963	history	3	A white marble column of 1822 recalling Pope Pius VII's two stops in Nice, in 1809 and 1814.	Wikipedia fr
+Jetée-Promenade (gone)	7.26642	43.69455	history	2	Gone: a casino pier on stilts, built in 1882 out over the sea opposite the Palais de la Méditerranée, after Brighton's pier. Destroyed in 1944.	Wikipedia fr
+Hôtel Ruhl (gone)	7.2658	43.6951	history	3	Gone: a grand Promenade hotel from 1913 to 1970, built where the Hôtel des Anglais (1862–1909) had stood.	Wikipedia fr
+Monument du Centenaire	7.2678	43.6954	history	2	Unveiled in 1896 in the Jardin Albert-Ier for the centenary of Nice's first union with France in 1793: a winged Victory above Nice giving herself to France.	Wikipedia fr
+Neuf lignes obliques	7.27115	43.69532	culture	2	Bernar Venet's nine 30-metre steel lines leaning together on the Promenade, put up in 2010 for 150 years of Nice in France.	Wikipedia fr
+Tour de l'Horloge	7.27364	43.6968	history	3	The clock tower on Place du Palais, joined to the old Rusca barracks.	Wikipedia fr
+Palais d'York	7.27386	43.697	history	3	An 18th-century town mansion at 5 Rue de la Préfecture, on Place du Palais.	Wikipedia fr
+Monument à Charles-Félix	7.28265	43.69413	history	3	The King of Sardinia's monument of 1828, on the square above the port that was Place Bellevue until 1919.	Wikipedia fr
+Église Sainte-Rita	7.27638	43.69618	church	2	Officially the church of the Annunciation, but everyone calls it Sainte-Rita: a baroque church at 1 Rue de la Poissonnerie.	Wikipedia fr
+Grue Applevage n°14	7.28466	43.693	port	3	A 1937 electric crane on rails, kept on the quay of Port Lympia as a listed monument.	Wikipedia fr
+Phare de Nice	7.28833	43.69056	port	2	The lighthouse at the mouth of Port Lympia. The port was dug out of a pond, Lympia, between the Château hill and Mont Boron.	Wikipedia fr
+Bagne de Nice	7.28621	43.6949	history	3	From 1770 to 1854, up to two hundred convicts sentenced to forced labour were held here, at the end of Quai d'Entrecasteaux.	Wikipedia fr
+Muséum d'histoire naturelle	7.27944	43.70167	museum	2	Known in Nice as the Musée Barla: the oldest city museum, with over a million specimens, at 60 Boulevard Risso.	Wikipedia fr
+Bibliothèque Louis-Nucéra	7.27903	43.70218	culture	3	Nice's central library, opened in 2002 and named after the Niçois writer Louis Nucéra.	Wikipedia fr
+Remparts de la porte Pairolière	7.27884	43.7005	history	3	The old lower town's walls and gate lie underground here, between Place Jacques Toja and Place Garibaldi.	Wikipedia fr
+Palais Pauline	7.27094	43.7028	history	3	A corner building tourists photograph for its domed, richly decorated point, a small cousin of New York's Flatiron.	Wikipedia fr
+Alhambra	7.27245	43.71224	hotel	3	A former hotel in neo-Moorish style at 46–48 Boulevard de Cimiez, one of the most striking on the Riviera.	Wikipedia fr
+Château de Valrose	7.26656	43.71686	history	2	A neo-Gothic castle in a ten-hectare park, now the science campus and head office of Université Côte d'Azur.	Wikipedia fr
+Villa Arson	7.253	43.721	culture	2	The national art school and contemporary art centre on the Saint-Barthélemy hill, opened in 1972, with a wide view over the city.	Wikipedia fr
+Prieuré du Vieux Logis	7.25502	43.72072	museum	3	A small museum of French art and furniture from the 14th to the 16th century, opened in 1939.	Wikipedia fr
+Stade du Ray	7.25875	43.72334	stadium	3	OGC Nice's ground from 1927 to 2013. Pulled down in 2016–2018 and rebuilt as a smaller stadium for a local club.	Wikipedia fr
+Vieux mur ligure	7.2781	43.71882	history	3	A stretch of wall, probably from the Iron Age, at the top of the Cimiez monastery garden, on the edge of the old hill fort.	Wikipedia fr
+Studios de la Victorine	7.21753	43.67386	culture	2	Film studios founded in 1919.	Wikipedia fr
+Palais de Marbre	7.23473	43.6877	history	3	An 1870s villa in Italian Renaissance style at 7 Avenue de Fabron; the city archives since 1963.	Wikipedia fr
+Hippodrome du Var (gone)	7.20516	43.66151	history	3	Gone: Nice's racecourse from 1869 until 1943, when it was destroyed to make room for the airport.	Wikipedia fr
+Gloria Mansions	7.25169	43.6936	history	3	An Art Deco apartment-hotel of 1932–34 at 123–125 Rue de France, built by two American-trained Armenian architects.	Wikipedia fr
+Palais Maeterlinck	7.30066	43.68681	hotel	3	Once the Villa Orlamonde: a former luxury hotel on the tip of the Cap de Nice, looking over the Baie des Anges.	Wikipedia fr
+Gare de Gambetta	7.25563	43.71031	station	3	A stop on the narrow-gauge Train des Pignes to Digne, by the Carrefour du 28-Août where the 1944 uprising against the occupation began.	Wikipedia fr
+Gare du Parc Impérial	7.25077	43.70602	station	3	A stop on the narrow-gauge Train des Pignes to Digne, on Avenue Paul Arène.	Wikipedia fr
+Château de Crémat	7.20944	43.72389	history	3	A château of 1906 and wine estate in the Bellet vineyard.	Wikipedia fr
+Château de Bellet	7.21028	43.74806	history	3	A historic wine estate of Bellet, Nice's own wine appellation (about 60 hectares of vines in all).	Wikipedia fr
+Chapelle Sainte-Anne	7.2755	43.72072	church	3	Where the old processions up Cimiez hill set off.	Wikipedia fr
+Hôpital Lenval	7.24135	43.68927	civic	3	The children's hospital, founded in 1888 by the Polish industrialist Leon Loewenstein.	Wikipedia fr
+Mémorial du 14 juillet 2016	7.25913	43.69461	history	3	A small stele and fountain in the garden of the Musée Masséna, naming the 86 people killed on the Promenade on 14 July 2016.	Wikipedia fr
