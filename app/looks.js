@@ -145,7 +145,7 @@ window.applyLook=async function(map,kind,icon){KIND=kind;ICON=icon;
   P('path','line-color',L.blue);P('contline','line-color',L.blue);P('endpt','circle-stroke-color',L.red);P('endpt','circle-color',L.paper);
   P('lmring','circle-color',L.red+'22');P('lmring','circle-stroke-color',L.red);
   P('stn','circle-color',L.paper);P('stn','circle-stroke-color',L.ink);
-  P('tree','circle-color',mix(L.wood,L.ink,.25));P('tree','circle-stroke-color',L.ink2);P('tree','circle-opacity',.8);
+  
   // cut-paper diorama: from afar each quartier is a sheet of tinted card, thicker the higher it sits;
   // the sheets fold flat as you zoom in and the buildings rise instead
   if(L.diorama&&map.getSource('q')&&!map.getLayer('dio')){

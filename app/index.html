@@ -61,6 +61,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 </div>
 <style>
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px #0d3b5e33;max-height:52vh;display:flex;flex-direction:column;transition:max-height .25s}
+#sheet.tall{max-height:88vh}
 #sheet.min{max-height:76px}
 .today{border:1px solid var(--line);border-radius:14px;padding:10px 14px 12px;margin:6px 0 12px;font-variant-numeric:lining-nums tabular-nums}
 .trow{display:flex;align-items:center;gap:14px;font-size:15px;padding-right:56px}
@@ -71,14 +72,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .tstats div{padding:0 10px;border-left:1px solid var(--line)}.tstats div:first-child{padding-left:0;border-left:0}
 .tstats b{display:block;font-size:22px;font-weight:600;line-height:1.1;font-family:inherit}.tstats b small{font-size:14px;font-weight:400;color:var(--mute)}
 .tstats span{font-size:12.5px;color:var(--mute)}
-#grab{touch-action:none;height:30px!important;cursor:grab}
+#grab{touch-action:none;height:34px!important;cursor:grab}
 #whud{position:fixed;left:10px;right:10px;bottom:86px;z-index:3;background:color-mix(in srgb,var(--card) 92%,transparent);border-radius:14px;padding:8px 12px;box-shadow:0 4px 16px rgba(60,40,15,.18);font-size:14px;line-height:1.35;pointer-events:none}
 #whud div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #whud .k{color:var(--mute);display:inline-block;min-width:74px}
 #whud .lm{font-weight:600}
 #wmini{position:fixed;right:10px;top:70px;z-index:3;width:112px;height:112px;border-radius:12px;background:var(--card);box-shadow:0 4px 16px rgba(60,40,15,.18);pointer-events:none}
 @media(min-width:900px){#whud{left:432px;right:auto;width:380px;bottom:16px}}
-@media(min-width:900px){#sheet{left:16px;right:auto;bottom:16px;top:84px;width:400px;max-height:none;border-radius:22px}#sheet.min{max-height:none}}
+@media(min-width:900px){#sheet{left:16px;right:auto;bottom:16px;top:84px;width:400px;max-height:none;border-radius:22px}#sheet.min,#sheet.tall{max-height:none}}
 #grab{border:0;background:none;width:100%;height:22px;flex:none;display:grid;place-items:center}
 #grab::before{content:"";width:44px;height:5px;border-radius:9px;background:#cfd6dc}
 #body{overflow:auto;padding:0 16px calc(16px + env(safe-area-inset-bottom));flex:1}
@@ -368,7 +369,6 @@ function addLayers(){
   map.addLayer({id:'hl',type:'line',source:'r',filter:['==',['get','id'],-1],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff6a3d','line-width':['interpolate',['linear'],['zoom'],12,4,16,11]}});
   map.addLayer({id:'bld',type:'fill-extrusion',source:'base','source-layer':'buildings',minzoom:13,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':['interpolate',['linear'],['zoom'],13,0,13.6,['get','h']],'fill-extrusion-base':['get','mh'],'fill-extrusion-opacity':.95,'fill-extrusion-vertical-gradient':true}});
   map.addLayer({id:'roof',type:'fill-extrusion',source:'base','source-layer':'buildings',minzoom:15,paint:{'fill-extrusion-color':['get','rc'],'fill-extrusion-height':['+',['get','h'],.05],'fill-extrusion-base':['max',['get','mh'],['-',['get','h'],.7]],'fill-extrusion-opacity':.95,'fill-extrusion-vertical-gradient':false}});
-  map.addLayer({id:'tree',type:'circle',source:'base','source-layer':'trees',minzoom:15,filter:['!',['has','p']],paint:{'circle-radius':['interpolate',['exponential',2],['zoom'],15,1.6,18,7],'circle-color':'#5b8f4e','circle-opacity':.85,'circle-pitch-alignment':'map','circle-stroke-color':'#3f6c36','circle-stroke-width':.6}});
   map.addLayer({id:'palms',type:'symbol',source:'base','source-layer':'trees',minzoom:15,filter:['has','p'],layout:{'icon-image':'palm','icon-anchor':'bottom','icon-size':['interpolate',['linear'],['zoom'],15,.45,18,1],'icon-allow-overlap':true,'icon-pitch-alignment':'viewport'}});
   map.addLayer({id:'stn',type:'circle',source:'base','source-layer':'stations',minzoom:12.5,paint:{'circle-radius':['interpolate',['linear'],['zoom'],13,2.5,17,6],'circle-color':'#ffffff','circle-stroke-color':['match',['get','k'],'tram','#c8102e','#41607a'],'circle-stroke-width':['interpolate',['linear'],['zoom'],13,1.5,17,3]}});
   map.addLayer({id:'fbline',type:'line',source:'fb',filter:['==',['geometry-type'],'LineString'],paint:{'line-color':'#e5484d','line-width':3,'line-dasharray':[2,1.5]}});
@@ -957,13 +957,36 @@ function setup(){
   map.on('mousemove',e=>{const h=map.queryRenderedFeatures([[e.point.x-8,e.point.y-8],[e.point.x+8,e.point.y+8]],{layers:['hit','qfill',...LMLAYERS]});map.getCanvas().style.cursor=h.length?'pointer':''});
 }
 $('#home').onclick=()=>goHome();
-// the handle: tap to toggle, or drag the panel down to tuck it away and up to bring it back
-{let y0=null,dy=0,moved=false;const sh=$('#sheet'),g=$('#grab');
- g.addEventListener('pointerdown',e=>{y0=e.clientY;dy=0;moved=false;g.setPointerCapture(e.pointerId);sh.style.transition='none'});
- g.addEventListener('pointermove',e=>{if(y0==null)return;dy=e.clientY-y0;if(Math.abs(dy)>6)moved=true;if(moved)sh.style.transform='translateY('+Math.max(sh.classList.contains('min')?-40:0,dy)+'px)'});
- const end=()=>{if(y0==null)return;y0=null;sh.style.transition='';sh.style.transform='';
-   if(!moved){sh.classList.toggle('min');return}if(dy>40)sh.classList.add('min');else if(dy<-30)sh.classList.remove('min')};
- g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end)}
+// the panel: drag it by its top, or pull from the content when it is scrolled to the top (like Apple Maps).
+// It follows the finger and snaps to tucked (76 px), half (52% of the screen) or tall (88%), with a flick carrying it further.
+{const sh=$('#sheet'),g=$('#grab');let D=null,justDragged=0;
+ const snaps=()=>[76,innerHeight*.52,innerHeight*.88];
+ const desktop=()=>innerWidth>=900;
+ function begin(y,x,onGrab){D={y0:y,x0:x,h0:sh.getBoundingClientRect().height,onGrab,go:null,last:[[performance.now(),y]]}}
+ function move(y,x){if(!D)return false;const dy=y-D.y0,dx=x-D.x0;
+   if(D.go===null){if(Math.abs(dy)<3&&Math.abs(dx)<3)return D.onGrab||sh.classList.contains('min');   // claim the gesture early, or iOS starts scrolling and won't give it back
+
+     const top=body.scrollTop<=0,tall=sh.classList.contains('tall'),min=sh.classList.contains('min');
+     D.go=Math.abs(dy)>Math.abs(dx)&&(D.onGrab||min||(top&&dy>0)||(top&&dy<0&&!tall));if(D.go)sh.style.transition='none'}
+   if(!D.go)return false;
+   const [lo,,hi]=snaps();let h=D.h0-dy;if(h<lo)h=lo-(lo-h)*.3;if(h>hi)h=hi+(h-hi)*.3;
+   sh.style.maxHeight=h+'px';D.last.push([performance.now(),y]);if(D.last.length>5)D.last.shift();return true}
+ function end(){if(!D)return;const d=D;D=null;if(!d.go)return;justDragged=performance.now();
+   const [a,b]=[d.last[0],d.last[d.last.length-1]],v=b[0]>a[0]?(b[1]-a[1])/(b[0]-a[0]):0;   // px per ms, + is down
+   const h=sh.getBoundingClientRect().height,aim=h-v*220,S=snaps();let k=0;S.forEach((s,i)=>{if(Math.abs(s-aim)<Math.abs(S[k]-aim))k=i});
+   sh.style.transition='max-height .28s cubic-bezier(.2,.8,.2,1)';
+   requestAnimationFrame(()=>{sh.classList.toggle('min',k===0);sh.classList.toggle('tall',k===2);sh.style.maxHeight='';
+     setTimeout(()=>{sh.style.transition=''},320)})}
+ sh.addEventListener('touchstart',e=>{if(desktop()||e.touches.length>1)return;const t=e.touches[0];begin(t.clientY,t.clientX,!!e.target.closest('#grab,h2,.ribbon'))},{passive:true});
+ sh.addEventListener('touchmove',e=>{const t=e.touches[0];if(move(t.clientY,t.clientX))e.preventDefault()},{passive:false});
+ sh.addEventListener('touchend',end);sh.addEventListener('touchcancel',end);
+ // mouse (desktop testing): drag the handle
+ g.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;g.setPointerCapture(e.pointerId);begin(e.clientY,e.clientX,true)});
+ g.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')move(e.clientY,e.clientX)});
+ g.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')end()});
+ // a tap on the handle toggles; a drag never also counts as a tap on whatever it started on
+ sh.addEventListener('click',e=>{if(performance.now()-justDragged<350){e.stopPropagation();e.preventDefault();return}
+   if(e.target.closest('#grab')){if(sh.classList.contains('min'))sh.classList.remove('min');else{sh.classList.remove('tall');sh.classList.add('min')}}},true)}
 $('#t3d').onclick=()=>{show3d=!show3d;$('#t3d').setAttribute('aria-pressed',show3d);$('#t3d').textContent=show3d?'3D':'2D';setTerrain();map.easeTo({pitch:show3d?50:0,duration:700});['bld','roof'].forEach(l=>map.setLayoutProperty(l,'visibility',show3d?'visible':'none'))};
 function setTerrain(){try{map.setTerrain(show3d?{source:'dem',exaggeration:1.35}:null)}catch(e){}}
 // locate: a dot where you are, and which quartier that is (hidden during quizzes, it would give answers away)
