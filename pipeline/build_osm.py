@@ -495,9 +495,12 @@ if os.path.exists('pipeline/stories.tsv'):
       k,v,*src=line.rstrip('\n').split('\t');STORIES[k]={'t':v,'src':src[0] if src else ''}
 # ---------- 7. Lessons
 def ids(names):
+  # a lesson made only of quartier names resolves to quartiers, never to a street of the same name
+  qn={q['n'] for q in Q};allq=all(n in qn for n in names)
   out=[]
   for n in names:
-    if n in byname:out.append(byname[n]['id'])
+    if allq:out.append(next(q['id'] for q in Q if q['n']==n))
+    elif n in byname:out.append(byname[n]['id'])
     elif any(l['n']==n or l['full']==n for l in L):out.append(next(l['id'] for l in L if l['n']==n or l['full']==n))
     elif any(q['n']==n for q in Q):out.append(next(q['id'] for q in Q if q['n']==n))
     else:print('LESSON MISSING',n)
@@ -520,7 +523,9 @@ lessons=[dict(t=a['t'],d=a['d'],items=[i for i in ids(a['items']) if in_core(i)]
 lessons=[l for l in lessons if l['items']]
 core=set(i for l in lessons for i in l['items'])
 outerQ=[q['id'] for q in Q if q['id'] not in core and in_core(q['id'])]
-if outerQ:lessons.append(dict(t="More quartiers of the centre",d="The rest of the quartiers in central Nice.",items=outerQ))
+if outerQ:  # right after the last quartier lesson
+  at=max((k for k,l in enumerate(lessons) if all(i in qbyid for i in l['items'])),default=len(lessons)-1)+1
+  lessons.insert(at,dict(t="More quartiers of the centre",d="The rest of the quartiers in central Nice.",items=outerQ))
 for l in lessons:l['pt']=1
 # Parts, main things first: 1 essentials (hand-made lessons), 2 main roads and famous landmarks,
 # 3 everyday streets and more landmarks, 4 lanes, stairs and corners. Within a part: by quartier, centre outwards.
@@ -530,7 +535,7 @@ def lm_lessons(tier,title,part):
   for k in range(0,len(ls),10):
     ch=ls[k:k+10];pn=f' ({k//10+1})' if len(ls)>10 else ''
     lessons.append(dict(t=title+pn,d='Landmarks from '+(['','the postcards','the guidebooks','the locals'][tier])+', west to east.',items=[l['id'] for l in ch],lm=1,pt=part))
-qname={q['id']:('the '+q['n'] if q['n']=='Musiciens' else q['n']) for q in Q}  # plural nickname reads with 'the'
+qname={q['id']:('the '+q['n'] if q['n'] in('Musiciens',"Carré d'Or") else q['n']) for q in Q}  # nicknames read with 'the'
 mass=Point(7.2703,43.6975)
 qdist={q['id']:q['g'].centroid.distance(mass) for q in Q}
 LANE=re.compile(r"(?i)^(Impasse|Passage|Escaliers?|Sentier|Traverse|Ruelle|Raccourci|Venelle|Résidence|Domaine|Lotissement|Clos|Villa|Parc|Les |La |Le |Allée|Placette|Camin|Ancien|Vieux|Petite?|Cal |Jardin|Espace|Plateau|Contre-Allée|Liaison|Passerelle|Tunnel)\b")
@@ -587,7 +592,7 @@ print('street hooks',nh)
 qlab={f['properties']['id']:f['geometry']['coordinates'] for f in json.load(open(OUT+'/qlabels.json'))['features']}
 for q in Q:
   b=q['g'].bounds;meta['items'][q['id']]={'t':'q','n':q['n'],'nb':[o['id'] for o in Q if o is not q and q['g'].buffer(0.0002).intersects(o['g'])],'b':[R5(x) for x in b],'p':qlab[q['id']]}
-  if q['n'] in HOOKS and q['n'] not in byname:meta['items'][q['id']]['h']=HOOKS[q['n']]  # Rue de France the quartier is not the street
+  if q['n'] in HOOKS and q['n'] not in byname:meta['items'][q['id']]['h']=HOOKS[q['n']]  # a quartier doesn't take a street's hook
   if STORIES.get('q:'+q['n']):meta['items'][q['id']]['st']=STORIES['q:'+q['n']]
 for l in L:
   it={'t':'l','n':l['n'],'k':l['k'],'p':l['p'],'q':l['q'],'near':l['near'],'fact':l['fact'],'wd':l['wd'],'tier':l['tier']}

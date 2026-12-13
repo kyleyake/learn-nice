@@ -38,21 +38,31 @@
       "Vieux-Nice",
       "Le Port",
       "Jean Médecin",
+      "Carré d'Or",
       "Musiciens",
-      "Rue de France",
       "Gambetta",
       "Carabacel",
-      "Libération",
-      "Saint-Roch",
-      "Riquier",
-      "Cimiez",
-      "Mont Boron",
-      "Baumettes",
-      "Saint-Philippe"
+      "Vernier",
+      "Riquier"
     ]
   },
   {
-    "t": "Carré d'Or and the Musiciens",
+    "t": "Quartiers around the centre",
+    "d": "The quartiers that ring the centre, from the station to the hills.",
+    "items": [
+      "Libération",
+      "Saint-Roch",
+      "Le Piol",
+      "Saint-Philippe",
+      "Baumettes",
+      "Cimiez",
+      "Pasteur",
+      "Roquebillière",
+      "Mont Boron"
+    ]
+  },
+  {
+    "t": "Streets of the Carré d'Or and the Musiciens",
     "d": "The grid between the Promenade and the station.",
     "items": [
       "Rue de France",
@@ -71,7 +81,7 @@
     ]
   },
   {
-    "t": "Around Jean Médecin and the Musiciens",
+    "t": "Streets around Jean Médecin and the Musiciens",
     "d": "Shopping streets and the station district.",
     "items": [
       "Avenue Thiers",
@@ -166,7 +176,7 @@
     ]
   },
   {
-    "t": "The edges: Grosso, Saint-Nicolas, Roquebillière",
+    "t": "The edges: Grosso and Saint-Nicolas",
     "d": "Where the centre meets the western and northern hills.",
     "items": [
       "Avenue de la Californie",
@@ -175,7 +185,6 @@
       "Boulevard François Grosso",
       "Caucade",
       "Avenue de Fabron",
-      "Roquebillière",
       "Route de Grenoble",
       "Boulevard Impératrice Eugénie",
       "Cathédrale Saint-Nicolas",

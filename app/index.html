@@ -314,9 +314,9 @@ function facts(it){
     (more.length||src?'<details class="more"><summary>More</summary><ul class="facts">'+more.map(([a,b])=>'<li><span class="mute">'+esc(a)+'</span><br>'+esc(b)+'</li>').join('')+(src?'<li><span class="mute">Story source</span><br>'+src+'</li>':'')+'</ul></details>':'')+'</div>';
 }
 // opens the place in Google Maps (the app on iPhone if installed): search by name in Nice, which finds streets,
-// landmarks and quartiers; the Musiciens are "Quartier des Musiciens"
+// landmarks and quartiers; the Musiciens are "Quartier des Musiciens", the Carré d'Or is searched as it is
 function gmaps(it){
-  const n=it.t==='q'?(it.n==='Musiciens'?'Quartier des Musiciens':'Quartier '+it.n):(it.full||it.n);
+  const n=it.t==='q'?(it.n==='Musiciens'?'Quartier des Musiciens':it.n==="Carré d'Or"?"Carré d'Or":'Quartier '+it.n):(it.full||it.n);
   return '<a class="gmaps" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(n+(/\bNice\b/.test(n)?', France':', Nice, France'))+'">Open in Google Maps</a>';
 }
 // "Runs north-west from Place Masséna and becomes Avenue Malausséna."
