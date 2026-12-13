@@ -324,9 +324,10 @@ function postcards(){
      a.map(i=>known(i)?'<button class="pcs got" data-pc="'+i+'"><img src="'+pcImg(i)+'" alt="" loading="lazy"><span>'+esc(item(i).n)+'</span></button>':'<div class="pcs no"><span>?</span></div>').join('')+'</div>'}).join(''));
 }
 // the stamp on a postcard's back: a postage stamp of its quartier, engraved in one ink, showing the
-// quartier's best-known landmark that has a photo (book order), else this card's own picture
+// another landmark of the same quartier (never the card's own picture), else the nearest one with a photo
 const INKS=['#a3262a','#1f4f8f','#2f6b3a','#6a3d8f','#7a4a1e','#c0561c','#155e6b','#8f2a5e'];
-function pcStamp(q,id){const pics=pcIds().filter(i=>item(i).q===q&&PHOTOS[i]),pic=pics[0]||id,ink=INKS[((q||0)%INKS.length+INKS.length)%INKS.length];
+function pcStamp(q,id){const others=pcIds().filter(i=>i!==id&&PHOTOS[i]),same=others.filter(i=>item(i).q===q),p0=item(id).p,
+    d2=i=>(item(i).p[0]-p0[0])**2+(item(i).p[1]-p0[1])**2,pic=same.length?same[id%same.length]:others.sort((a,b)=>d2(a)-d2(b))[0]||id,ink=INKS[((q||0)%INKS.length+INKS.length)%INKS.length];
   const val=['10 c','25 c','50 c','1 F','2 F','5 F'][(q||0)%6];const qq=q!=null?qn(q):'Nice';
   return '<div class="pst" style="--ink:'+ink+'"><div class="pin"><div class="pimg" style="background-image:url(\''+pcImg(pic)+'\')"></div><b>NICE</b><small>'+esc(qq)+'</small><i>'+val+'</i></div></div>'}
 function pcShow(id){const it=item(id),ph=PHOTOS[id],d=new Date(PC[id]||(mem[id]&&mem[id].t)||Date.now()),near=item(it.near),qq=it.q!=null?qn(it.q):'';
