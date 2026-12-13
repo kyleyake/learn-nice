@@ -55,7 +55,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 <button class="brand" id="home" aria-label="Home">Learn Nice<small id="brandsub">Learn the city street by street</small></button>
 <div class="tools">
 <button class="tool" id="t3d" aria-pressed="true" aria-label="Switch between 3D and flat map">3D</button>
-<button class="tool" id="tloc" aria-label="Show where I am"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
 <button class="tool" id="tfit" aria-label="Back to the whole city"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </div>
 </div>
@@ -134,6 +133,7 @@ details summary{cursor:pointer;padding:12px 0;font-weight:600;border-top:1px sol
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
 .choices button{min-height:54px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;text-align:left;font-size:15px;line-height:1.2}
 .choices button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.chain{line-height:1.6}
 .choices button.bad{background:var(--bad);border-color:var(--bad);color:#fff}
 .fb{border-radius:12px;padding:10px 12px;margin:8px 0;font-weight:600}
 .fb.ok{background:#e3f6ee;color:#0b6b45}
@@ -161,8 +161,6 @@ input[type=search],#sync input{width:100%;min-height:46px;border:1.5px solid var
 .badge b{display:block;font-size:13px;line-height:1.15}
 .badge span{font-size:11px;color:var(--mute)}
 textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:8px;font:13px/1.3 ui-monospace,monospace;margin:8px 0;word-break:break-all}
-.me{width:18px;height:18px;border-radius:50%;background:#2b7bb9;border:3px solid #fff;box-shadow:0 0 0 6px rgba(43,123,185,.25)}
-#tloc.busy svg{animation:locpulse 1s ease-in-out infinite}@keyframes locpulse{50%{opacity:.25;transform:scale(.8)}}
 .toast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9;background:var(--deep);color:#fff;font-weight:600;padding:10px 16px;border-radius:12px;box-shadow:0 6px 20px #0004;max-width:90vw;transition:opacity .5s}
 .toast.out{opacity:0}
 .small a{color:inherit}
@@ -193,6 +191,17 @@ details.part summary .mute{font-weight:400;font-size:13px;margin-left:auto}
 .titlepage h2{font-size:28px;margin:0 0 8px}
 .story::first-letter{float:left;font-size:2.7em;line-height:.85;margin:4px 6px 0 0;color:var(--acc);font-family:'IM Fell English',Georgia,serif}
 .seal{width:46px;height:46px;display:block;margin:0 auto 4px;filter:drop-shadow(0 1px 1px #0004)}
+.rank{display:flex;gap:12px;align-items:center;margin:0 0 12px}.rank .seal{width:52px;height:52px;margin:0;flex:none}.rank>div{flex:1}.rank small{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.rank b{font-size:20px}.rank .tbar{margin:4px 0}
+.rankup{position:fixed;inset:0;z-index:20;background:#0006;display:flex;align-items:center;justify-content:center;padding:24px}.rcard{background:var(--card);border-radius:14px;padding:22px;text-align:center;max-width:320px;width:100%;animation:rpop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes rpop{from{transform:scale(1.4) rotate(-6deg);opacity:0}}.rcard .seal{width:110px;height:110px}.rcard small{letter-spacing:.12em;text-transform:uppercase;opacity:.7}.rcard h2{margin:4px 0 8px}
+.pcnew{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid #d8c9ae;border-radius:10px;padding:8px 14px 8px 8px;box-shadow:0 8px 24px #0004;font:inherit;color:inherit;text-align:left;animation:pcin .5s cubic-bezier(.2,1.4,.4,1);transition:opacity .5s}.pcnew.out{opacity:0}.pcnew img{width:66px;height:44px;object-fit:cover;filter:sepia(.45) saturate(.8);border:2px solid #fbf6ea;box-shadow:0 0 0 1px #cbb896}.pcnew small{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.7}@keyframes pcin{from{transform:translate(-50%,120%) rotate(-6deg)}}
+.pcq{display:flex;justify-content:space-between;align-items:baseline}.album{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}.pcs{aspect-ratio:3/2;border-radius:3px;position:relative;overflow:hidden;border:none;padding:0;font:inherit}.pcs.got img{width:100%;height:100%;object-fit:cover;filter:sepia(.45) saturate(.8) contrast(1.04);display:block}.pcs.got{box-shadow:0 0 0 1px #cbb896,0 2px 4px #0002;background:#fbf6ea;padding:3px}.pcs.got span{position:absolute;left:3px;right:3px;bottom:3px;padding:10px 4px 3px;font-size:11px;font-style:italic;color:#fff;background:linear-gradient(#0000,#0008);text-align:left;line-height:1.15}.pcs.no{background:repeating-linear-gradient(45deg,#f3ead8 0 6px,#efe4cf 6px 12px);box-shadow:0 0 0 1px #d8c9ae;display:flex;align-items:center;justify-content:center;color:#a89580;font-style:italic}
+.pcview{position:fixed;inset:0;z-index:20;background:#000a;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:10px}.pcview .row{gap:10px}.pchint{color:#fffc;font-size:13px;margin:0}
+.pcard{width:min(100%,380px);aspect-ratio:3/2.15;perspective:1200px;cursor:pointer}.pcin{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}.pcin.flip{transform:rotateY(180deg)}
+.pcf,.pcb{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fbf6ea;border-radius:4px;box-shadow:0 10px 30px #0006;padding:10px;box-sizing:border-box;color:#3b2f25}
+.pcf img{width:100%;height:100%;object-fit:cover;filter:sepia(.45) saturate(.8) contrast(1.04);border:1px solid #cbb896;box-sizing:border-box;display:block}.pcf .cap{position:absolute;left:22px;top:18px;right:22px;font:26px 'IM Fell English',Georgia,serif;color:#fbf6ea;text-shadow:0 1px 3px #3b2f25,0 0 2px #3b2f25;line-height:1.1}.pcf .cap small{display:inline-block;font:italic 14px 'EB Garamond',Georgia,serif;margin-top:6px;background:#fbf6eae6;color:#3b2f25;text-shadow:none;padding:1px 7px;border-radius:2px}
+.pcb{transform:rotateY(180deg);display:grid;grid-template-columns:1fr 92px;gap:12px;padding:16px}.pcb .l{border-right:1px solid #cbb896;padding-right:12px;display:flex;flex-direction:column}.pcb .l p{margin:0;font-size:16px;line-height:1.35}.pcb .cr{margin-top:auto!important;font-size:11px!important;opacity:.65;padding-top:8px}
+.pst{width:70px;height:84px;border:2px dashed #b04a2f;padding:4px;margin-left:auto;box-sizing:border-box}.pst div{height:100%;background:#d97b5b;color:#fbf6ea;font:11px 'IM Fell English',Georgia,serif;display:flex;align-items:flex-end;justify-content:center;padding:0 2px 6px;text-align:center;line-height:1.15}
+.pm{margin:10px 0 0 4px;width:80px;height:80px;border:2px solid #3b2f2599;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;color:#3b2f25b0;transform:rotate(-12deg);text-align:center;line-height:1.2}
 .stamp{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(1.6) rotate(-14deg);opacity:0;z-index:9;text-align:center;animation:stamp .45s cubic-bezier(.2,1.6,.4,1) forwards;pointer-events:none}
 .stamp .seal{width:120px;height:120px}
 .stamp b{display:block;font:22px 'IM Fell English',Georgia,serif;color:var(--ink);background:var(--card);padding:4px 12px;border-radius:4px;margin-top:6px}
@@ -236,7 +245,8 @@ function inkSpread(id,col,dur=1500,done){
 function inkClear(){inkAnim++;const s=map.getSource('ink');if(s)s.setData({type:'FeatureCollection',features:[]})}
 // ---------- memory / spaced repetition
 const lvl=id=>mem[id]?mem[id].b:-1;
-function grade(id,ok){const before=badgeLevels(id),was=known(id);const m=mem[id]||{b:0};m.b=ok?Math.min(mem[id]?m.b+1:2,5):0;m.d=Date.now()+(ok?IV[m.b]*DAY:5*60e3);m.t=Date.now();mem[id]=m;save();tick();badgeToast(id,before);
+function grade(id,ok){const before=badgeLevels(id),was=known(id),r0=was?-1:rankOf();const m=mem[id]||{b:0};m.b=ok?Math.min(mem[id]?m.b+1:2,5):0;m.d=Date.now()+(ok?IV[m.b]*DAY:5*60e3);m.t=Date.now();mem[id]=m;save();tick();badgeToast(id,before);if(r0>=0&&known(id)){const r1=rankOf();if(r1>r0)setTimeout(()=>rankUp(r1),900)}
+  if(ok&&!was&&known(id)&&item(id).t==='l'&&book().includes(id))setTimeout(()=>pcEarn(id),1400);
   if(ok&&!was&&known(id)&&item(id).t==='s')setTimeout(()=>inkSpread(id,THEME.ink,1300,refreshInk),350);else refreshInk()}
 // ---------- daily goal and streak (separate key: mem holds only places)
 const DKEY='nicebyheart.day';let DAYS={goal:20,c:{}};try{DAYS=Object.assign(DAYS,JSON.parse(localStorage.getItem(DKEY))||{})}catch(e){}
@@ -259,7 +269,47 @@ const badgeOf=q=>{const p=qPct(q);return BADGE.find(b=>p>=b[0])||null};
 function badgeLevels(id){const it=item(id);if(!it)return{};const qs=it.t==='q'?[id]:it.t==='l'?[it.q]:(it.q||[]).slice(0,1);const o={};qs.forEach(q=>{if(q!=null){const b=badgeOf(q);o[q]=b?b[1]:''}});return o}
 function badgeToast(id,before){const after=badgeLevels(id);for(const q in after)if(after[q]&&after[q]!==before[q]){const b=BADGE.find(x=>x[1]===after[q]);stamp(seal(qn(+q)[0],b[2],true),qn(+q)+' sealed')}}
 function stamp(svg,t){const el=document.createElement('div');el.className='stamp';el.innerHTML=svg+'<b>'+esc(t)+'</b>';document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),2600);setTimeout(()=>el.remove(),3200)}
+// ---------- ranks: one every 20% of the book's places known
+const RANKS=[[0,'Touriste','#8a7a68'],[.2,'Visiteur','#8a5a3c'],[.4,'Habitué','#55606a'],[.6,'Niçois','#1b6f8c'],[.8,'Nissart de souche','#9e2b25']];
+let BOOK=null;const book=()=>BOOK||(BOOK=[...new Set(M.lessons.flatMap(L=>L.items))]);
+const bookKnown=()=>book().filter(known).length;
+function rankOf(n=bookKnown()){const p=n/book().length;let r=0;RANKS.forEach((x,i)=>{if(p>=x[0])r=i});return r}
+function rankBox(){const n=bookKnown(),N=book().length,r=rankOf(n),R=RANKS[r],nx=RANKS[r+1];
+  const lo=Math.ceil(R[0]*N),hi=nx?Math.ceil(nx[0]*N):N,p=Math.min(100,Math.round(100*(n-lo)/Math.max(1,hi-lo)));
+  return '<div class="rank">'+seal(R[1][0],R[2],true)+'<div><small>Your rank</small><b>'+esc(R[1])+'</b><div class="tbar"><i style="width:'+p+'%"></i></div><span class="mute small">'+
+   (nx?(hi-n)+' more place'+(hi-n===1?'':'s')+' known to become <i>'+esc(nx[1])+'</i>':n<N?(N-n)+' places left in the book':'You know the whole book.')+'</span></div></div>'}
+function rankUp(r){const R=RANKS[r],el=document.createElement('div');el.className='rankup';
+  el.innerHTML='<div class="rcard">'+seal(R[1][0],R[2],true)+'<small>New rank</small><h2>'+esc(R[1])+'</h2><p>You know '+bookKnown()+' of the book’s '+book().length+' places.</p>'+
+   (RANKS[r+1]?'<p class="mute small">Next: '+esc(RANKS[r+1][1])+' at '+Math.round(RANKS[r+1][0]*100)+'%.</p>':'')+'<button class="btn wide">Continue</button></div>';
+  document.body.appendChild(el);el.querySelector('button').onclick=()=>el.remove()}
 function toast(t,ms=2600){document.querySelectorAll('.toast').forEach(e=>e.remove());const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),ms);setTimeout(()=>el.remove(),ms+600)}
+// ---------- postcards: a known landmark earns its card (album by quartier). Front: a Commons photo
+// (pipeline/fetch_photos.py) or, until then, the app's own 3D view (tests/postcard_views.js); back: its one-line story.
+let PHOTOS={};
+const PCK='nicebyheart.pc';let PC={};try{PC=JSON.parse(localStorage.getItem(PCK)||'{}')}catch(e){}
+const MONTHS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const pcIds=()=>book().filter(i=>item(i)&&item(i).t==='l');
+const pcImg=id=>'postcards/'+(PHOTOS[id]?'':'v/')+id+'.jpg'+DV;
+function pcEarn(id){if(!PC[id]){PC[id]=Date.now();store(PCK,PC)}
+  const el=document.createElement('button');el.className='pcnew';el.innerHTML='<img src="'+pcImg(id)+'" alt=""><span><small>New postcard</small>'+esc(item(id).n)+'</span>';
+  el.onclick=()=>{el.remove();pcShow(id)};document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),4200);setTimeout(()=>el.remove(),4800)}
+function postcards(){
+  hideId=-1;screen='cards';clearHL();view({labels:'all',qlab:true,pins:'label'});
+  const ids=pcIds(),order=[],by={};ids.forEach(i=>{const q=item(i).q;if(!(q in by)){by[q]=[];order.push(q)}by[q].push(i)});
+  render('<h2>Postcards</h2><p class="mute small">Know a landmark (right twice, on different days) and its postcard goes in the album. <b>'+ids.filter(known).length+' of '+ids.length+'</b> collected.</p>'+
+   order.map(q=>{const a=by[q];return '<h3 class="pcq">'+esc(q!=null&&q!=='null'?qn(+q):'Elsewhere')+' <span class="mute small">'+a.filter(known).length+' / '+a.length+'</span></h3><div class="album">'+
+     a.map(i=>known(i)?'<button class="pcs got" data-pc="'+i+'"><img src="'+pcImg(i)+'" alt="" loading="lazy"><span>'+esc(item(i).n)+'</span></button>':'<div class="pcs no"><span>?</span></div>').join('')+'</div>'}).join(''));
+}
+function pcShow(id){const it=item(id),ph=PHOTOS[id],d=new Date(PC[id]||(mem[id]&&mem[id].t)||Date.now()),near=item(it.near),qq=it.q!=null?qn(it.q):'';
+  const el=document.createElement('div');el.className='pcview';
+  el.innerHTML='<div class="pcard"><div class="pcin"><div class="pcf"><img src="'+pcImg(id)+'" alt=""><div class="cap">'+esc(it.n)+'<small>'+esc([near?near.n:'',qq].filter(Boolean).join(' · '))+'</small></div></div>'+
+   '<div class="pcb"><div class="l"><p>'+esc(it.fact||(it.st&&it.st.t)||'')+'</p><p class="cr">'+(ph?'Photo: '+esc(ph.a||'Wikimedia Commons')+(ph.l?', '+esc(ph.l):'')+', Wikimedia Commons':'Picture: the app’s 3D map, until a photo is added')+'</p></div>'+
+   '<div class="r"><div class="pst"><div>NICE'+(qq?'<br>'+esc(qq):'')+'</div></div><div class="pm">NICE<br>'+d.getDate()+' '+MONTHS[d.getMonth()]+'<br>'+d.getFullYear()+'</div></div></div></div></div>'+
+   '<p class="pchint">Tap the card to turn it over</p><div class="row"><button class="btn alt" data-x="map">Show on map</button><button class="btn" data-x="close">Close</button></div>';
+  el.querySelector('.pcard').onclick=()=>el.querySelector('.pcin').classList.toggle('flip');
+  el.querySelector('[data-x=close]').onclick=()=>el.remove();
+  el.querySelector('[data-x=map]').onclick=()=>{el.remove();explore();showInfo(id,false,true)};
+  el.addEventListener('click',e=>{if(e.target===el)el.remove()});document.body.appendChild(el)}
 // ---------- French street words and signs
 const FR={rue:'street',avenue:'avenue',boulevard:'boulevard',place:'square',quai:'quay, along the water',promenade:'promenade',route:'road',voie:'way',chemin:'lane, path',impasse:'dead end',allée:'walk, alley',montée:'uphill street',esplanade:'esplanade',cours:'wide tree-lined street',corniche:'cliff road',traverse:'cross lane',passage:'passage',descente:'downhill street',square:'small garden square',ruelle:'narrow lane',tunnel:'tunnel',pont:'bridge',escalier:'stairs',escaliers:'stairs',parvis:'forecourt',jardin:'garden',sentier:'footpath',petite:'little',grande:'great',vieux:'old'};
 function frWord(n){const w=n.split(/[ '’]/)[0].toLowerCase();return FR[w]?[n.split(' ')[0],FR[w]]:null}
@@ -554,7 +604,7 @@ function goHome(){
     return '<details class="part"'+(pt===curPart?' open':'')+'><summary><small>'+PARTS[pt][0]+'</small> '+PARTS[pt][1]+' <span class="mute">'+done+'/'+ls.length+' chapters</span></summary>'+(pt>curPart?'<p class="mute small">Best after '+PARTS[curPart][0]+'. You can still open any chapter.</p>':'')+ls.map(row).join('')+'</details>'}).join('');
   const t=today(),g=DAYS.goal,st=streak();
   render((bm?ribbon(bm.li):'')+'<h2>Bonjour, let’s learn Nice</h2>'+
-   '<div class="today"><div class="trow"><span>Today <b>'+Math.min(t,g)+' / '+g+'</b>'+(st?' · '+st+'-day streak':'')+'</span><label>Goal <select id="goalsel">'+[10,20,40].map(n=>'<option'+(n===g?' selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'+
+   rankBox()+'<div class="today"><div class="trow"><span>Today <b>'+Math.min(t,g)+' / '+g+'</b>'+(st?' · '+st+'-day streak':'')+'</span><label>Goal <select id="goalsel">'+[10,20,40].map(n=>'<option'+(n===g?' selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'+
    '<div class="tbar"><i style="width:'+Math.min(100,t/g*100)+'%"></i></div>'+
    '<div class="tstats"><div><b>'+kn+'<small> / '+coreIds.length+'</small></b><span>essentials known</span></div><div><b>'+lrn+'</b><span>learning</span></div><div><b>'+dn+'</b><span>due now</span></div></div></div>'+
    (dn?'<button class="btn acc wide" id="review">Review '+Math.min(dn,15)+' due places</button>':'')+
@@ -565,8 +615,10 @@ function goHome(){
    '<button class="mode" data-free="name"><b>Name it</b><span>Something lights up, say what it is</span></button>'+
    '<button class="mode" data-free="where"><b>Where am I?</b><span>Street-level 3D, no names</span></button>'+
    '<button class="mode" data-free="lead"><b>Where does it lead?</b><span>Follow a street to its end: what does it become?</span></button>'+
+   '<button class="mode" data-free="chain"><b>Chain routes</b><span>Name connected streets in order, one leading to the next</span></button>'+
    '<button class="mode" data-free="route"><b>Route</b><span>Get from A to B street by street</span></button>'+
    '<button class="mode" data-free="explore"><b>Explore</b><span>Tap, search or walk any street</span></button>'+
+   '<button class="mode" data-free="cards"><b>Postcards</b><span>'+pcIds().filter(known).length+' of '+pcIds().length+' landmarks collected</span></button>'+
    '<button class="mode" data-free="progress"><b>Progress</b><span>Your inked map, seals and backup</span></button></div>'+
    CREDITS);
   $('#goalsel').onchange=e=>{DAYS.goal=+e.target.value;DAYS.gt=Date.now();saveDays();goHome()};
@@ -578,8 +630,9 @@ const CREDITS='<p class="small mute">Version '+(BUILD.startsWith('__')?'local':e
 body.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.learn){const li=+b.dataset.learn;return learn(li,b.dataset.k!=null?+b.dataset.k:(BM&&BM.li===li?BM.k:-1))}
+  if(b.dataset.pc)return pcShow(+b.dataset.pc);
   if(b.dataset.quiz)return quiz(M.lessons[+b.dataset.quiz].items,'Lesson '+(+b.dataset.quiz+1),+b.dataset.quiz);
-  if(b.dataset.free){const f=b.dataset.free;if(f==='explore')return explore();if(f==='progress')return progress();if(f==='route')return routeStart();if(f==='where')return whereStart();if(f==='lead')return leadStart();return freePlay(f)}
+  if(b.dataset.free){const f=b.dataset.free;if(f==='explore')return explore();if(f==='progress')return progress();if(f==='cards')return postcards();if(f==='chain')return chainStart(-1);if(f==='route')return routeStart();if(f==='where')return whereStart();if(f==='lead')return leadStart();return freePlay(f)}
   if(b.id==='review')return quiz(due().map(Number).sort(()=>Math.random()-.5).slice(0,15),'Review',-1);
 });
 
@@ -722,9 +775,10 @@ function summary(){
   clearHL();
   const w=[...sess.wrong];
   render('<h2>'+(w.length?'Done, '+w.length+' to keep practising':'Perfect round')+'</h2><p class="mute">'+esc(sess.title)+' · '+sess.total+' places</p>'+(w.length?'<ul class="facts">'+w.map(i=>'<li>'+esc(qn(i))+'</li>').join('')+'</ul>':'<p>Everything stuck first time. These come back for review in a day, then less and less often.</p>')+
-   '<div class="row">'+(w.length?'<button class="btn acc" id="again">Practise these '+w.length+'</button>':'')+(sess.li>=0&&M.lessons[sess.li+1]?'<button class="btn" id="nextl">Next lesson</button>':'')+'<button class="btn alt" id="hm">Home</button></div>');
+   '<div class="row">'+(w.length?'<button class="btn acc" id="again">Practise these '+w.length+'</button>':'')+(sess.li>=0&&M.lessons[sess.li].items.filter(i=>item(i).t==='s').length>=2?'<button class="btn alt" id="chain">Chain route</button>':'')+(sess.li>=0&&M.lessons[sess.li+1]?'<button class="btn" id="nextl">Next lesson</button>':'')+'<button class="btn alt" id="hm">Home</button></div>');
   if($('#again'))$('#again').onclick=()=>quiz(w,'Practice',sess.li);
   if($('#nextl'))$('#nextl').onclick=()=>learn(sess.li+1,0);
+  if($('#chain'))$('#chain').onclick=()=>chainStart(sess.li);
   $('#hm').onclick=goHome;
   frame(sess.bounds,{pitch:45});
 }
@@ -843,6 +897,49 @@ function routeStep(){
     }else routeStep();
   });
 }
+
+// ----- chain routes: a chain of 3-5 connected streets is drawn; name them in order, each step from the last
+let CH=null;
+function chainPick(pool,prefer){
+  const P=new Set(pool),pref=new Set(prefer||pool);let best=null;
+  for(let t=0;t<80;t++){
+    const starts=[...pref].filter(i=>P.has(i));if(!starts.length)break;
+    const ch=[starts[Math.floor(Math.random()*starts.length)]];
+    while(ch.length<5){const nx=(item(ch[ch.length-1]).a||[]).filter(y=>P.has(y)&&!ch.includes(y)&&item(y)&&item(y).t==='s');if(!nx.length)break;
+      const a=nx.filter(y=>pref.has(y)),c=a.length&&Math.random()<.75?a:nx;ch.push(c[Math.floor(Math.random()*c.length)])}
+    const score=ch.length*10+ch.filter(i=>pref.has(i)).length;if(ch.length>=3&&(!best||score>best.s))best={ch,s:score};if(best&&best.ch.length===5)break}
+  return best&&best.ch}
+function chainStart(li){
+  const L=li>=0?M.lessons[li]:null,streets=i=>item(i)&&item(i).t==='s';
+  const studied=book().filter(i=>streets(i)&&seen(i));
+  const pool=[...new Set([...(L?L.items.filter(streets):[]),...studied])];
+  const ch=chainPick(pool,L?L.items.filter(streets):studied);
+  if(!ch){render('<p>Not enough connected streets studied yet for a chain. Read another chapter first.</p><button class="btn" id="hm">Home</button>');$('#hm').onclick=goHome;return}
+  screen='chain';hideId=-1;clearHL();$('#sheet').classList.remove('tall');view({labels:'none',qlab:true,pins:'nolabel',quiz:true});
+  CH={ch,k:0,right:0,li,pool};map.setFilter('path',['in',['get','id'],['literal',ch]]);
+  frame(boundsOf(ch),{pitch:40,maxZoom:16});chainAsk();
+}
+function chainAsk(){
+  const {ch,k}=CH,id=ch[k],prev=ch[k-1];
+  map.setFilter('hl',['==',['get','id'],id]);map.setFilter('hlglow',['==',['get','id'],id]);map.setFilter('hllab',['in',['get','id'],['literal',ch.slice(0,k)]]);
+  const near=new Set([...(prev?item(prev).a||[]:[]),...(item(id).a||[]),...CH.pool]);near.delete(id);ch.forEach(i=>near.delete(i));
+  const d=[...near].filter(i=>item(i)&&item(i).t==='s'&&qn(i)!==qn(id)).sort(()=>Math.random()-.5).slice(0,3);
+  const opts=[id,...d].sort(()=>Math.random()-.5);
+  const done=ch.slice(0,k).map(i=>'<b>'+esc(qn(i))+'</b>').join(' → ');
+  render('<p class="mute">Chain route · street '+(k+1)+' of '+ch.length+'</p>'+(k?'<p class="small">'+done+' → <b>?</b></p><p class="ask">The chain carries on into the lit street. Which is it?</p>':'<p class="ask">The chain starts on the lit street. Which is it?</p>')+
+   '<div class="choices">'+opts.map(o=>'<button data-ch="'+o+'">'+esc(qn(o))+'</button>').join('')+'</div><div id="out"></div><button class="btn alt wide" id="hm">Stop</button>');
+  $('#hm').onclick=goHome;let ans=false;
+  body.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{if(ans)return;ans=true;const ok=+b.dataset.ch===id;b.classList.add(ok?'ok':'bad');
+    if(!ok)body.querySelector('[data-ch="'+id+'"]').classList.add('ok');else CH.right++;grade(id,ok);
+    map.setFilter('hllab',['in',['get','id'],['literal',ch.slice(0,k+1)]]);
+    $('#out').innerHTML='<div class="fb '+(ok?'ok':'bad')+'">'+(ok?'Yes, ':'It’s ')+esc(qn(id))+'.</div><button class="btn wide" id="chn">'+(k+1<ch.length?'Next street':'See the whole chain')+'</button>';
+    $('#chn').onclick=()=>{CH.k++;if(CH.k<ch.length)chainAsk();else chainEnd()}});
+}
+window.__app={RANKS,rankOf,grade:(i,o)=>grade(i,o),postcards:()=>postcards(),chainStart:li=>chainStart(li),CH:()=>CH,qn:i=>qn(i),sheet:c=>$('#sheet').classList.add(c)};  // for tests
+function chainEnd(){const {ch,right,li}=CH;clearHL();map.setFilter('path',['in',['get','id'],['literal',ch]]);map.setFilter('hllab',['in',['get','id'],['literal',ch]]);
+  render('<h2>'+(right===ch.length?'The whole chain, no slips':right+' of '+ch.length+' right')+'</h2><p class="chain">'+ch.map(i=>'<b>'+esc(qn(i))+'</b>').join(' → ')+'</p><p class="mute small">Say it once more in order, then try another.</p>'+
+   '<div class="row"><button class="btn acc" id="again">Another chain</button><button class="btn alt" id="hm">Home</button></div>');
+  $('#again').onclick=()=>chainStart(li);$('#hm').onclick=goHome;frame(boundsOf(ch),{pitch:40,maxZoom:16})}
 
 // ----- backup code: NBH1. + base64url(deflate(json)), or NBH0. without compression
 const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -1139,27 +1236,6 @@ $('#home').onclick=()=>goHome();
  }}
 $('#t3d').onclick=()=>{show3d=!show3d;$('#t3d').setAttribute('aria-pressed',show3d);$('#t3d').textContent=show3d?'3D':'2D';setTerrain();map.easeTo({pitch:show3d?50:0,duration:700});['bld','roof'].forEach(l=>map.setLayoutProperty(l,'visibility',show3d?'visible':'none'))};
 function setTerrain(){try{map.setTerrain(show3d?{source:'dem',exaggeration:1.35}:null)}catch(e){}}
-// locate: a dot where you are, and which quartier that is (hidden during quizzes, it would give answers away)
-let meMk=null;
-const LOCHELP='Turn on location: Settings > Privacy & Security > Location Services > Safari Websites > While Using the App.';
-let locBusy=false;
-$('#tloc').onclick=()=>{
-  if(screen==='quiz'||screen==='where')return toast('Location is off during a quiz.');
-  if(!navigator.geolocation)return toast('This browser can’t share your location.');
-  if(locBusy)return;locBusy=true;
-  const btn=$('#tloc');btn.classList.add('busy');toast('Finding where you are…');
-  let done=false;const end=()=>{done=true;locBusy=false;btn.classList.remove('busy');clearTimeout(guard)};
-  // iOS sometimes never answers (no prompt, no error): say so instead of doing nothing
-  const guard=setTimeout(()=>{if(!done){end();toast('No answer from the phone’s location. '+LOCHELP,7000)}},15000);
-  navigator.geolocation.getCurrentPosition(pos=>{if(done)return;end();const pt=[pos.coords.longitude,pos.coords.latitude];
-    if(!inCity(pt))return toast('You’re outside Nice right now.');
-    if(!meMk){const el=document.createElement('div');el.className='me';meMk=new maplibregl.Marker({element:el})}
-    meMk.setLngLat(pt).addTo(map);const q=qAt(pt);
-    document.getElementById('sheet').classList.add('min');
-    map.flyTo({center:pt,zoom:16.3,pitch:show3d?55:0,duration:1400,essential:true});
-    toast(q!=null?'You’re in '+qn(q)+'.':'You’re here.')},
-   e=>{if(done)return;end();toast(e.code===1?'Location is blocked for this app. '+LOCHELP:'Couldn’t find your location. Try again outside or with Wi-Fi on.',e.code===1?7000:3000)},
-   {enableHighAccuracy:false,timeout:12000,maximumAge:60000})};
 $('#tfit').onclick=()=>frame(CITYB,{pitch:45,maxZoom:13.2});
 
 // ---------- boot
@@ -1173,7 +1249,7 @@ Promise.all(['meta','roads','quartiers','qlabels','city','landmarks'].map(n=>fet
   if(!ok){$('#nogl').style.display='grid';return}
   const proto=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',proto.tile);
   try{map=new maplibregl.Map({container:'map',style:style(),bounds:[[7.2,43.66],[7.33,43.75]],pitch:45,bearing:-10,maxPitch:70,minZoom:10.5,maxBounds:[[7.0,43.55],[7.5,43.88]],attributionControl:{compact:true},maxTileCacheZoomLevels:3,fadeDuration:150,pixelRatio:Math.min(devicePixelRatio||1,2)});window.__map=map}catch(e){$('#nogl').style.display='grid';return}
-  map.on('load',async()=>{await loadPins();addLayers();endLayers();refreshInk();if(window.applyLook)await applyLook(map,KIND,ICON);setTerrain();setup();goHome();syncInit();map.on('moveend',qchip);addBiz()});
+  map.on('load',async()=>{await loadPins();addLayers();endLayers();refreshInk();if(window.applyLook)await applyLook(map,KIND,ICON);setTerrain();setup();goHome();syncInit();map.on('moveend',qchip);addBiz();fetch('data/photos.json'+DV).then(r=>r.ok?r.json():{}).then(j=>{PHOTOS=j||{}}).catch(()=>{})});
   map.on('error',e=>{console.error('map',e&&e.error&&e.error.message)});
 }).catch(err=>{body.innerHTML='<p>The map data did not load ('+esc(err.message)+'). Reopen the page to try again.</p>'});
 }

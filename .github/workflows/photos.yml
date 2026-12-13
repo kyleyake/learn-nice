@@ -1,0 +1,25 @@
+# Postcard photos from Wikimedia Commons (pipeline/fetch_photos.py). Run by hand: Actions > Postcard photos > Run workflow.
+# Runs on GitHub's machines because Wikimedia blocks the cloud build machine. Commits the photos back to the branch it ran on.
+name: Postcard photos
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install pillow
+      - run: python3 pipeline/fetch_photos.py
+      - name: Commit the photos
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/postcards app/data/photos.json
+          git diff --cached --quiet || git commit -m "Postcard photos from Wikimedia Commons"
+          git push
