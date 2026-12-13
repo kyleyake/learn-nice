@@ -20,12 +20,12 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
       - name: Stamp the build (data files are fetched with ?v= so phones don't mix old data with new code)
         run: sed -i "s/__BUILD__/${GITHUB_SHA::7} $(TZ=Europe/Paris date '+%-d %b %H:%M')/" app/index.html
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: app
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
