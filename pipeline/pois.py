@@ -101,6 +101,7 @@ for x in pts:
 # ---- logos from Wikimedia Commons, through the NSI wikidata file
 wd=json.load(open(NSI+'/wikidata/wikidata.min.json'))['wikidata']
 os.makedirs('sources/logos',exist_ok=True)
+UA='LearnNiceMapBuild/1.0 (https://github.com/kyleyake/learn-nice; logo download for a study map)'
 def logo(q):
   out=f'sources/logos/{q}.png'
   if os.path.exists(out):return out
@@ -111,17 +112,22 @@ def logo(q):
   m=re.search(r'FilePath/(.+)$',u) or re.search(r'file%2F([^&]+)',u)
   fn=urllib.parse.unquote(m.group(1)) if m else None
   if not fn:open(out+'.none','w').close();return None
-  # standard-size thumbnails on upload.wikimedia.org (Wikimedia asks bots for these rather than originals); path from the name's md5
-  fn=fn.replace(' ','_');h=hashlib.md5(fn.encode()).hexdigest();e=urllib.parse.quote(fn)
-  url=f'https://upload.wikimedia.org/wikipedia/commons/thumb/{h[0]}/{h[:2]}/{e}/120px-{e}'+('.png' if not fn.lower().endswith(('.png','.jpg','.jpeg','.gif')) else '')
+  # original files on upload.wikimedia.org (path from the name's md5); thumbnails are refused to scripts, originals are
+  # served to a User-Agent with a contact URL. Slow on purpose: one file every 3 s, waiting out any 429.
+  import cairosvg
+  fn=fn.replace(' ','_');h=hashlib.md5(fn.encode()).hexdigest()
+  url=f'https://upload.wikimedia.org/wikipedia/commons/{h[0]}/{h[:2]}/'+urllib.parse.quote(fn)
   for t in range(5):
     try:
-      r=urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'learn-nice-build/1.0 (map of Nice for learning)'}),timeout=60).read()
-      Image.open(io.BytesIO(r)).convert('RGBA').save(out);time.sleep(1);return out
+      r=urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':UA}),timeout=60).read()
+      if fn.lower().endswith('.svg'):r=cairosvg.svg2png(bytestring=r,output_height=120)
+      im=Image.open(io.BytesIO(r)).convert('RGBA')
+      if im.height>160:im=im.resize((max(1,round(im.width*160/im.height)),160),Image.LANCZOS)
+      im.save(out);time.sleep(3);return out
     except urllib.error.HTTPError as e:
       if e.code==404:break
-      time.sleep(min(60,int(e.headers.get('retry-after') or 5))*(1 if t<2 else 2))
-    except Exception as e:print('logo',q,e);break
+      w=int(e.headers.get('retry-after') or 30);print('wait',q,e.code,w,flush=True);time.sleep(max(w,30)*(t+1))
+    except Exception as e:print('logo',q,e,flush=True);break
   open(out+'.none','w').close();return None
 
 import cairosvg
