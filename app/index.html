@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Nice by heart</title>
+<title>Learn Nice</title>
+<meta name="apple-mobile-web-app-title" content="Learn Nice">
 <meta name="claude:search" content="A 3D study map of Nice, France, for learning every street, quartier and landmark by heart. Lessons tour each place on a tilted map with buildings, then quiz you by tapping the map, naming highlighted places or building routes street by street, with spaced repetition and a progress map. Like a city geography trainer or a taxi driver's knowledge test.">
 <link rel="stylesheet" href="maplibre-gl.css">
 <style>
@@ -51,7 +52,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 <div id="map"></div>
 <div id="nogl"><div><h2>This map needs 3D graphics</h2><p>Your browser didn't allow WebGL. Try opening the page in Safari or Chrome, or turn on hardware acceleration.</p></div></div>
 <div class="top">
-<button class="brand" id="home" aria-label="Home">Nice by heart<small id="brandsub">Learn the city street by street</small></button>
+<button class="brand" id="home" aria-label="Home">Learn Nice<small id="brandsub">Learn the city street by street</small></button>
 <div class="tools">
 <button class="tool" id="t3d" aria-pressed="true" aria-label="Switch between 3D and flat map">3D</button>
 <button class="tool" id="tlab" aria-pressed="false" aria-label="Show all street names"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg></button>
@@ -61,6 +62,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 <style>
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px #0d3b5e33;max-height:52vh;display:flex;flex-direction:column;transition:max-height .25s}
 #sheet.min{max-height:76px}
+#whud{position:fixed;left:10px;right:10px;bottom:86px;z-index:3;background:color-mix(in srgb,var(--card) 92%,transparent);border-radius:14px;padding:8px 12px;box-shadow:0 4px 16px rgba(60,40,15,.18);font-size:14px;line-height:1.35;pointer-events:none}
+#whud div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#whud .k{color:var(--mute);display:inline-block;min-width:74px}
+#whud .lm{font-weight:600}
+#wmini{position:fixed;right:10px;top:70px;z-index:3;width:112px;height:112px;border-radius:12px;background:var(--card);box-shadow:0 4px 16px rgba(60,40,15,.18);pointer-events:none}
+@media(min-width:900px){#whud{left:432px;right:auto;width:380px;bottom:16px}}
 @media(min-width:900px){#sheet{left:16px;right:auto;bottom:16px;top:84px;width:400px;max-height:none;border-radius:22px}#sheet.min{max-height:none}}
 #grab{border:0;background:none;width:100%;height:22px;flex:none;display:grid;place-items:center}
 #grab::before{content:"";width:44px;height:5px;border-radius:9px;background:#cfd6dc}
@@ -445,7 +452,7 @@ const BMK='nicebyheart.bookmark';let BM=null;try{BM=JSON.parse(localStorage.getI
 function setBM(li,k){BM={li,k,t:Date.now()};store(BMK,BM);synced()}
 const chap=li=>'Chapter '+(li+1);
 const ribbon=li=>'<div class="ribbon" aria-hidden="true"><span>'+(li+1)+'</span></div>';
-function render(html){if(screen!=='walk')stopWalk();body.innerHTML=html;$('#sheet').classList.remove('min');body.scrollTop=0}
+function render(html){if(screen!=='walk')stopWalk();else hudOff();body.innerHTML=html;$('#sheet').classList.remove('min');body.scrollTop=0}
 function goHome(){
   hideId=-1;screen='home';sess=null;clearHL();view({labels:'all',qlab:true,pins:'label'});if(window.__dio)__dio(true);
   const coreIds=[...CORE];const kn=coreIds.filter(known).length,lrn=Object.keys(mem).filter(k=>item(k)&&!known(k)).length,dn=due().length;
@@ -668,7 +675,7 @@ function progress(){
   syncBox();
   $('#exp').onclick=async()=>{const c=await exportCode();$('#bk').innerHTML='<textarea id="code" readonly rows="4">'+esc(c)+'</textarea><div class="row"><button class="btn sm" id="cp">Copy</button>'+(navigator.share?'<button class="btn alt sm" id="sh">Share</button>':'')+'</div>';
     $('#cp').onclick=()=>{const t=$('#code');t.select();(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>{$('#cp').textContent='Copied'},()=>{document.execCommand('copy');$('#cp').textContent='Copied'})};
-    if($('#sh'))$('#sh').onclick=()=>navigator.share({title:'Nice by heart backup',text:c}).catch(()=>{})};
+    if($('#sh'))$('#sh').onclick=()=>navigator.share({title:'Learn Nice backup',text:c}).catch(()=>{})};
   $('#imp').onclick=()=>{$('#bk').innerHTML='<textarea id="code" rows="4" placeholder="Paste your NBH code"></textarea><button class="btn" id="go">Restore</button><div id="bkout"></div>';
     $('#go').onclick=async()=>{try{const n=await importCode($('#code').value);$('#bkout').innerHTML='<div class="fb ok">Restored '+n+' places.</div>';setTimeout(progress,900)}catch(e){$('#bkout').innerHTML='<div class="fb bad">That code didn’t work. Copy the whole code, starting with NBH.</div>'}}};
   $('#hm').onclick=()=>{map.setFilter('rprog',['in',['get','id'],['literal',[]]]);map.setFilter('qprog',['in',['get','id'],['literal',[]]]);goHome()};
@@ -780,6 +787,35 @@ function walkPath(id){
 function pathLen(p){let d=0;for(let i=1;i<p.length;i++)d+=distM(p[i-1],p[i]);return d}
 function along(p,cum,d){let i=1;while(i<p.length-1&&cum[i]<d)i++;const a=p[i-1],b=p[i],t=cum[i]>cum[i-1]?Math.max(0,Math.min(1,(d-cum[i-1])/(cum[i]-cum[i-1]))):0;return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
 function bearingOf(a,b){const k=Math.cos(43.7*Math.PI/180);return(Math.atan2((b[0]-a[0])*k,b[1]-a[1])*180/Math.PI+360)%360}
+// what you pass on a walk: cross streets and landmarks along the path, the quartier you're in, where the sea and the Château are
+const CHATEAU=[7.28067,43.69591];
+// the shore from the airport to Mont Boron; the sea is toward its nearest point
+const COAST=[[7.2005,43.653],[7.2121,43.6476],[7.2236,43.6596],[7.2312,43.6793],[7.2377,43.6857],[7.2455,43.6904],[7.2532,43.6925],[7.2637,43.6944],[7.2766,43.6945],[7.2811,43.6928],[7.2895,43.6913],[7.2935,43.6874],[7.3016,43.6861],[7.3061,43.6858]];
+function seaAt(pt){const k=Math.cos(43.7*Math.PI/180);let best=null,bd=1e9;for(let i=1;i<COAST.length;i++){const a=COAST[i-1],b=COAST[i],dx=(b[0]-a[0])*k,dy=b[1]-a[1],t=Math.max(0,Math.min(1,(((pt[0]-a[0])*k)*dx+(pt[1]-a[1])*dy)/(dx*dx+dy*dy))),q=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],d=distM(pt,q);if(d<bd){bd=d;best=q}}return{b:bearingOf(pt,best),d:bd}}
+function qAt(pt){for(const f of Q.features){const g=f.geometry,polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;if(polys.some(P=>inPoly(pt,P[0])))return f.properties.id}return null}
+function walkGuide(id,p,cum){
+  const L=cum[cum.length-1],S=[];for(let d=0;d<=L;d+=8)S.push([d,along(p,cum,d)]);
+  const near=pt=>{let b=null,bd=1e9;for(const s of S){const x=distM(s[1],pt);if(x<bd){bd=x;b=s}}return[b,bd]};
+  const cross=[];for(const a of item(id).a||[]){let best=null;for(const l of geomOf[a]||[])for(const v of l){const [s,dd]=near(v);if(dd<22&&(!best||dd<best[1]))best=[s[0],dd]}if(best)cross.push({d:best[0],id:a})}
+  cross.sort((x,y)=>x.d-y.d);
+  const lms=[];for(const [k,v] of Object.entries(M.items)){if(v.t!=='l'||!v.p)continue;const [s,dd]=near(v.p);if(dd>260)continue;
+    const a=along(p,cum,Math.max(0,s[0]-5)),b=along(p,cum,Math.min(L,s[0]+5));const k2=Math.cos(43.7*Math.PI/180);
+    const cr=(b[0]-a[0])*k2*(v.p[1]-a[1])-(b[1]-a[1])*(v.p[0]-a[0])*k2;lms.push({d:s[0],id:+k,off:dd,side:dd<25?'':cr>0?'left':'right',tier:v.tier||3})}
+  return{cross,lms};
+}
+function rel(target,heading){const d=((target-heading+540)%360)-180,a=Math.abs(d);return a<25?'ahead':a>155?'behind':a<70?(d>0?'ahead-right':'ahead-left'):a<115?(d>0?'right':'left'):(d>0?'behind-right':'behind-left')}
+function hudOff(){['whud','wmini'].forEach(i=>{const e=document.getElementById(i);if(e)e.remove()})}
+function miniMap(p){
+  const g=CITY.geometry,polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;const b=[7.18,43.645,7.325,43.765],k=Math.cos(43.7*Math.PI/180);
+  const sc=Math.min(104/((b[2]-b[0])*k),104/(b[3]-b[1])),X=x=>4+(x-b[0])*k*sc,Y=y=>108-(y-b[1])*sc;
+  const path=r=>r.map((c,i)=>(i?'L':'M')+X(c[0]).toFixed(1)+' '+Y(c[1]).toFixed(1)).join('')+'Z';
+  const el=document.createElement('div');el.id='wmini';
+  el.innerHTML='<svg viewBox="0 0 112 112" width="112" height="112" aria-hidden="true"><rect width="112" height="112" rx="12" fill="#cfe0e6"/><path d="'+polys.map(P=>path(P[0])).join('')+'" fill="'+(getComputedStyle(document.body).getPropertyValue('--card')||'#fff')+'" stroke="#8a7a62" stroke-width=".8"/>'+
+    '<path d="'+p.map((c,i)=>(i?'L':'M')+X(c[0]).toFixed(1)+' '+Y(c[1]).toFixed(1)).join('')+'" fill="none" stroke="'+THEME.red+'" stroke-width="2.2" stroke-linecap="round"/>'+
+    '<circle cx="'+X(CHATEAU[0])+'" cy="'+Y(CHATEAU[1])+'" r="2.6" fill="#6b5a3e"/><text x="'+(X(CHATEAU[0])+4)+'" y="'+(Y(CHATEAU[1])+3)+'" font-size="7" fill="#6b5a3e">Château</text>'+
+    '<text x="56" y="105" font-size="7" fill="#3d6f86" text-anchor="middle" font-style="italic">Mer</text><g id="wme"><path d="M0 -7 L4 4 L0 2 L-4 4Z" fill="'+THEME.ink+'" stroke="#fff" stroke-width="1"/></g></svg>';
+  document.body.appendChild(el);return(pt,br)=>{const m=el.querySelector('#wme');if(m)m.setAttribute('transform','translate('+X(pt[0]).toFixed(1)+' '+Y(pt[1]).toFixed(1)+') rotate('+br.toFixed(0)+')')};
+}
 function walk(id,back){
   if(item(id).sq)return orbit(id,back);
   const p=walkPath(id);if(!p||p.length<2)return;
@@ -787,13 +823,22 @@ function walk(id,back){
   const it=item(id);screen='walk';clearHL();hideId=-1;view({labels:'all',qlab:false,pins:'label'});hl(id,true);
   render('<p class="mute">Walking</p><div class="row" style="flex-wrap:nowrap;margin:4px 0 8px">'+sign(it.n)+'</div><p class="mute">'+km(L)+' · watch which streets cross it.</p><div class="row"><button class="btn" id="wstop">Stop</button><button class="btn alt" id="wagain">Again</button></div>');
   $('#sheet').classList.add('min');
+  hudOff();const G=walkGuide(id,p,cum),hud=document.createElement('div');hud.id='whud';document.body.appendChild(hud);const mini=miniMap(p);let lastH='',lastQ=-1,qid=null;
   const speed=Math.min(110,Math.max(25,L/60)),start=performance.now()+1600;let br=bearingOf(p[0],along(p,cum,Math.min(L,40)));
   map.flyTo({center:p[0],zoom:17.3,pitch:66,bearing:br,duration:1500,essential:true});
   const stopOnTouch=()=>stopWalk();map.once('dragstart',stopOnTouch);
   const step=now=>{if(!WALK)return;const d=Math.max(0,(now-start)/1000*speed);
     if(now>=start){const c=along(p,cum,Math.min(d,L)),ah=along(p,cum,Math.min(d+45,L));
       if(d+5<L){let nb=bearingOf(c,ah),diff=((nb-br+540)%360)-180;br=(br+diff*.06+360)%360}
-      map.jumpTo({center:c,bearing:br,zoom:17.3,pitch:66})}
+      map.jumpTo({center:c,bearing:br,zoom:17.3,pitch:66});
+      if(Math.floor(d/30)!==lastQ){lastQ=Math.floor(d/30);qid=qAt(c)}
+      const nx=G.cross.find(x=>x.d>d-4),ls=G.lms.filter(x=>x.d>d-30&&x.d<d+220).sort((x,y)=>(x.tier-y.tier)||(Math.abs(x.d-d)-Math.abs(y.d-d))).slice(0,2);
+      const m=v=>v<15?'here':Math.round(v/10)*10+' m',ch=distM(c,CHATEAU);
+      const h='<div><span class="k">Quartier</span>'+(qid!=null?esc(qn(qid)):'outside the quartiers')+'</div>'+
+        '<div><span class="k">Next street</span>'+(nx?esc(qn(nx.id))+' · '+m(Math.max(0,nx.d-d)):'end of the street ahead')+'</div>'+
+        ls.map(x=>'<div><span class="k">'+(x.d<d-8?'Behind':'Coming up')+'</span><span class="lm">'+esc(qn(x.id))+'</span> · '+(x.side?'on your '+x.side:'right here')+'</div>').join('')+
+        (()=>{const sea=seaAt(c);return '<div><span class="k">Sea</span>'+rel(sea.b,br)+(sea.d>150?', '+(sea.d<1000?Math.round(sea.d/50)*50+' m':(sea.d/1000).toFixed(1)+' km'):'')+'</div>'})()+'<div><span class="k">Château</span>'+rel(bearingOf(c,CHATEAU),br)+', '+(ch<1000?Math.round(ch/50)*50+' m':(ch/1000).toFixed(1)+' km')+'</div>';
+      if(h!==lastH){hud.innerHTML=h;lastH=h}mini(c,br)}
     if(d<L)WALK.raf=requestAnimationFrame(step);else{WALK=null;$('#sheet').classList.remove('min')}};
   WALK={raf:requestAnimationFrame(step)};
   $('#wstop').onclick=()=>{stopWalk();back&&back()};$('#wagain').onclick=()=>walk(id,back);
@@ -807,7 +852,7 @@ function orbit(id,back){
   const step=now=>{if(!WALK)return;const t=(now-start)/14000;if(now>=start)map.jumpTo({center:c,bearing:b0+Math.min(t,1)*360,zoom:17.4,pitch:62});if(t<1)WALK.raf=requestAnimationFrame(step);else{WALK=null;$('#sheet').classList.remove('min')}};
   WALK={raf:requestAnimationFrame(step)};$('#wstop').onclick=()=>{stopWalk();back&&back()};$('#wagain').onclick=()=>orbit(id,back);
 }
-function stopWalk(){if(WALK){cancelAnimationFrame(WALK.raf);WALK=null}}
+function stopWalk(){if(WALK){cancelAnimationFrame(WALK.raf);WALK=null}hudOff()}
 
 // ----- where am I? street level, no names, pick the street you stand on
 let WH=null;

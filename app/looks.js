@@ -156,7 +156,8 @@ window.applyLook=async function(map,kind,icon){KIND=kind;ICON=icon;
   window.__dio=on=>Y('dio','visibility',on?'visible':'none');
   // buildings: paper cards that pop up
   const EX=L.bldEx;
-  P('bld','fill-extrusion-color',L.sketch?['coalesce',['get','qc'],['get','c']]:(L.bld||['get','c']));
+  // quartier wash from afar; at street level (blended by zoom: a 'step' here stops MapLibre drawing the layer) each building's own Niçois colour (landmark buildings keep their dark tone)
+  P('bld','fill-extrusion-color',L.sketch?['interpolate',['linear'],['zoom'],15.6,['coalesce',['get','qc'],['get','c']],16.4,['case',['==',['get','lm'],1],['coalesce',['get','qc'],['get','c']],['get','c']]]:(L.bld||['get','c']));
   if(L.sketch)Y('roof','visibility','none');
   P('bld','fill-extrusion-base',['*',EX,['get','mh']]);
   P('roof','fill-extrusion-color',L.roof||['get','rc']);
