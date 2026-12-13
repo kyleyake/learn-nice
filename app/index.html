@@ -83,6 +83,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 #whud div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #whud .k{color:var(--mute);display:inline-block;min-width:74px}
 #whud .lm{font-weight:600}
+#wgo{position:fixed;left:50%;transform:translateX(-50%);z-index:4;box-shadow:0 4px 16px rgba(60,40,15,.25)}
 #wmini{position:fixed;right:10px;top:70px;z-index:3;width:112px;height:112px;border-radius:12px;background:var(--card);box-shadow:0 4px 16px rgba(60,40,15,.18);pointer-events:none}
 @media(min-width:900px){#whud{left:432px;right:auto;width:380px;bottom:16px}}
 @media(min-width:900px){#sheet{left:16px;right:auto;bottom:16px;top:84px;width:400px;max-height:none;border-radius:22px}#sheet.min,#sheet.tall{max-height:none}}
@@ -847,10 +848,18 @@ function walk(id,back){
   render('<p class="mute">Walking</p><div class="row" style="flex-wrap:nowrap;margin:4px 0 8px">'+sign(it.n)+'</div><p class="mute">'+km(L)+' · watch which streets cross it.</p><div class="row"><button class="btn" id="wstop">Stop</button><button class="btn alt" id="wagain">Again</button></div>');
   $('#sheet').classList.add('min');
   hudOff();const G=walkGuide(id,p,cum),hud=document.createElement('div');hud.id='whud';document.body.appendChild(hud);const mini=miniMap(p);let lastH='',lastQ=-1,qid=null;
-  const speed=Math.min(110,Math.max(25,L/60)),start=performance.now()+1600;let br=bearingOf(p[0],along(p,cum,Math.min(L,40)));
+  const speed=Math.min(110,Math.max(25,L/60));let start=performance.now()+1600;let br=bearingOf(p[0],along(p,cum,Math.min(L,40)));
   map.flyTo({center:p[0],zoom:17.3,pitch:66,bearing:br,duration:1500,essential:true});
-  const stopOnTouch=()=>stopWalk();map.once('dragstart',stopOnTouch);
-  const step=now=>{if(!WALK)return;const d=Math.max(0,(now-start)/1000*speed);
+  // touching the map pauses the walk; Continue flies back to the street and carries on
+  let d=0,prev=null,go=null;
+  const resume=()=>{if(!WALK||!WALK.paused)return;WALK.paused=false;if(go){go.remove();go=null}
+    const c=along(p,cum,Math.min(d,L));map.flyTo({center:c,zoom:17.3,pitch:66,bearing:br,duration:900,essential:true});
+    start=performance.now()+950;prev=null;WALK.raf=requestAnimationFrame(step)};
+  const pause=e=>{if(!WALK||WALK.paused||!e.originalEvent)return;WALK.paused=true;cancelAnimationFrame(WALK.raf);
+    go=document.createElement('button');go.id='wgo';go.className='btn acc';go.textContent='Continue walk';go.onclick=resume;document.body.appendChild(go);
+    go.style.bottom=(86+hud.offsetHeight+10)+'px'};
+  const evs=['touchstart','mousedown','wheel','dragstart','zoomstart','rotatestart','pitchstart'];evs.forEach(ev=>map.on(ev,pause));
+  const step=now=>{if(!WALK||WALK.paused)return;if(now>=start){if(prev!=null)d+=(now-prev)/1000*speed;prev=now}
     if(now>=start){const c=along(p,cum,Math.min(d,L)),ah=along(p,cum,Math.min(d+45,L));
       if(d+5<L){let nb=bearingOf(c,ah),diff=((nb-br+540)%360)-180;br=(br+diff*.06+360)%360}
       map.jumpTo({center:c,bearing:br,zoom:17.3,pitch:66});
@@ -862,8 +871,8 @@ function walk(id,back){
         ls.map(x=>'<div><span class="k">'+(x.d<d-8?'Behind':'Coming up')+'</span><span class="lm">'+esc(qn(x.id))+'</span> · '+(x.side?'on your '+x.side:'right here')+'</div>').join('')+
         (()=>{const sea=seaAt(c);return '<div><span class="k">Sea</span>'+rel(sea.b,br)+(sea.d>150?', '+(sea.d<1000?Math.round(sea.d/50)*50+' m':(sea.d/1000).toFixed(1)+' km'):'')+'</div>'})()+'<div><span class="k">Château</span>'+rel(bearingOf(c,CHATEAU),br)+', '+(ch<1000?Math.round(ch/50)*50+' m':(ch/1000).toFixed(1)+' km')+'</div>';
       if(h!==lastH){hud.innerHTML=h;lastH=h}mini(c,br)}
-    if(d<L)WALK.raf=requestAnimationFrame(step);else{WALK=null;$('#sheet').classList.remove('min')}};
-  WALK={raf:requestAnimationFrame(step)};
+    if(d<L)WALK.raf=requestAnimationFrame(step);else{stopWalk();$('#sheet').classList.remove('min')}};
+  WALK={raf:requestAnimationFrame(step),off:()=>{evs.forEach(ev=>map.off(ev,pause));if(go)go.remove()}};
   $('#wstop').onclick=()=>{stopWalk();back&&back()};$('#wagain').onclick=()=>walk(id,back);
 }
 // squares: circle the square slowly instead of walking its outline
@@ -871,11 +880,16 @@ function orbit(id,back){
   stopWalk();const it=item(id),c=center(it);screen='walk';clearHL();hideId=-1;view({labels:'all',qlab:false,pins:'label'});hl(id,true);
   render('<p class="mute">Looking around</p><div class="row" style="flex-wrap:nowrap;margin:4px 0 8px">'+sign(it.n)+'</div><p class="mute">Turn once around the square and see what faces it.</p><div class="row"><button class="btn" id="wstop">Stop</button><button class="btn alt" id="wagain">Again</button></div>');
   $('#sheet').classList.add('min');
-  const b0=map.getBearing(),start=performance.now()+1500;map.flyTo({center:c,zoom:17.4,pitch:62,bearing:b0,duration:1400,essential:true});map.once('dragstart',()=>stopWalk());
-  const step=now=>{if(!WALK)return;const t=(now-start)/14000;if(now>=start)map.jumpTo({center:c,bearing:b0+Math.min(t,1)*360,zoom:17.4,pitch:62});if(t<1)WALK.raf=requestAnimationFrame(step);else{WALK=null;$('#sheet').classList.remove('min')}};
-  WALK={raf:requestAnimationFrame(step)};$('#wstop').onclick=()=>{stopWalk();back&&back()};$('#wagain').onclick=()=>orbit(id,back);
+  const b0=map.getBearing();let start=performance.now()+1500,t=0,prev=null,go=null;map.flyTo({center:c,zoom:17.4,pitch:62,bearing:b0,duration:1400,essential:true});
+  const resume=()=>{if(!WALK||!WALK.paused)return;WALK.paused=false;if(go){go.remove();go=null}
+    map.flyTo({center:c,zoom:17.4,pitch:62,bearing:b0+t*360,duration:900,essential:true});start=performance.now()+950;prev=null;WALK.raf=requestAnimationFrame(step)};
+  const pause=e=>{if(!WALK||WALK.paused||!e.originalEvent)return;WALK.paused=true;cancelAnimationFrame(WALK.raf);
+    go=document.createElement('button');go.id='wgo';go.className='btn acc';go.textContent='Continue';go.onclick=resume;go.style.bottom='96px';document.body.appendChild(go)};
+  const evs=['touchstart','mousedown','wheel','dragstart','zoomstart','rotatestart','pitchstart'];evs.forEach(ev=>map.on(ev,pause));
+  const step=now=>{if(!WALK||WALK.paused)return;if(now>=start){if(prev!=null)t+=(now-prev)/14000;prev=now;map.jumpTo({center:c,bearing:b0+Math.min(t,1)*360,zoom:17.4,pitch:62})}if(t<1)WALK.raf=requestAnimationFrame(step);else{stopWalk();$('#sheet').classList.remove('min')}};
+  WALK={raf:requestAnimationFrame(step),off:()=>{evs.forEach(ev=>map.off(ev,pause));if(go)go.remove()}};$('#wstop').onclick=()=>{stopWalk();back&&back()};$('#wagain').onclick=()=>orbit(id,back);
 }
-function stopWalk(){if(WALK){cancelAnimationFrame(WALK.raf);WALK=null}hudOff()}
+function stopWalk(){if(WALK){cancelAnimationFrame(WALK.raf);WALK.off&&WALK.off();WALK=null}hudOff()}
 
 // ----- where am I? street level, no names, pick the street you stand on
 let WH=null;

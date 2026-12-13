@@ -12,7 +12,7 @@ const log=[];let handlers={};let style,layers=[],sources={};const images=new Set
 class Map{constructor(o){style=o.style;layers=[...style.layers];sources={...style.sources};this.z=13;setTimeout(()=>handlers.load&&handlers.load(),0)}
  on(e,f){handlers[e]=f} addSource(id,s){sources[id]=s} addLayer(l){layers.push(l)}
  getSource(id){return {setData:d=>log.push(['setData',id])}}
- getLayer(id){return layers.find(l=>l.id===id)} addImage(n){images.add(n)} hasImage(n){return images.has(n)} setTerrain(t){log.push(['terrain',!!t])} getBearing(){return 0} getPitch(){return 45} getCenter(){return{lng:7.27,lat:43.7}} stop(){} once(e,f){setTimeout(f,0)} isMoving(){return false}
+ getLayer(id){return layers.find(l=>l.id===id)} addImage(n){images.add(n)} hasImage(n){return images.has(n)} setTerrain(t){log.push(['terrain',!!t])} getBearing(){return 0} getPitch(){return 45} getCenter(){return{lng:7.27,lat:43.7}} stop(){} off(){} once(e,f){setTimeout(f,0)} isMoving(){return false}
  setFilter(id,f){const r=spec.validate? null:null;log.push(['filter',id,JSON.stringify(f).slice(0,80)]);checkExpr(id,'filter',f)}
  setPaintProperty(id,k,v){log.push(['paint',id,k]);checkExpr(id,k,v)} setLayoutProperty(id,k,v){log.push(['layout',id,k]);checkExpr(id,k,v,true)}
  fitBounds(b,o){log.push(['fit',JSON.stringify(b),o.pitch])} flyTo(o){log.push(['fly',JSON.stringify(o.center)])} easeTo(){}
