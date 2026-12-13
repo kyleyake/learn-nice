@@ -63,6 +63,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:4;will-change:transform;contain:layout paint style;background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px #0d3b5e33;max-height:52vh;display:flex;flex-direction:column;transition:max-height .25s}
 #sheet.tall{max-height:88vh}
 #sheet.min{max-height:76px}
+.nsheet #sheetwrap{position:fixed;inset:0;z-index:4;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;pointer-events:none;overscroll-behavior:none;scrollbar-width:none}
+.nsheet #sheetwrap::-webkit-scrollbar{display:none}
+.nsheet #sheetwrap .snap{position:absolute;left:0;width:1px;height:1px;scroll-snap-align:start;pointer-events:none}
+.nsheet #sheet{position:relative;left:auto;right:auto;bottom:auto;max-height:none;height:calc(var(--H,100vh)*.88);pointer-events:auto;will-change:auto;transition:none}
+.nsheet #sheet:not(.tall) #body{overflow:hidden}
+.nsheet #grab{touch-action:auto}
 .today{border:1px solid var(--line);border-radius:14px;padding:10px 14px 12px;margin:6px 0 12px;font-variant-numeric:lining-nums tabular-nums}
 .trow{display:flex;align-items:center;gap:14px;font-size:15px;padding-right:56px}
 .trow label{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:6px}
@@ -970,7 +976,7 @@ $('#home').onclick=()=>goHome();
  const kick=()=>{if(!raf)raf=requestAnimationFrame(tick)};
  const desktop=()=>innerWidth>=900;
  const vis=()=>sh.getBoundingClientRect().height-(D?D.off:0);
- function begin(y,x,onGrab){if(anim)return;D={y0:y,x0:x,onGrab,go:null,last:[[performance.now(),y]]}}
+ function begin(y,x,onGrab){if(anim||document.documentElement.classList.contains('nsheet'))return;D={y0:y,x0:x,onGrab,go:null,last:[[performance.now(),y]]}}
  function start(){const h0=sh.getBoundingClientRect().height;
    sh.style.transition='none';sh.style.maxHeight=(innerHeight*.88)+'px';
    const H=sh.getBoundingClientRect().height;D.H=H;D.h0=h0;D.off=H-h0;shown=D.off;sh.style.transform='translate3d(0,'+D.off+'px,0)'}
@@ -1005,6 +1011,38 @@ $('#home').onclick=()=>goHome();
  // a tap on the handle toggles; a drag never also counts as a tap on whatever it started on
  sh.addEventListener('click',e=>{if(performance.now()-justDragged<350){e.stopPropagation();e.preventDefault();return}
    if(e.target.closest('#grab')){if(sh.classList.contains('min'))sh.classList.remove('min');else{sh.classList.remove('tall');sh.classList.add('min')}}},true)}
+
+// Native panel (phones): the panel sits in a full-screen scroll area, so moving it IS native iOS scrolling, as smooth as
+// scrolling a list. The area above the panel is pointer-events:none so the map behind still gets touches. Snap points:
+// tucked / half / tall. The 'min' and 'tall' classes stay the source of truth for the rest of the app: code that sets them
+// scrolls the panel there, and a scroll that settles sets them. If a drag on this device doesn't scroll natively (WebKit has
+// had bugs with scrolling under pointer-events:none), it switches back to the JS drag above for good.
+{const SK='nicebyheart.sheet',root=document.documentElement,sh=$('#sheet');
+ const want=innerWidth<900&&localStorage.getItem(SK)!=='js'&&!/[?&]sheet=js/.test(location.search);
+ if(want){
+  const W=document.createElement('div');W.id='sheetwrap';const sp=document.createElement('div');sp.id='sheetspace';
+  const mk=[0,1,2].map(()=>{const m=document.createElement('i');m.className='snap';return m});
+  sh.parentNode.insertBefore(W,sh);W.append(sp,...mk,sh);root.classList.add('nsheet');
+  let H=0,P=[0,0,0],quiet=0,t=0;
+  const idx=()=>sh.classList.contains('min')?0:sh.classList.contains('tall')?2:1;
+  const layout=()=>{H=W.clientHeight;root.style.setProperty('--H',H+'px');P=[0,Math.round(H*.52-76),Math.round(H*.88-76)];
+    sp.style.height=(H-76)+'px';mk.forEach((m,k)=>m.style.top=P[k]+'px');W.scrollTop=P[idx()]};
+  layout();addEventListener('resize',()=>setTimeout(layout,60));
+  // code changed the state: glide there
+  new MutationObserver(()=>{if(quiet)return;const k=idx();if(Math.abs(W.scrollTop-P[k])>2)W.scrollTo({top:P[k],behavior:'smooth'})}).observe(sh,{attributes:true,attributeFilter:['class']});
+  // the finger moved it: when it settles, record where
+  const settle=()=>{const y=W.scrollTop;let k=0;P.forEach((p,i)=>{if(Math.abs(p-y)<Math.abs(P[k]-y))k=i});
+    quiet=1;sh.classList.toggle('min',k===0);sh.classList.toggle('tall',k===2);quiet=0};
+  W.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(settle,140)},{passive:true});
+  W.addEventListener('scrollend',()=>{clearTimeout(t);settle()});
+  // fallback check on the first real drags of the handle or heading
+  let T=null,checks=0;
+  sh.addEventListener('touchstart',e=>{if(checks>=3||!e.target.closest('#grab,h2,.ribbon'))return;T={y:e.touches[0].clientY,s:W.scrollTop}},{passive:true});
+  sh.addEventListener('touchend',e=>{if(!T)return;const t0=T;T=null;const dy=(e.changedTouches[0]||{}).clientY-t0.y;
+    const could=(dy>0&&t0.s>2)||(dy<0&&t0.s<P[2]-2);if(Math.abs(dy)<30||!could)return;checks++;
+    setTimeout(()=>{if(!W.parentNode)return;if(Math.abs(W.scrollTop-t0.s)<5){localStorage.setItem(SK,'js');
+      const k=idx();root.classList.remove('nsheet');W.parentNode.insertBefore(sh,W);W.remove();sh.classList.toggle('min',k===0);sh.classList.toggle('tall',k===2)}else checks=3},250)},{passive:true});
+ }}
 $('#t3d').onclick=()=>{show3d=!show3d;$('#t3d').setAttribute('aria-pressed',show3d);$('#t3d').textContent=show3d?'3D':'2D';setTerrain();map.easeTo({pitch:show3d?50:0,duration:700});['bld','roof'].forEach(l=>map.setLayoutProperty(l,'visibility',show3d?'visible':'none'))};
 function setTerrain(){try{map.setTerrain(show3d?{source:'dem',exaggeration:1.35}:null)}catch(e){}}
 // locate: a dot where you are, and which quartier that is (hidden during quizzes, it would give answers away)

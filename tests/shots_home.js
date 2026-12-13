@@ -9,8 +9,8 @@ await p.goto('http://localhost:8765/');await p.waitForSelector('[data-learn]',{t
 await p.screenshot({path:out+'/home.png'});
 const cdp=await ctx.newCDPSession(p);
 const T=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
-async function drag(x,y,dy,steps,ms){await T('touchStart',x,y);for(let i=1;i<=steps;i++){await T('touchMove',x,y+dy*i/steps);await p.waitForTimeout(ms)}await T('touchEnd');await p.waitForTimeout(500)}
-const st=()=>p.evaluate(()=>{const s=document.querySelector('#sheet');return (s.classList.contains('min')?'min':s.classList.contains('tall')?'tall':'half')+' '+Math.round(s.getBoundingClientRect().height)});
+async function drag(x,y,dy,steps,ms){await T('touchStart',x,y);for(let i=1;i<=steps;i++){await T('touchMove',x,y+dy*i/steps);await p.waitForTimeout(ms)}await T('touchEnd');await p.waitForTimeout(1200)}
+const st=()=>p.evaluate(()=>{const s=document.querySelector('#sheet');return (s.classList.contains('min')?'min':s.classList.contains('tall')?'tall':'half')+' '+Math.round(Math.min(innerHeight,s.getBoundingClientRect().bottom)-s.getBoundingClientRect().top)+(document.documentElement.classList.contains('nsheet')?' native':' js')});
 const box=async sel=>{const r=await (await p.$(sel)).boundingBox();return [r.x+r.width/2,r.y+Math.min(r.height/2,20)]};
 let [x,y]=await box('#grab');await drag(x,y,220,12,25);console.log('handle drag down:',await st());
 [x,y]=await box('#grab');await drag(x,y,-300,10,25);console.log('handle drag up from tucked:',await st());
