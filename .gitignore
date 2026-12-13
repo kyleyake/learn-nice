@@ -3,3 +3,4 @@ node_modules/
 sources/
 tests/node_modules/
 tests/package-lock.json
+tests/shots/
