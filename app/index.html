@@ -409,7 +409,7 @@ function goHome(){
   body.querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>{DAYS.goal=+b.dataset.goal;saveDays();goHome()});
   frame(CORE_B,{pitch:42,bearing:-10,maxZoom:14});
 }
-const CREDITS='<p class="small">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). Quartier boundaries: Contours IRIS © INSEE/IGN, Licence Ouverte 2.0. Landmark facts: Wikidata (CC0). Terrain: AWS Terrain Tiles (SRTM, EU-DEM, GEBCO). Map engine: MapLibre GL JS (BSD-3), PMTiles (BSD-3). Fonts: Noto Sans and Outfit (SIL Open Font License). Progress is saved in this browser; back it up from Progress.</p>';
+const CREDITS='<p class="small">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). Quartier boundaries: Contours IRIS © INSEE/IGN, Licence Ouverte 2.0. Landmark facts: Wikidata (CC0). Stories: Léon Sarty, <i>Nice d’antan : notes et souvenirs</i> (1920s), and French Wikipedia (CC BY-SA), summarised in English. Terrain: AWS Terrain Tiles (SRTM, EU-DEM, GEBCO). Map engine: MapLibre GL JS (BSD-3), PMTiles (BSD-3). Fonts: Noto Sans and Outfit (SIL Open Font License). Progress is saved in this browser; back it up from Progress.</p>';
 body.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.learn)return learn(+b.dataset.learn,0);
