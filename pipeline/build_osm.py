@@ -166,6 +166,10 @@ PAL=['#ecd9a0','#e9cf8e','#e6b980','#d9a35b','#efe2c4','#f1e4c8','#e3a495','#d98
 WALLWT=[10,8,9,8,7,6,5,4,4,3,6,5,6,3]
 PALW=[c for c,w in zip(PAL,WALLWT) for _ in range(w)]
 MODERN=['#f1ede4','#e9e4da','#ddd8cf','#efe6d4','#e6dccb']
+# building kinds the style can pick out: worship, school, health, transport, public, industry, house
+BK={'church':'w','cathedral':'w','chapel':'w','mosque':'w','synagogue':'w','temple':'w','religious':'w','school':'s','university':'s','college':'s','kindergarten':'s',
+ 'hospital':'h','train_station':'t','transportation':'t','civic':'p','public':'p','government':'p','museum':'p','stadium':'p','sports_hall':'p',
+ 'industrial':'i','warehouse':'i','hangar':'i','house':'v','detached':'v','villa':'v','semidetached_house':'v'}
 def hsh(s):return int(hashlib.md5(s.encode()).hexdigest()[:8],16)
 parts_pts=[]
 for f in F:
@@ -184,6 +188,7 @@ for f in F:
     h=parse_h(t.get('height'));lv=parse_h(t.get('building:levels'))
     if h:nh+=1
     if h is None and lv is not None:h=lv*3.1+1.5+(parse_h(t.get('roof:levels')) or 0)*2.5
+    est=h is None
     if h is None:
       b=t.get('building','yes');h={'house':8,'detached':8,'villa':9,'garage':3,'garages':3,'shed':3,'roof':4,'hut':3,'kiosk':3,'church':16,'cathedral':25,'chapel':9,'apartments':16,'residential':14,'commercial':12,'retail':8,'industrial':9,'warehouse':9,'school':12,'hospital':18,'hotel':18,'office':16,'train_station':12,'greenhouse':3,'service':4,'construction':6,'transportation':6,'terrace':12}.get(b,10)
     mh=parse_h(t.get('min_height'))
@@ -194,7 +199,11 @@ for f in F:
       b=t.get('building','yes')
       col=MODERN[hsh(fid)%len(MODERN)] if (h>=24 or b in('industrial','warehouse','commercial','office','hospital','school','retail','garage','garages')) else PALW[hsh(fid)%len(PALW)]
     rc=colour_of(t.get('roof:colour')) or ('#b8603f' if h<20 and t.get('roof:shape','')!='flat' else '#a59f96')
-    emit('buildings',sh,{'h':round(h,1),'mh':round(mh or 0,1),'c':col,'rc':rc},13);nb+=1
+    bk=BK.get(t.get('building','') or t.get('building:part',''))
+    pr={'h':round(h,1),'mh':round(mh or 0,1),'c':col,'rc':rc}
+    if est:pr['e']=1
+    if bk:pr['k']=bk
+    emit('buildings',sh,pr,13);nb+=1
     continue
   if poly:
     k=None
@@ -238,12 +247,16 @@ print('buildings',nb,'tagged colour',ncol,'tagged height',nh)
 # ---------- 4. Streets (named), squares
 SK={'motorway':'highway','trunk':'highway','primary':'major','secondary':'major','tertiary':'major','unclassified':'minor','residential':'minor','living_street':'minor','road':'minor','service':'minor',
  'pedestrian':'ped','footway':'ped','steps':'ped','path':'ped','track':'minor','cycleway':'ped'}
+# private drives, house-number ways and motorway interchanges are not streets anyone learns
+JUNK=re.compile(r"(?i)^(voie priv[ée]e|voie au n°|voie d'accès|échangeur|bretelle|sortie|accès )")
 RANK={'highway':3,'major':2,'minor':1,'ped':0}
 streets=collections.OrderedDict()
 SQNAME=re.compile(r"(?i)^(Place|Placette|Square|Parvis|Esplanade|Rond-Point|Carrefour|Piazza|Largo)\b")
 for f in F:
   t=tags(f);n=(t.get('name') or '').strip();g=f['geometry'];hw=t.get('highway')
   if not n:continue
+  if JUNK.match(n):continue
+  n=n[0].upper()+n[1:]
   if hw=='cycleway' and re.match(r'(?i)^(piste|bande|voie verte|itinéraire)',n):continue
   area=t.get('place')=='square' or (hw=='pedestrian' and g['type'] in('Polygon','MultiPolygon')) or ('area:highway' in t)
   # a square is a place=square, or a pedestrian area whose name says so; pedestrian areas of streets are just street outlines
@@ -417,6 +430,12 @@ for i,c in enumerate(keep):
 print('landmarks',len(L),'tiers',collections.Counter(l['tier'] for l in L),'v0 matched',sorted(c['short'] for c in sel if 'oid' in c),'v0 unmatched',[o['n'] for k,o in V0.items() if not any(c.get('oid')==int(k) for c in sel)])
 for l in L[:30]:print('  ',l['tier'],l['k'],l['n'],'|',l['full'])
 
+# stories: pipeline/stories.tsv, 'kind:name<TAB>story<TAB>source' (s street, q quartier, l landmark), written by hand
+STORIES={}
+if os.path.exists('pipeline/stories.tsv'):
+  for line in open('pipeline/stories.tsv'):
+    if '\t' in line and not line.startswith('#'):
+      k,v,*src=line.rstrip('\n').split('\t');STORIES[k]={'t':v,'src':src[0] if src else ''}
 # ---------- 7. Lessons
 def ids(names):
   out=[]
@@ -431,26 +450,42 @@ lessons=[dict(t=a['t'],d=a['d'],items=ids(a['items'])) for a in LS]
 core=set(i for l in lessons for i in l['items'])
 outerQ=[q['n'] for q in Q if q['id'] not in core]
 lessons.append(dict(t="Quartiers beyond the centre",d="The hills and valleys that complete the city.",items=ids(outerQ)))
-# landmark lessons by tier, grouped west->east
+for l in lessons:l['pt']=1
+# Parts, main things first: 1 essentials (hand-made lessons), 2 main roads and famous landmarks,
+# 3 everyday streets and more landmarks, 4 lanes, stairs and corners. Within a part: by quartier, centre outwards.
 extraL=[l for l in L if l['id'] not in core]
-for tier,title in((1,'Famous landmarks'),(2,'More landmarks'),(3,'Hidden corners')):
+def lm_lessons(tier,title,part):
   ls=sorted([l for l in extraL if l['tier']==tier],key=lambda l:l['p'][0])
   for k in range(0,len(ls),10):
-    ch=ls[k:k+10];part=f' ({k//10+1})' if len(ls)>10 else ''
-    lessons.append(dict(t=title+part,d='Landmarks from '+(['','the postcards','the guidebooks','the locals'][tier])+', west to east.',items=[l['id'] for l in ch],lm=1))
-used=set(i for l in lessons for i in l['items'])
-byq=collections.defaultdict(list)
-for r in R:
-  if r['id'] in used or r['inc']<0.6 or (r['len']<50 and not r['sq']):continue
-  byq[r['q'][0]].append(r)
+    ch=ls[k:k+10];pn=f' ({k//10+1})' if len(ls)>10 else ''
+    lessons.append(dict(t=title+pn,d='Landmarks from '+(['','the postcards','the guidebooks','the locals'][tier])+', west to east.',items=[l['id'] for l in ch],lm=1,pt=part))
 qname={q['id']:q['n'] for q in Q}
 mass=Point(7.2703,43.6975)
-qorder=sorted(byq,key=lambda i:next(q for q in Q if q['id']==i)['g'].centroid.distance(mass))
-for qi in qorder:
-  rs=sorted(byq[qi],key=lambda r:-r['len'])
-  for k in range(0,len(rs),12):
-    ch=rs[k:k+12];part=f" ({k//12+1})" if len(rs)>12 else ""
-    lessons.append(dict(t=f"{qname[qi]}{part}",d=f"Every remaining street of {qname[qi]}.",items=[r['id'] for r in ch],auto=1,qz=qi))
+qdist={q['id']:q['g'].centroid.distance(mass) for q in Q}
+LANE=re.compile(r"(?i)^(Impasse|Passage|Escaliers?|Sentier|Traverse|Ruelle|Raccourci|Venelle|Résidence|Domaine|Lotissement|Clos|Villa|Parc|Les |La |Le |Allée|Placette|Camin|Ancien|Vieux|Petite?|Cal |Jardin|Espace|Plateau|Contre-Allée|Liaison|Passerelle|Tunnel)\b")
+def score(r):
+  return RANK[r['cl']]*3000+min(r['len'],3000)+len(adj[r['id']])*120+(800 if STORIES.get('s:'+r['n']) else 0)+(400 if r['wd'] or r['ety'] else 0)
+def tier_of(r):
+  if r['cl'] in('highway','major') or (r['len']>=900 and not LANE.match(r['n'])):return 2
+  if LANE.match(r['n']) or r['len']<90 or (r['len']<250 and len(adj[r['id']])<=1):return 4
+  return 3
+used=set(i for l in lessons for i in l['items'])
+pool=[r for r in R if r['id'] not in used and r['inc']>=0.6 and (r['len']>=50 or r['sq'])]
+def street_lessons(part,label,desc,size):
+  byq=collections.defaultdict(list)
+  for r in pool:
+    if tier_of(r)==part:byq[r['q'][0]].append(r)
+  for qi in sorted(byq,key=lambda i:qdist[i]):
+    rs=sorted(byq[qi],key=lambda r:-score(r))
+    for k in range(0,len(rs),size):
+      ch=rs[k:k+size];pn=f" ({k//size+1})" if len(rs)>size else ""
+      lessons.append(dict(t=f"{label}{qname[qi]}{pn}",d=desc.format(q=qname[qi]),items=[r['id'] for r in ch],auto=1,qz=qi,pt=part))
+lm_lessons(1,'Famous landmarks',2)
+street_lessons(2,'Main roads of ','The big roads through {q}.',10)
+lm_lessons(2,'More landmarks',3)
+street_lessons(3,'Streets of ','Everyday streets of {q}.',12)
+lm_lessons(3,'Hidden corners',4)
+street_lessons(4,'Lanes of ','Lanes, stairs and corners of {q}.',12)
 quiz=set(i for l in lessons for i in l['items'])
 print('lessons',len(lessons),'quiz items',len(quiz))
 
@@ -459,12 +494,6 @@ roads={'type':'FeatureCollection','features':[]}
 for r in R:
   g=r['g'].simplify(0.000015)
   roads['features'].append({'type':'Feature','id':r['id'],'properties':{'id':r['id'],'n':r['n'],'c':r['cl']},'geometry':{'type':'MultiLineString','coordinates':rr(_lines(g))}})
-# stories: pipeline/stories.tsv, 'kind:name<TAB>story<TAB>source' (s street, q quartier, l landmark), written by hand
-STORIES={}
-if os.path.exists('pipeline/stories.tsv'):
-  for line in open('pipeline/stories.tsv'):
-    if '\t' in line and not line.startswith('#'):
-      k,v,*src=line.rstrip('\n').split('\t');STORIES[k]={'t':v,'src':src[0] if src else ''}
 meta={'items':{},'lessons':lessons}
 nh=0
 for r in R:
@@ -494,3 +523,6 @@ json.dump(REG,open('pipeline/ids.json','w'),ensure_ascii=False,indent=0,sort_key
 J(roads,OUT+'/roads.json');J(meta,OUT+'/meta.json');J(lfc,OUT+'/landmarks.json')
 for k,f in out.items():f.close()
 for p in('roads','meta','landmarks'):print(p,os.path.getsize(f'{OUT}/{p}.json')//1024,'KB')
+
+# buildings: inferred heights, quartier washes, landmark buildings (rewrites sources/layers/buildings.geojsonseq)
+subprocess.run([sys.executable,'pipeline/buildings.py'],check=True)

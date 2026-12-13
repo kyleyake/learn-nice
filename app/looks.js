@@ -1,19 +1,22 @@
-// Old-book looks, for mockups: open the app with ?look=popup | atlas | journal | print.
-// Each look restyles the real map (MapLibre paint and layout) and the panels (CSS); without ?look the app is unchanged.
+// Old-book looks. The travel sketchbook ('journal') is the app's look; ?look=popup | atlas | print show the other
+// mockups and ?look=classic the original modern style. Each look restyles the real map (MapLibre paint and layout)
+// and the panels (CSS).
 // Fonts: EB Garamond and IM Fell English (SIL Open Font License), glyphs in fonts/Garamond*, fonts/IMFell*.
 (function(){
-const LOOK=new URLSearchParams(location.search).get('look');
-if(!LOOK)return;
+const LQ=new URLSearchParams(location.search).get('look');
+const LOOK=LQ||'journal';
+if(LOOK==='classic')return;
 
 // ---------- palettes: warm paper, dark ink, colours pulled towards the paper
 const L={
  popup:{name:'Pop-up book',paper:'#efe4cc',ink:'#2f261c',ink2:'#6d5f4b',sea:'#a9bab5',seaDeep:'#8c9f9c',park:'#c5c79c',wood:'#aeb487',beach:'#e6d8b6',road:'#fbf4e3',roadCase:'#8c7a62',bld:'#ffffff',roof:'#f1e6cc',red:'#a33a26',blue:'#3b5a78',hill:'#6e5a40',bldEx:1.3,bldOp:1,font:'Garamond',fontI:'GaramondItalic',light:.7,footprints:true},
  atlas:{name:'Engraved atlas',paper:'#ead9b5',ink:'#3a2a1a',ink2:'#7b6446',sea:'#d6c6a2',seaDeep:'#cbb995',park:'#d9c9a0',wood:'#cdbd92',beach:'#e8d8b2',road:'#f1e4c6',roadCase:'#4a3826',bld:'#d4bf96',roof:'#c9b287',red:'#8e2f1f',blue:'#3d4f63',hill:'#5a4329',bldEx:.45,bldOp:1,font:'IMFell',fontI:'IMFellItalic',light:.35,waterLines:true,hatch:true},
- journal:{name:'Travel sketchbook',paper:'#f5eee0',ink:'#3f3226',ink2:'#7a6a58',sea:'#a3bcc0',seaDeep:'#8eaab0',park:'#bccb9f',wood:'#a9bb8b',beach:'#eadcbd',road:'#f5eee0',roadCase:'#4e4033',bld:null,roof:'#c99c80',red:'#b2533a',blue:'#4b6f8a',hill:'#7c6a55',bldEx:.9,bldOp:.72,font:'IMFell',fontI:'IMFellItalic',light:.3,penRoads:true},
+ journal:{name:'Travel sketchbook',paper:'#f5eee0',ink:'#3f3226',ink2:'#7a6a58',sea:'#a3bcc0',seaDeep:'#8eaab0',park:'#bccb9f',wood:'#a9bb8b',beach:'#eadcbd',road:'#fffbf2',roadCase:'#5a4a3a',bld:null,roof:null,red:'#b2533a',blue:'#4b6f8a',hill:'#7c6a55',bldEx:1,bldOp:.92,font:'Garamond',fontI:'IMFellItalic',light:.45,sketch:true,diorama:true},
  print:{name:'Letterpress print',paper:'#eee2c6',ink:'#26221e',ink2:'#5f564b',sea:'#4d5d63',seaDeep:'#45545a',park:'#a3a98a',wood:'#959c7d',beach:'#e2d1aa',road:'#f6ecd4',roadCase:'#26221e',bld:'#f4ead2',roof:'#a9705c',red:'#a8432f',blue:'#2e4256',hill:'#3e352b',bldEx:1.1,bldOp:1,font:'IMFell',fontI:'IMFellItalic',light:.6,caps:true}
 }[LOOK];
 if(!L)return;
 document.documentElement.dataset.look=LOOK;
+window.LOOKTHEME={ink:L.ink,red:L.red};
 
 // ---------- paper texture: grain and fibres, drawn once, used by the map overlay and the panels
 function paperTexture(size,alpha){
@@ -109,18 +112,23 @@ window.applyLook=async function(map,kind,icon){KIND=kind;ICON=icon;
     map.addLayer({id:'stip',type:'fill',source:'base','source-layer':'landcover',filter:['match',['get','k'],['park','wood','scrub','grass','cemetery'],true,false],paint:{'fill-pattern':'stipple','fill-opacity':.8}},'hills');
   }
   // streets: paper fill and ink casing, or a single pen line
-  if(L.penRoads){
-    P('rdcase','line-opacity',0);
-    P('rd','line-color',['match',['get','c'],'hw',L.ink,'major',L.ink,L.ink2]);
-    P('rd','line-width',['interpolate',['exponential',1.6],['zoom'],10,['match',['get','c'],'hw',1,'major',.7,.25],17,['match',['get','c'],'hw',3,'major',2.4,'minor',1.3,.7]]);
-    P('rd','line-opacity',['case',['has','tn'],.25,.8]);
+  if(L.sketch){
+    // a clear hierarchy: expressways as a double ink line with an ochre wash, main roads as wide paper bands
+    // with an ink edge, small streets as narrow bands with a pencil edge, tunnels as dashed ghosts
+    P('rdcase','line-color',['match',['get','c'],'hw',L.ink,'hwl',L.ink2,'major',L.ink,mix(L.ink2,L.paper,.25)]);
+    P('rdcase','line-opacity',['case',['has','tn'],.25,['match',['get','c'],'minor',.7,.95]]);
+    P('rdcase','line-width',['interpolate',['linear'],['zoom'],12,['match',['get','c'],'hw',1,'major',.8,.4],17,['match',['get','c'],'hw',1.8,'major',1.5,.9]]);
+    P('rd','line-color',['match',['get','c'],'hw','#ead7a8','hwl','#efe2c2','major','#fffaf0','ped','#f1e8d6','track',mix(L.paper,L.ink2,.12),'runway',mix(L.paper,L.ink2,.25),'taxiway',mix(L.paper,L.ink2,.15),L.road]);
+    P('rd','line-opacity',['case',['has','tn'],.3,1]);
+    P('rd','line-width',['interpolate',['exponential',1.6],['zoom'],10,['match',['get','c'],'hw',1.6,'major',1,'runway',2,.25],17,['match',['get','c'],'hw',16,'major',15,'minor',8,'runway',40,'ped',6,5]]);
   }else{
     P('rdcase','line-color',L.roadCase);P('rdcase','line-opacity',['case',['has','tn'],.2,.9]);
     P('rd','line-color',['match',['get','c'],'hw',LOOK==='print'?L.red:mix(L.road,'#d9b878',.35),'ped',mix(L.road,L.paper,.5),'track',mix(L.paper,L.ink2,.12),'runway',mix(L.paper,L.ink2,.25),'taxiway',mix(L.paper,L.ink2,.15),L.road]);
   }
   P('paths','line-color',L.ink2);
   P('rail','line-color',L.ink);P('railx','line-color',L.paper);
-  P('tram','line-color',L.red);P('tram','line-opacity',.75);
+  // trams: a thin dashed rubric line, so they don't read as the biggest roads
+  P('tram','line-color',L.red);P('tram','line-opacity',['case',['==',['get','tn'],1],.25,.8]);P('tram','line-width',['interpolate',['linear'],['zoom'],11,.8,16,2.4]);P('tram','line-dasharray',[3,1.6]);
   // quartiers: dotted ink borders, no colour fill
   P('qfill','fill-opacity',0);P('qcase','line-opacity',0);
   P('qline','line-color',L.ink2);P('qline','line-width',['interpolate',['linear'],['zoom'],11,.8,16,1.6]);P('qline','line-dasharray',[.6,2.2]);P('qline','line-opacity',.8);
@@ -131,9 +139,18 @@ window.applyLook=async function(map,kind,icon){KIND=kind;ICON=icon;
   P('lmring','circle-color',L.red+'22');P('lmring','circle-stroke-color',L.red);
   P('stn','circle-color',L.paper);P('stn','circle-stroke-color',L.ink);
   P('tree','circle-color',mix(L.wood,L.ink,.25));P('tree','circle-stroke-color',L.ink2);P('tree','circle-opacity',.8);
+  // cut-paper diorama: from afar each quartier is a sheet of tinted card, thicker the higher it sits;
+  // the sheets fold flat as you zoom in and the buildings rise instead
+  if(L.diorama&&map.getSource('q')&&!map.getLayer('dio')){
+    const th=['+',18,['*',.35,['coalesce',['get','el'],0]]];
+    map.addLayer({id:'dio',type:'fill-extrusion',source:'q',maxzoom:13.3,paint:{'fill-extrusion-color':['coalesce',['get','w'],L.paper],'fill-extrusion-opacity':['interpolate',['linear'],['zoom'],12.5,.9,13.2,0],'fill-extrusion-vertical-gradient':true,
+      'fill-extrusion-height':['interpolate',['linear'],['zoom'],10,['*',4,th],12.4,['*',2,th],13.2,['*',.5,th]],'fill-extrusion-base':0},layout:{visibility:'none'}},'bld');
+  }
+  window.__dio=on=>Y('dio','visibility',on?'visible':'none');
   // buildings: paper cards that pop up
   const EX=L.bldEx;
-  P('bld','fill-extrusion-color',L.bld||['get','c']);
+  P('bld','fill-extrusion-color',L.sketch?['coalesce',['get','qc'],['get','c']]:(L.bld||['get','c']));
+  if(L.sketch)Y('roof','visibility','none');
   P('bld','fill-extrusion-base',['*',EX,['get','mh']]);
   P('roof','fill-extrusion-color',L.roof||['get','rc']);
   P('roof','fill-extrusion-base',['max',['*',EX,['get','mh']],['-',['*',EX,['get','h']],.8]]);
@@ -145,8 +162,12 @@ window.applyLook=async function(map,kind,icon){KIND=kind;ICON=icon;
     map.addLayer({id:'bldcut',type:'line',source:'base','source-layer':'buildings',minzoom:15,paint:{'line-color':L.ink2,'line-width':.7,'line-opacity':.55}},'bld');
   }
   let k=1;
-  const setK=v=>{k=v;P('bld','fill-extrusion-height',['*',EX*v,['get','h']]);P('roof','fill-extrusion-height',['+',['*',EX*v,['get','h']],.05]);P('roof','fill-extrusion-base',['max',['*',EX,['get','mh']],['-',['*',EX*v,['get','h']],.8]])};
+  // buildings rise as you zoom in (13 to 13.6) and can be scaled: 1 normal, lower in quizzes so streets show
+  const Z=e=>['interpolate',['linear'],['zoom'],13,0,13.6,e],hk=v=>['*',EX*v,['get','h']];
+  const setK=v=>{k=v;P('bld','fill-extrusion-height',Z(hk(v)));P('roof','fill-extrusion-height',Z(['+',hk(v),.05]));P('roof','fill-extrusion-base',Z(['max',['*',EX,['get','mh']],['-',hk(v),.8]]))};
   window.__pop=setK;
+  let popRun=0;
+  window.__popTo=to=>{if(Math.abs(to-k)<.01)return;const from=k,t0=performance.now(),run=++popRun;const f=now=>{if(run!==popRun)return;const t=Math.min(1,(now-t0)/600),e=1-Math.pow(1-t,3);setK(from+(to-from)*e);if(t<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
   window.__look=L.name;
   // pop-up: buildings unfold with a little overshoot when you arrive close enough to see them
   if(LOOK==='popup'){
@@ -157,7 +178,7 @@ window.applyLook=async function(map,kind,icon){KIND=kind;ICON=icon;
   }
   setK(1);
   P('bld','fill-extrusion-opacity',L.bldOp);P('bld','fill-extrusion-vertical-gradient',true);
-  map.setLight({anchor:'viewport',position:[1.4,200,38],intensity:L.light,color:'#fff4e2'});
+  if(map.setLight)map.setLight({anchor:'viewport',position:[1.4,200,38],intensity:L.light,color:'#fff4e2'});
   try{map.setSky({'sky-color':mix(L.paper,'#c9d6d6',.25),'horizon-color':L.paper,'fog-color':L.paper,'sky-horizon-blend':.7,'horizon-fog-blend':.7,'fog-ground-blend':.3,'atmosphere-blend':['interpolate',['linear'],['zoom'],10,.8,14,.5,17,.2]})}catch(e){}
   // labels: book type, dark ink, paper halo
   const halo=mix(L.paper,'#ffffff',.25);

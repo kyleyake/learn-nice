@@ -16,6 +16,7 @@ class Map{constructor(o){style=o.style;layers=[...style.layers];sources={...styl
  setFilter(id,f){const r=spec.validate? null:null;log.push(['filter',id,JSON.stringify(f).slice(0,80)]);checkExpr(id,'filter',f)}
  setPaintProperty(id,k,v){log.push(['paint',id,k]);checkExpr(id,k,v)} setLayoutProperty(id,k,v){log.push(['layout',id,k]);checkExpr(id,k,v,true)}
  fitBounds(b,o){log.push(['fit',JSON.stringify(b),o.pitch])} flyTo(o){log.push(['fly',JSON.stringify(o.center)])} easeTo(){}
+ removeImage(n){images.delete(n)} setLight(){} setSky(){} getPaintProperty(){return null}
  getZoom(){return this.z} getStyle(){return {}} getCanvas(){return {style:{}}} queryRenderedFeatures(){return w.__q||[]}}
 function checkExpr(id,k,v,isLayout){const l=layers.find(x=>x.id===id);if(!l){console.log('NO LAYER',id);return}
  const copy=JSON.parse(JSON.stringify(l));if(k==='filter')copy.filter=v;else if(isLayout)copy.layout={...copy.layout,[k]:v};else copy.paint={...copy.paint,[k]:v};
@@ -25,6 +26,7 @@ Object.assign(w,{TextEncoder,TextDecoder,CompressionStream,DecompressionStream,R
 w.maplibregl={Map,Marker,addProtocol:(n,f)=>{w.__nb=f}};w.pmtiles={Protocol:class{constructor(){this.tile=()=>{}}}};
 w.Image=class{constructor(){setTimeout(()=>this.onload&&this.onload(),0)}};
 const code=html.match(/<script>\n(\{[\s\S]*?)<\/script>/)[1].replace(/\n}\s*$/,'\nwindow.__t={q:()=>Qcur,item};\n}');
+w.eval(fs.readFileSync(APP+'looks.js','utf8'));if(!w.applyLook)console.log('FAIL looks.js did not load');
 w.eval(code);
 const $=s=>w.document.querySelector(s);const click=el=>{if(!el)throw new Error('missing button');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const txt=()=>$('#body').textContent.replace(/\s+/g,' ').slice(0,260);
@@ -35,7 +37,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  const errs=spec.validateStyleMin(st);console.log('full style errors:',errs.map(e=>e.message));
  console.log('HOME:',txt());
  // learner: start lesson 1 tour
- click($('[data-learn="0"]'));console.log('LEARN1:',txt());
+ click($('[data-learn="0"]'));console.log('TITLE PAGE:',txt());click($('#go'));console.log('LEARN1:',txt());
  for(let i=0;i<6;i++)click($('#nx'));console.log('LEARN END:',txt());
  click($('#qz'));console.log('Q1:',txt());
  // answer: find mode first -> simulate taps through onPick using map click handler with hits
