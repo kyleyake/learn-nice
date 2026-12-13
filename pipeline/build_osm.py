@@ -484,7 +484,7 @@ def lm_lessons(tier,title,part):
   for k in range(0,len(ls),10):
     ch=ls[k:k+10];pn=f' ({k//10+1})' if len(ls)>10 else ''
     lessons.append(dict(t=title+pn,d='Landmarks from '+(['','the postcards','the guidebooks','the locals'][tier])+', west to east.',items=[l['id'] for l in ch],lm=1,pt=part))
-qname={q['id']:q['n'] for q in Q}
+qname={q['id']:('the '+q['n'] if q['n']=='Musiciens' else q['n']) for q in Q}  # plural nickname reads with 'the'
 mass=Point(7.2703,43.6975)
 qdist={q['id']:q['g'].centroid.distance(mass) for q in Q}
 LANE=re.compile(r"(?i)^(Impasse|Passage|Escaliers?|Sentier|Traverse|Ruelle|Raccourci|Venelle|Résidence|Domaine|Lotissement|Clos|Villa|Parc|Les |La |Le |Allée|Placette|Camin|Ancien|Vieux|Petite?|Cal |Jardin|Espace|Plateau|Contre-Allée|Liaison|Passerelle|Tunnel)\b")

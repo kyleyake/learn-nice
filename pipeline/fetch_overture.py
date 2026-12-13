@@ -39,3 +39,6 @@ fetch('base','land_use',['id','names','subtype','class','source_tags','wikidata'
 fetch('base','land',['id','names','subtype','class','source_tags','wikidata','surface','elevation'])
 fetch('base','infrastructure',['id','names','subtype','class','source_tags','wikidata','height'])
 fetch('base','land_cover',['id','subtype'])
+# businesses (Overture places: Meta/Microsoft/OSM sources, CDLA Permissive 2.0); only the learning area, see pipeline/pois.py
+W,S,E,N=7.235,43.680,7.315,43.730
+fetch('places','place',['id','names','categories','basic_category','taxonomy','confidence','brand','operating_status','websites','addresses'])

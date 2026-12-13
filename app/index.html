@@ -83,6 +83,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 #whud div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #whud .k{color:var(--mute);display:inline-block;min-width:74px}
 #whud .lm{font-weight:600}
+#qchip{position:fixed;left:12px;z-index:2;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--card) 88%,transparent);box-shadow:0 2px 8px rgba(60,40,15,.18);font-size:12px;letter-spacing:.14em;text-transform:uppercase;pointer-events:none;color:var(--ink)}
+#qchip[hidden]{display:none}
 #wgo{position:fixed;left:50%;transform:translateX(-50%);z-index:4;box-shadow:0 4px 16px rgba(60,40,15,.25)}
 #wmini{position:fixed;right:10px;top:70px;z-index:3;width:112px;height:112px;border-radius:12px;background:var(--card);box-shadow:0 4px 16px rgba(60,40,15,.18);pointer-events:none}
 @media(min-width:900px){#whud{left:432px;right:auto;width:380px;bottom:16px}}
@@ -121,6 +123,7 @@ details summary{cursor:pointer;padding:12px 0;font-weight:600;border-top:1px sol
 .facts{margin:6px 0 12px;padding:0;list-style:none;font-size:15px}
 .facts li{padding:4px 0;border-bottom:1px dashed var(--line)}
 .facts li:last-child{border:0}
+.card .one{font-size:17px;line-height:1.4;margin:2px 0 10px}.card .story2{font-size:16px;line-height:1.45;margin:0 0 8px}.card .more{margin:0 0 10px;color:var(--mute);font-size:15px}.card .more summary{padding:8px 0;min-height:28px;cursor:pointer}.card .more .facts{color:var(--ink)}
 .bar{height:6px;border-radius:9px;background:#e8edf1;overflow:hidden;margin:4px 0 10px}
 .bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
@@ -282,25 +285,36 @@ function nearestOn(id,pt){
 }
 function dirWord(from,to){const k=Math.cos(43.7*Math.PI/180);const a=Math.atan2(to[1]-from[1],(to[0]-from[0])*k)*180/Math.PI;const W=['east','north-east','north','north-west','west','south-west','south','south-east'];return W[Math.round(((a+360)%360)/45)%8]}
 function facts(it){
-  const f=[];
-  if(it.h)f.push([it.t==='s'?'Why the name':'Remember',it.h]);
+  // card: one line of where it runs (streets) or what it is, then the name and story; the rest folds under More
+  const top=[],more=[];
+  const src=it.st&&it.st.src?'<small class="src">'+esc(it.st.src)+'</small>':'';
+  const story=[it.h,it.st&&it.st.t].filter(Boolean).map(esc).join(' ');
   if(it.t==='s'){
+    if(it.e)top.push('<p class="one">'+runsText(it)+'</p>');
     const fw=frWord(it.n);
-    f.push(['Type',typeWord(it).replace(/^./,c=>c.toUpperCase())+({highway:' · expressway',major:' · main road',ped:' · pedestrian'}[it.c]||'')+(fw&&fw[1]!==fw[0].toLowerCase()?' ('+fw[0]+' = '+fw[1]+')':'')]);
-    if(it.q&&it.q.length)f.push(['Quartier'+(it.q.length>1?'s':''),it.q.map(qn).join(', ')]);
+    more.push(['Type',typeWord(it).replace(/^./,c=>c.toUpperCase())+({highway:' · expressway',major:' · main road',ped:' · pedestrian'}[it.c]||'')+(fw&&fw[1]!==fw[0].toLowerCase()?' ('+fw[0]+' = '+fw[1]+')':'')]);
+    if(it.q&&it.q.length)more.push(['Quartier'+(it.q.length>1?'s':''),it.q.map(qn).join(', ')]);
     const rk=v=>(CORE.has(v)?2e5:0)+({highway:2,major:1}[item(v).c]||0)*1e5+(item(v).len||0);
     const x=(it.a||[]).filter(v=>item(v)).sort((p,q)=>rk(q)-rk(p)).slice(0,4).map(v=>item(v).n);
-    if(it.e){f.push(['Starts ('+it.e[0][2]+' end)',endText(it.e[0],0),1]);f.push(['Ends ('+it.e[1][2]+' end)',endText(it.e[1],1),1])}
-    if(x.length)f.push(['Meets',x.join(', ')]);
+    if(x.length)more.push(['Cross streets',x.join(', ')]);
   }else if(it.t==='q'){
-    f.push(['Neighbours',(it.nb||[]).map(qn).join(', ')]);
+    top.push('<p class="one"><span class="mute">Next to</span> '+(it.nb||[]).map(v=>esc(qn(v))).join(', ')+'</p>');
     const lm=Object.entries(M.items).filter(([k,v])=>v.t==='l'&&v.q==+idOf(it)).map(([k,v])=>v.n);
-    if(lm.length)f.push(['Landmarks',lm.join(', ')]);
+    if(lm.length)more.push(['Landmarks',lm.join(', ')]);
   }else{
-    if(it.fact)f.push(['What',it.fact]);if(it.full)f.push(['Full name',it.full]);if(it.q)f.push(['Quartier',qn(it.q)]);if(it.near)f.push(['Nearest street',qn(it.near)]);
+    if(it.fact)top.push('<p class="one">'+esc(it.fact)+'</p>');
+    if(it.full)more.push(['Full name',it.full]);if(it.q)more.push(['Quartier',qn(it.q)]);if(it.near)more.push(['Nearest street',qn(it.near)]);
   }
-  if(it.st)f.push(['Story','<span class="story">'+esc(it.st.t)+'</span>'+(it.st.src?'<br><small class="src">'+esc(it.st.src)+'</small>':''),1]);
-  return '<ul class="facts">'+f.map(([a,b,html])=>'<li><span class="mute">'+esc(a)+'</span><br>'+(html?b:esc(b))+'</li>').join('')+'</ul>';
+  return '<div class="card">'+top.join('')+(story?'<p class="story2">'+story+'</p>':'')+
+    (more.length||src?'<details class="more"><summary>More</summary><ul class="facts">'+more.map(([a,b])=>'<li><span class="mute">'+esc(a)+'</span><br>'+esc(b)+'</li>').join('')+(src?'<li><span class="mute">Story source</span><br>'+src+'</li>':'')+'</ul></details>':'')+'</div>';
+}
+// "Runs north-west from Place Masséna and becomes Avenue Malausséna."
+function runsText(it){
+  const part=e=>{const c=e[3]&&item(e[3])?e[3]:0,v=e[5]&&item(e[5])?e[5]:0,m=(e[4]||[]).filter(x=>item(x)&&x!==v);return{c,m:m[0]||0}};
+  const a=part(it.e[0]),b=part(it.e[1]),B=x=>'<b>'+esc(qn(x))+'</b>',dir=it.e[1][2];
+  let t=a.c?'Carries on from '+B(a.c)+' and runs '+dir:'Runs '+dir+(a.m?' from '+B(a.m):' from a dead end');
+  t+=b.c?(a.c?', then becomes ':' and becomes ')+B(b.c):b.m?' to '+B(b.m):' to a dead end';
+  return t+'.';
 }
 // ---------- where a street starts and ends, and what it becomes (pipeline/ends.py)
 // each end: [lng, lat, compass word, continues-as id, [meeting ids], via id]
@@ -445,7 +459,39 @@ function view({labels='known',qlab=true,pins='label',bld=.85,quiz=false}={}){
   if(window.__popTo)__popTo(quiz&&bld<.9?.35:bld<.7?.6:1);
   if(window.__dio)__dio(false);
   pinMode(pins);map.setFilter('lmhot',['==',['get','id'],-1]);map.setFilter('lmring',['==',['get','id'],-1]);
+  QLAB=qlab&&!quiz;qchip();
+  BIZQ=quiz;bizMode();
 }
+// ---------- businesses as markers (pipeline/pois.py): chain logos from z15.8, other shops, cafés and hotels with names from z17
+const BIZC={food:'#c0603a',cafe:'#8a5a2b',bar:'#7a4bb3',shop:'#c0457a',grocery:'#3e8e4e',pharmacy:'#16a06a',hotel:'#2b6cb0',bank:'#41607a',show:'#b3862b'};
+let BIZ=[];
+async function addBiz(){
+  try{
+    const [pj,lj]=await Promise.all(['pois','logos'].map(n=>fetch('data/'+n+'.json').then(r=>r.ok?r.json():null)));if(!pj)return;
+    if(lj&&Object.keys(lj).length){const img=new Image();img.src='data/logos.png';await img.decode();
+      const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+      for(const [q,[x,y,w,h]] of Object.entries(lj)){cv.width=w;cv.height=h;cx.clearRect(0,0,w,h);cx.drawImage(img,x,y,w,h,0,0,w,h);if(!map.hasImage('lg-'+q))map.addImage('lg-'+q,cx.getImageData(0,0,w,h),{pixelRatio:2})}}
+    for(const [k,c] of Object.entries(BIZC)){const cv=document.createElement('canvas');cv.width=cv.height=22;const cx=cv.getContext('2d');
+      cx.beginPath();cx.arc(11,11,8,0,7);cx.fillStyle=c;cx.fill();cx.lineWidth=3;cx.strokeStyle='#fff';cx.stroke();if(!map.hasImage('cat-'+k))map.addImage('cat-'+k,cx.getImageData(0,0,22,22),{pixelRatio:2})}
+    BIZ=pj.f;
+    map.addSource('biz',{type:'geojson',data:{type:'FeatureCollection',features:BIZ.map(([x,y,n,c,lg,r])=>({type:'Feature',geometry:{type:'Point',coordinates:[x,y]},properties:{n,c,lg,r}}))}});
+    map.addLayer({id:'bizname',type:'symbol',source:'biz',minzoom:17,filter:['==',['get','lg'],''],layout:{'icon-image':['concat','cat-',['get','c']],'icon-size':1,'text-field':['get','n'],'text-font':['NotoSansRegular'],'text-size':11,'text-anchor':'left','text-offset':[.8,0],'text-max-width':9,'symbol-sort-key':['-',3,['get','r']],'icon-pitch-alignment':'viewport','text-pitch-alignment':'viewport','text-padding':3},
+      paint:{'text-color':'#4a3d30','text-halo-color':'#fffaf0','text-halo-width':1.4,'text-opacity':['interpolate',['linear'],['zoom'],17,0,17.4,1],'icon-opacity':['interpolate',['linear'],['zoom'],17,0,17.4,1]}},'rlab');
+    map.addLayer({id:'bizlogo',type:'symbol',source:'biz',minzoom:15.8,filter:['!=',['get','lg'],''],layout:{'icon-image':['concat','lg-',['get','lg']],'icon-size':['interpolate',['linear'],['zoom'],15.8,.7,18,1],'icon-pitch-alignment':'viewport','icon-anchor':'bottom','icon-padding':4},
+      paint:{'icon-opacity':['interpolate',['linear'],['zoom'],15.8,0,16.3,1]}},'rlab');
+    bizMode();
+  }catch(e){console.warn('businesses',e)}
+}
+// quizzes: logos stay (they help you find your way), names go
+let BIZQ=false;
+function bizMode(){if(map.getLayer('bizname'))map.setLayoutProperty('bizname','visibility',BIZQ?'none':'visible')}
+// the quartier under the middle of the map, always readable however far you zoom
+let QLAB=true;
+function qchip(){let el=document.getElementById('qchip');
+  if(!el){el=document.createElement('div');el.id='qchip';document.body.appendChild(el)}
+  const z=map.getZoom(),c=map.getCenter(),q=QLAB&&z>=13.2&&screen!=='walk'?qAt([c.lng,c.lat]):null;
+  if(q==null){el.hidden=true;return}
+  const r=document.getElementById('home').getBoundingClientRect();el.style.top=(r.bottom+8)+'px';el.textContent=qn(q);el.hidden=false}
 function clearHL(){inkClear();['hl','hlglow','hllab'].forEach(l=>map.setFilter(l,['==',['get','id'],-1]));['hlqf','hlql'].forEach(l=>map.setFilter(l,['==',['get','id'],-1]));map.setFilter('path',['in',['get','id'],['literal',[]]]);map.setFilter('lmhot',['==',['get','id'],-1]);map.setFilter('lmring',['==',['get','id'],-1]);fb([]);endsData([]);if(you){you.remove();you=null}}
 function hl(id,withLabel){
   const it=item(id);
@@ -504,7 +550,7 @@ function goHome(){
   $('#goalsel').onchange=e=>{DAYS.goal=+e.target.value;DAYS.gt=Date.now();saveDays();goHome()};
   frame(CORE_B,{pitch:42,bearing:-10,maxZoom:14});
 }
-const CREDITS='<p class="small">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). Quartier boundaries: Contours IRIS © INSEE/IGN, Licence Ouverte 2.0. Building heights (BD TOPO) and roof colours (BD ORTHO aerial photos) © IGN, Licence Ouverte 2.0. Landmark facts: Wikidata (CC0). Stories: Léon Sarty, <i>Nice d’antan : notes et souvenirs</i> (1920s), and French Wikipedia (CC BY-SA), summarised in English. Terrain: AWS Terrain Tiles (SRTM, EU-DEM, GEBCO). Map engine: MapLibre GL JS (BSD-3), PMTiles (BSD-3). Fonts: EB Garamond, IM Fell English, Noto Sans and Outfit (SIL Open Font License). Progress is saved in this browser; back it up from Progress.</p>';
+const CREDITS='<p class="small">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). Quartier boundaries: Contours IRIS © INSEE/IGN, Licence Ouverte 2.0. Building heights (BD TOPO) and roof colours (BD ORTHO aerial photos) © IGN, Licence Ouverte 2.0. Landmark facts: Wikidata (CC0). Businesses: Overture Maps Foundation places (CDLA Permissive 2.0), chains recognised with the Name Suggestion Index; logos from Wikimedia Commons, trademarks of their owners. Stories: Léon Sarty, <i>Nice d’antan : notes et souvenirs</i> (1920s), and French Wikipedia (CC BY-SA), summarised in English. Terrain: AWS Terrain Tiles (SRTM, EU-DEM, GEBCO). Map engine: MapLibre GL JS (BSD-3), PMTiles (BSD-3). Fonts: EB Garamond, IM Fell English, Noto Sans and Outfit (SIL Open Font License). Progress is saved in this browser; back it up from Progress.</p>';
 body.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.learn){const li=+b.dataset.learn;return learn(li,b.dataset.k!=null?+b.dataset.k:(BM&&BM.li===li?BM.k:-1))}
@@ -825,7 +871,11 @@ function walkGuide(id,p,cum){
   const lms=[];for(const [k,v] of Object.entries(M.items)){if(v.t!=='l'||!v.p)continue;const [s,dd]=near(v.p);if(dd>260)continue;
     const a=along(p,cum,Math.max(0,s[0]-5)),b=along(p,cum,Math.min(L,s[0]+5));const k2=Math.cos(43.7*Math.PI/180);
     const cr=(b[0]-a[0])*k2*(v.p[1]-a[1])-(b[1]-a[1])*(v.p[0]-a[0])*k2;lms.push({d:s[0],id:+k,off:dd,side:dd<25?'':cr>0?'left':'right',tier:v.tier||3})}
-  return{cross,lms};
+  // shops and cafés right on the street: chains and well-known places first
+  const biz=[];for(const [x,y,n,c,lg,r] of BIZ){if(!lg&&r<1)continue;const pt=[x,y],[s,dd]=near(pt);if(dd>28)continue;
+    const a=along(p,cum,Math.max(0,s[0]-5)),b=along(p,cum,Math.min(L,s[0]+5)),k2=Math.cos(43.7*Math.PI/180);
+    biz.push({d:s[0],n,r:lg?3:r,side:(b[0]-a[0])*k2*(y-a[1])-(b[1]-a[1])*(x-a[0])*k2>0?'left':'right'})}
+  return{cross,lms,biz};
 }
 function rel(target,heading){const d=((target-heading+540)%360)-180,a=Math.abs(d);return a<25?'ahead':a>155?'behind':a<70?(d>0?'ahead-right':'ahead-left'):a<115?(d>0?'right':'left'):(d>0?'behind-right':'behind-left')}
 function hudOff(){['whud','wmini'].forEach(i=>{const e=document.getElementById(i);if(e)e.remove()})}
@@ -869,6 +919,7 @@ function walk(id,back){
       const h='<div><span class="k">Quartier</span>'+(qid!=null?esc(qn(qid)):'outside the quartiers')+'</div>'+
         '<div><span class="k">Next street</span>'+(nx?esc(qn(nx.id))+' · '+m(Math.max(0,nx.d-d)):'end of the street ahead')+'</div>'+
         ls.map(x=>'<div><span class="k">'+(x.d<d-8?'Behind':'Coming up')+'</span><span class="lm">'+esc(qn(x.id))+'</span> · '+(x.side?'on your '+x.side:'right here')+'</div>').join('')+
+        (()=>{const bz=G.biz.filter(x=>x.d>d-10&&x.d<d+90).sort((x,y)=>(y.r-x.r)||(x.d-y.d))[0];return bz?'<div><span class="k">Passing</span><span class="lm">'+esc(bz.n)+'</span> · on your '+bz.side+'</div>':''})()+
         (()=>{const sea=seaAt(c);return '<div><span class="k">Sea</span>'+rel(sea.b,br)+(sea.d>150?', '+(sea.d<1000?Math.round(sea.d/50)*50+' m':(sea.d/1000).toFixed(1)+' km'):'')+'</div>'})()+'<div><span class="k">Château</span>'+rel(bearingOf(c,CHATEAU),br)+', '+(ch<1000?Math.round(ch/50)*50+' m':(ch/1000).toFixed(1)+' km')+'</div>';
       if(h!==lastH){hud.innerHTML=h;lastH=h}mini(c,br)}
     if(d<L)WALK.raf=requestAnimationFrame(step);else{stopWalk();$('#sheet').classList.remove('min')}};
@@ -1084,7 +1135,7 @@ Promise.all(['meta','roads','quartiers','qlabels','city','landmarks'].map(n=>fet
   if(!ok){$('#nogl').style.display='grid';return}
   const proto=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',proto.tile);
   try{map=new maplibregl.Map({container:'map',style:style(),bounds:[[7.2,43.66],[7.33,43.75]],pitch:45,bearing:-10,maxPitch:70,minZoom:10.5,maxBounds:[[7.0,43.55],[7.5,43.88]],attributionControl:{compact:true},maxTileCacheZoomLevels:3,fadeDuration:150,pixelRatio:Math.min(devicePixelRatio||1,2)});window.__map=map}catch(e){$('#nogl').style.display='grid';return}
-  map.on('load',async()=>{await loadPins();addLayers();endLayers();refreshInk();if(window.applyLook)await applyLook(map,KIND,ICON);setTerrain();setup();goHome();syncInit()});
+  map.on('load',async()=>{await loadPins();addLayers();endLayers();refreshInk();if(window.applyLook)await applyLook(map,KIND,ICON);setTerrain();setup();goHome();syncInit();map.on('moveend',qchip);addBiz()});
   map.on('error',e=>{console.error('map',e&&e.error&&e.error.message)});
 }).catch(err=>{body.innerHTML='<p>The map data did not load ('+esc(err.message)+'). Reopen the page to try again.</p>'});
 }
