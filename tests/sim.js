@@ -27,6 +27,7 @@ w.maplibregl={Map,Marker,addProtocol:(n,f)=>{w.__nb=f}};w.pmtiles={Protocol:clas
 w.Image=class{constructor(){setTimeout(()=>this.onload&&this.onload(),0)}};
 const code=html.match(/<script>\n(\{[\s\S]*?)<\/script>/)[1].replace(/\n}\s*$/,'\nwindow.__t={q:()=>Qcur,item};\n}');
 w.eval(fs.readFileSync(APP+'looks.js','utf8'));if(!w.applyLook)console.log('FAIL looks.js did not load');
+w.NBH_SUPABASE={url:'https://p.supabase.co',key:'pk'};w.eval(fs.readFileSync(APP+'sync.js','utf8'));if(!w.NBHSync)console.log('FAIL sync.js did not load');
 w.eval(code);
 const $=s=>w.document.querySelector(s);const click=el=>{if(!el)throw new Error('missing button');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const txt=()=>$('#body').textContent.replace(/\s+/g,' ').slice(0,260);
@@ -61,7 +62,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  for(let i=0;i<6&&$('[data-r]');i++){click($('[data-r]'));}
  console.log('ROUTE after:',txt());
  click($('#hm'));click($('[data-free="explore"]'));const inp=$('#q');inp.value='gambetta';inp.dispatchEvent(new w.Event('input'));console.log('SEARCH:',$('#sug').textContent);click($('#sug button'));console.log('INFO:',$('#info').textContent.slice(0,200));
- click($('#hm'));click($('[data-free="progress"]'));console.log('PROG:',txt());
+ click($('#hm'));click($('[data-free="progress"]'));console.log('PROG:',txt());console.log('SYNCBOX:',$('#sync')?$('#sync').textContent:'FAIL no sync box');
  click($('#hm'));click($('[data-quiz="2"]'));console.log('QUARTIER QUIZ:',txt());
  click($("#home"));click($('[data-free="where"]'));console.log('WHERE:',txt());click($('[data-w]'));console.log('WHERE ans:',$('#out').textContent.slice(0,120));click($('#next'));console.log('WHERE 2:',txt().slice(0,80));
  click($("#home"));click($('[data-free="lead"]'));console.log('LEAD:',txt().slice(0,200));click($('[data-ld]'));console.log('LEAD ans:',$('#out').textContent.slice(0,240));click($('#next'));console.log('LEAD 2:',txt().slice(0,80));

@@ -108,7 +108,7 @@ details summary{cursor:pointer;padding:12px 0;font-weight:600;border-top:1px sol
 .fb.info{background:#eef4fa;color:var(--deep)}
 .ask{font-size:14px;color:var(--mute);margin:0}
 .target{font-size:25px;font-weight:700;line-height:1.15;margin:2px 0 8px}
-input[type=search]{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font-size:16px}
+input[type=search],#sync input{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font-size:16px}
 .sug{display:flex;flex-direction:column;margin-top:6px}
 .sug button{border:0;background:none;text-align:left;padding:10px 4px;border-bottom:1px solid var(--line)}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}
@@ -165,6 +165,8 @@ details.part summary .mute{font-weight:400;font-size:13px;margin-left:auto}
 @keyframes stamp{to{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-8deg)}}
 </style>
 <script src="looks.js"></script>
+<script src="sync-config.js"></script>
+<script src="sync.js"></script>
 <script src="maplibre-gl.js"></script>
 <script src="pmtiles.js"></script>
 <script>
@@ -174,7 +176,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const BASE=location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'');
 const KEY='nicebyheart.v2',DAY=864e5,IV=[0,1,3,7,16,35];
 let mem={};try{mem=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const synced=()=>{if(window.NBHSync)NBHSync.changed()};
+const save=()=>{store(KEY,mem);synced()};
+const RKEY='nicebyheart.reset';let RESET=0;try{RESET=+localStorage.getItem(RKEY)||0}catch(e){}
 const QCOL=['#e07a5f','#3d85c6','#5fa37f','#e0a93b','#9b72cf','#3fa7b5'];
 const KIND={history:['Monument','#8a5a2b'],civic:['Public building','#41607a'],beach:['Beach','#c08a2e'],museum:['Museum','#7a4bb3'],church:['Church','#b34b6a'],station:['Station','#0d3b5e'],park:['Park','#3e8e4e'],market:['Market','#d9822b'],hotel:['Hotel','#c0504d'],view:['Viewpoint','#2f7f6f'],port:['Port','#2b7bb9'],culture:['Culture','#8a5a2b'],shop:['Shopping','#d14d8a'],stadium:['Stadium','#2c6e49'],airport:['Airport','#41607a']};
 const ICON={history:'<path d="M5 20h14M7 20V10M17 20V10M5 10h14l-7-6z"/>',civic:'<path d="M4 20h16M5 10h14M12 4l8 6H4zM7 10v10M12 10v10M17 10v10"/>',beach:'<path d="M4 20c3-2 5-2 8 0s5 2 8 0M12 4v12M6 9a6 6 0 0 1 12 0z"/>',museum:'<path d="M5 9h14M6 9v7M10 9v7M14 9v7M18 9v7M4 17h16M12 5l8 3H4z"/>',church:'<path d="M12 3v6M9 6h6M6 20v-8l6-3 6 3v8z"/>',station:'<rect x="7" y="4" width="10" height="12" rx="3"/><path d="M7 11h10M9 19l-2 2M15 19l2 2M9.5 14h0M14.5 14h0"/>',park:'<path d="M12 20v-6M12 4c-4 0-6 3-6 6s3 4 6 4 6-1 6-4-2-6-6-6z"/>',market:'<path d="M4 9h16l-2 10H6zM8 9l4-5 4 5"/>',hotel:'<path d="M4 18V7M4 14h16v4M20 14v-2a3 3 0 0 0-3-3h-6v5M7.5 11.5h0"/>',view:'<path d="M3 19l6-9 4 5 3-3 5 7z"/>',port:'<path d="M12 4v16M8 8h8M5 13c0 4 3 7 7 7s7-3 7-7"/>',culture:'<path d="M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.2 7 19l1.2-5.6L4 9.6 9.6 9z"/>',shop:'<path d="M6 8h12l-1 12H7zM9 8V6a3 3 0 0 1 6 0v2"/>',stadium:'<ellipse cx="12" cy="12" rx="8" ry="5"/><path d="M4 12h16M12 7v10"/>',airport:'<path d="M3 14l18-6-2 4-8 2-3 5-2-1 1-4-4 1z"/>'};
@@ -196,11 +201,11 @@ function inkSpread(id,col,dur=1500,done){
 function inkClear(){inkAnim++;const s=map.getSource('ink');if(s)s.setData({type:'FeatureCollection',features:[]})}
 // ---------- memory / spaced repetition
 const lvl=id=>mem[id]?mem[id].b:-1;
-function grade(id,ok){const before=badgeLevels(id),was=known(id);const m=mem[id]||{b:0};m.b=ok?Math.min(mem[id]?m.b+1:2,5):0;m.d=Date.now()+(ok?IV[m.b]*DAY:5*60e3);mem[id]=m;save();tick();badgeToast(id,before);
+function grade(id,ok){const before=badgeLevels(id),was=known(id);const m=mem[id]||{b:0};m.b=ok?Math.min(mem[id]?m.b+1:2,5):0;m.d=Date.now()+(ok?IV[m.b]*DAY:5*60e3);m.t=Date.now();mem[id]=m;save();tick();badgeToast(id,before);
   if(ok&&!was&&known(id)&&item(id).t==='s')setTimeout(()=>inkSpread(id,THEME.ink,1300,refreshInk),350);else refreshInk()}
 // ---------- daily goal and streak (separate key: mem holds only places)
 const DKEY='nicebyheart.day';let DAYS={goal:20,c:{}};try{DAYS=Object.assign(DAYS,JSON.parse(localStorage.getItem(DKEY))||{})}catch(e){}
-const saveDays=()=>{try{localStorage.setItem(DKEY,JSON.stringify(DAYS))}catch(e){}};
+const saveDays=()=>{store(DKEY,DAYS);synced()};
 const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function tick(){const k=dkey(Date.now());DAYS.c[k]=(DAYS.c[k]||0)+1;saveDays();if(DAYS.c[k]===DAYS.goal)toast('Daily goal reached: '+DAYS.goal+' answers. Streak '+streak()+(streak()>1?' days':' day')+'.')}
 const today=()=>DAYS.c[dkey(Date.now())]||0;
@@ -437,7 +442,7 @@ const CITYB=[7.18,43.655,7.32,43.76],CORE_B=[7.235,43.685,7.30,43.725];
 // ---------- screens
 const PARTS={1:['Part I','The essentials'],2:['Part II','Main roads and famous places'],3:['Part III','Everyday streets'],4:['Part IV','Lanes and hidden corners']};
 const BMK='nicebyheart.bookmark';let BM=null;try{BM=JSON.parse(localStorage.getItem(BMK))}catch(e){}
-function setBM(li,k){BM={li,k};try{localStorage.setItem(BMK,JSON.stringify(BM))}catch(e){}}
+function setBM(li,k){BM={li,k,t:Date.now()};store(BMK,BM);synced()}
 const chap=li=>'Chapter '+(li+1);
 const ribbon=li=>'<div class="ribbon" aria-hidden="true"><span>'+(li+1)+'</span></div>';
 function render(html){if(screen!=='walk')stopWalk();body.innerHTML=html;$('#sheet').classList.remove('min');body.scrollTop=0}
@@ -467,7 +472,7 @@ function goHome(){
    '<button class="mode" data-free="explore"><b>Explore</b><span>Tap, search or walk any street</span></button>'+
    '<button class="mode" data-free="progress"><b>Progress</b><span>Your inked map, seals and backup</span></button></div>'+
    CREDITS);
-  body.querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>{DAYS.goal=+b.dataset.goal;saveDays();goHome()});
+  body.querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>{DAYS.goal=+b.dataset.goal;DAYS.gt=Date.now();saveDays();goHome()});
   frame(CORE_B,{pitch:42,bearing:-10,maxZoom:14});
 }
 const CREDITS='<p class="small">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). Quartier boundaries: Contours IRIS © INSEE/IGN, Licence Ouverte 2.0. Landmark facts: Wikidata (CC0). Stories: Léon Sarty, <i>Nice d’antan : notes et souvenirs</i> (1920s), and French Wikipedia (CC BY-SA), summarised in English. Terrain: AWS Terrain Tiles (SRTM, EU-DEM, GEBCO). Map engine: MapLibre GL JS (BSD-3), PMTiles (BSD-3). Fonts: EB Garamond, IM Fell English, Noto Sans and Outfit (SIL Open Font License). Progress is saved in this browser; back it up from Progress.</p>';
@@ -656,17 +661,51 @@ function progress(){
   render('<h2>Your Nice so far</h2><p class="mute small">Streets you know are inked into the map.</p><div class="legend"><span><i style="background:#16a06a"></i>Known</span><span><i style="background:#f2b544"></i>Learning</span><span><i style="background:#e5484d"></i>Missed</span><span><i style="background:#fff;border:1px solid #ccc"></i>Not yet</span></div><div id="info"></div>'+
    '<h3>Quartier seals</h3><p class="mute">Know a quartier’s streets and landmarks to earn its wax seal: brown at 25%, grey at 60%, red at 100%.</p>'+badges+
    '<h3>Lessons</h3><ul class="facts">'+per+'</ul>'+
-   '<h3>Back up or move to a new phone</h3><p class="mute">Copy this code somewhere safe, then paste it here on the new phone.</p><div class="row"><button class="btn" id="exp">Make backup code</button><button class="btn alt" id="imp">Restore from code</button></div><div id="bk"></div>'+
+   (window.NBHSync&&NBHSync.state().configured?'<h3>Sync across devices</h3><div id="sync"></div>':'')+
+   '<h3>'+(window.NBHSync&&NBHSync.state().configured?'Or back up with a code':'Back up or move to a new phone')+'</h3><p class="mute">Copy this code somewhere safe, then paste it here on the new phone.</p><div class="row"><button class="btn" id="exp">Make backup code</button><button class="btn alt" id="imp">Restore from code</button></div><div id="bk"></div>'+
    '<div class="row" style="margin-top:14px"><button class="btn alt" id="hm">Home</button><button class="btn alt" id="reset">Reset progress</button></div>');
   body.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>showInfo(+b.dataset.q,true,true));
+  syncBox();
   $('#exp').onclick=async()=>{const c=await exportCode();$('#bk').innerHTML='<textarea id="code" readonly rows="4">'+esc(c)+'</textarea><div class="row"><button class="btn sm" id="cp">Copy</button>'+(navigator.share?'<button class="btn alt sm" id="sh">Share</button>':'')+'</div>';
     $('#cp').onclick=()=>{const t=$('#code');t.select();(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>{$('#cp').textContent='Copied'},()=>{document.execCommand('copy');$('#cp').textContent='Copied'})};
     if($('#sh'))$('#sh').onclick=()=>navigator.share({title:'Nice by heart backup',text:c}).catch(()=>{})};
   $('#imp').onclick=()=>{$('#bk').innerHTML='<textarea id="code" rows="4" placeholder="Paste your NBH code"></textarea><button class="btn" id="go">Restore</button><div id="bkout"></div>';
     $('#go').onclick=async()=>{try{const n=await importCode($('#code').value);$('#bkout').innerHTML='<div class="fb ok">Restored '+n+' places.</div>';setTimeout(progress,900)}catch(e){$('#bkout').innerHTML='<div class="fb bad">That code didn’t work. Copy the whole code, starting with NBH.</div>'}}};
   $('#hm').onclick=()=>{map.setFilter('rprog',['in',['get','id'],['literal',[]]]);map.setFilter('qprog',['in',['get','id'],['literal',[]]]);goHome()};
-  $('#reset').onclick=()=>{if($('#reset').dataset.sure){mem={};save();QITEMS=null;progress()}else{$('#reset').dataset.sure=1;$('#reset').textContent='Tap again to erase'}};
+  $('#reset').onclick=()=>{if($('#reset').dataset.sure){mem={};RESET=Date.now();store(RKEY,RESET);save();QITEMS=null;progress()}else{$('#reset').dataset.sure=1;$('#reset').textContent='Tap again to erase'}};
   frame(CITYB,{pitch:40,maxZoom:13.5});
+}
+
+// ----- account sync (sync.js; off unless sync-config.js is filled in)
+let SYEMAIL='';
+function syncBox(){
+  const el=$('#sync');if(!el||!window.NBHSync)return;const S=NBHSync.state();
+  const msg=S.message?'<div class="fb bad">'+esc(S.message)+'</div>':'';
+  if(S.status==='signed-out'||S.status==='sending'){
+    el.innerHTML='<p class="mute">Sign in with your email and your progress follows you to every phone and computer.</p><input type="email" id="syem" autocomplete="email" inputmode="email" placeholder="you@example.com" value="'+esc(SYEMAIL||S.email||'')+'"><div class="row"><button class="btn" id="sysend"'+(S.status==='sending'?' disabled':'')+'>'+(S.status==='sending'?'Sending…':'Email me a code')+'</button></div>'+msg;
+    $('#sysend').onclick=()=>{const e=$('#syem').value.trim();if(!/^\S+@\S+\.\S+$/.test(e)){$('#syem').focus();return}SYEMAIL=e;NBHSync.sendCode(e).catch(()=>{})};
+  }else if(S.status==='code-sent'){
+    el.innerHTML='<p class="mute">We emailed a code to <b>'+esc(S.email)+'</b>. Type it here, or open the link in the email on this device.</p><input type="text" id="sycode" inputmode="numeric" autocomplete="one-time-code" placeholder="Code" maxlength="10"><div class="row"><button class="btn" id="syok">Sign in</button><button class="btn alt" id="syback">Other email</button></div><div id="syout"></div>'+msg;
+    $('#syok').onclick=async()=>{const c=$('#sycode').value.trim();if(!c)return;$('#syok').disabled=true;try{await NBHSync.verify(S.email,c)}catch(e){$('#syok').disabled=false;$('#syout').innerHTML='<div class="fb bad">That code didn’t work. Check the newest email, or send a new code.</div>'}};
+    $('#syback').onclick=()=>{NBHSync.signOut()};
+  }else{
+    const when=S.syncedAt?new Date(S.syncedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
+    const line=S.status==='syncing'?'Syncing…':S.status==='error'?'Couldn’t sync just now. It will try again.':when?'Synced at '+when+'.':'Signed in.';
+    el.innerHTML='<p class="mute">Signed in as <b>'+esc(S.email||'your account')+'</b>. '+line+'</p><div class="row"><button class="btn alt" id="synow">Sync now</button><button class="btn alt" id="syout2">Sign out</button></div>'+(S.status==='error'?msg:'');
+    $('#synow').onclick=()=>NBHSync.syncNow();$('#syout2').onclick=()=>NBHSync.signOut();
+  }
+}
+function syncInit(){
+  if(!window.NBHSync)return;
+  NBHSync.onChange(()=>{if(screen==='progress')syncBox()});
+  NBHSync.init({
+    get:()=>({m:mem,d:DAYS,b:BM,r:RESET}),
+    set:o=>{const before=JSON.stringify(mem)+JSON.stringify(BM);
+      mem=o.m||{};DAYS=Object.assign({goal:20,c:{}},o.d||{});BM=o.b||null;RESET=o.r||0;
+      store(KEY,mem);store(DKEY,DAYS);store(BMK,BM);store(RKEY,RESET);
+      if(JSON.stringify(mem)+JSON.stringify(BM)===before)return;
+      QITEMS=null;refreshInk();if(screen==='home')goHome();else if(screen==='progress')progress()}
+  });
 }
 
 // ----- route builder
@@ -717,7 +756,7 @@ async function importCode(c){
   c=c.trim().replace(/\s+/g,'');const m=c.match(/^NBH([01])\.([A-Za-z0-9_-]+)$/);if(!m)throw new Error('bad');
   let u=unb64(m[2]);if(m[1]==='1')u=await pipe(u,DecompressionStream);
   const o=JSON.parse(new TextDecoder().decode(u));if(!o||typeof o.m!=='object')throw new Error('bad');
-  mem=o.m;save();if(o.d&&o.d.c){DAYS=Object.assign({goal:20,c:{}},o.d);saveDays()}QITEMS=null;return Object.keys(mem).length;
+  mem=o.m;for(const v of Object.values(mem))if(v&&!v.t)v.t=1;save();if(o.d&&o.d.c){DAYS=Object.assign({goal:20,c:{}},o.d);saveDays()}QITEMS=null;refreshInk();return Object.keys(mem).length;
 }
 
 // ----- walk it: fly along a street at street level
@@ -876,7 +915,7 @@ Promise.all(['meta','roads','quartiers','qlabels','city','landmarks'].map(n=>fet
   if(!ok){$('#nogl').style.display='grid';return}
   const proto=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',proto.tile);
   try{map=new maplibregl.Map({container:'map',style:style(),bounds:[[7.2,43.66],[7.33,43.75]],pitch:45,bearing:-10,maxPitch:70,minZoom:10.5,maxBounds:[[7.0,43.55],[7.5,43.88]],attributionControl:{compact:true},maxTileCacheZoomLevels:3,fadeDuration:150,pixelRatio:Math.min(devicePixelRatio||1,2)});window.__map=map}catch(e){$('#nogl').style.display='grid';return}
-  map.on('load',async()=>{await loadPins();addLayers();endLayers();refreshInk();if(window.applyLook)await applyLook(map,KIND,ICON);setTerrain();setup();goHome()});
+  map.on('load',async()=>{await loadPins();addLayers();endLayers();refreshInk();if(window.applyLook)await applyLook(map,KIND,ICON);setTerrain();setup();goHome();syncInit()});
   map.on('error',e=>{console.error('map',e&&e.error&&e.error.message)});
 }).catch(err=>{body.innerHTML='<p>The map data did not load ('+esc(err.message)+'). Reopen the page to try again.</p>'});
 }
