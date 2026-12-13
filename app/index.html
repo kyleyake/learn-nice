@@ -137,6 +137,7 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:8p
 <style>
 .you{width:18px;height:18px;border-radius:50%;background:var(--bad);border:3px solid #fff;box-shadow:0 2px 6px #0006}
 </style>
+<script src="looks.js"></script>
 <script src="maplibre-gl.js"></script>
 <script src="pmtiles.js"></script>
 <script>
@@ -799,7 +800,7 @@ Promise.all(['meta','roads','quartiers','qlabels','city','landmarks'].map(n=>fet
   if(!ok){$('#nogl').style.display='grid';return}
   const proto=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',proto.tile);
   try{map=new maplibregl.Map({container:'map',style:style(),bounds:[[7.2,43.66],[7.33,43.75]],pitch:45,bearing:-10,maxPitch:70,minZoom:10.5,maxBounds:[[7.0,43.55],[7.5,43.88]],attributionControl:{compact:true},maxTileCacheZoomLevels:3,fadeDuration:150,pixelRatio:Math.min(devicePixelRatio||1,2)});window.__map=map}catch(e){$('#nogl').style.display='grid';return}
-  map.on('load',async()=>{await loadPins();addLayers();endLayers();setTerrain();setup();goHome()});
+  map.on('load',async()=>{await loadPins();addLayers();endLayers();if(window.applyLook)await applyLook(map,KIND,ICON);setTerrain();setup();goHome()});
   map.on('error',e=>{console.error('map',e&&e.error&&e.error.message)});
 }).catch(err=>{body.innerHTML='<p>The map data did not load ('+esc(err.message)+'). Reopen the page to try again.</p>'});
 }
