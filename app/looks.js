@@ -158,7 +158,8 @@ window.applyLook=async function(map,kind,icon){KIND=kind;ICON=icon;
   const EX=L.bldEx;
   // quartier wash from afar; at street level (blended by zoom: a 'step' here stops MapLibre drawing the layer) each building's own Niçois colour (landmark buildings keep their dark tone)
   P('bld','fill-extrusion-color',L.sketch?['interpolate',['linear'],['zoom'],15.6,['coalesce',['get','qc'],['get','c']],16.4,['case',['==',['get','lm'],1],['coalesce',['get','qc'],['get','c']],['get','c']]]:(L.bld||['get','c']));
-  if(L.sketch)Y('roof','visibility','none');
+  // roofs: only where the build sampled a real roof colour from the IGN aerial photo ('ro')
+  if(L.sketch){if(map.setFilter)map.setFilter('roof',['==',['get','ro'],1])}
   P('bld','fill-extrusion-base',['*',EX,['get','mh']]);
   P('roof','fill-extrusion-color',L.roof||['get','rc']);
   P('roof','fill-extrusion-base',['max',['*',EX,['get','mh']],['-',['*',EX,['get','h']],.8]]);

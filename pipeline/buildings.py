@@ -50,6 +50,70 @@ LM=[Point(f['geometry']['coordinates']) for f in json.load(open('app/data/landma
 
 F=[json.loads(l.strip().lstrip('\x1e')) for l in open(L) if l.strip()]
 G=[shape(f['geometry']) for f in F];C=[g.representative_point() for g in G]
+# ---- IGN (fetch_ign.py): measured heights from BD TOPO, roof colours from the BD ORTHO aerial photo
+import glob,os
+from PIL import ImageDraw
+if glob.glob('sources/ign/bati/*.json'):
+  IG=[];IP=[]
+  for fn in glob.glob('sources/ign/bati/*.json'):
+    for f in json.load(open(fn))['features']:
+      if not f.get('geometry'):continue
+      try:g=shape({'type':f['geometry']['type'],'coordinates':f['geometry']['coordinates']}).buffer(0)
+      except Exception:continue
+      if g.is_empty:continue
+      IG.append(g);IP.append(f['properties'])
+  itree=STRtree(IG);nh=nw=0
+  for i,f in enumerate(F):
+    p=f['properties'];hit=[int(j) for j in itree.query(C[i],predicate='intersects')]
+    if not hit:
+      cand=[int(j) for j in itree.query(G[i])]
+      cand=[(IG[j].intersection(G[i]).area,j) for j in cand if IG[j].intersects(G[i])]
+      cand=[c for c in cand if c[0]>0.3*G[i].area]
+      hit=[max(cand)[1]] if cand else []
+    if not hit:continue
+    q=IP[hit[0]];h=q.get('hauteur')
+    if h and h>1.5 and not p.get('mh'):p['h']=round(min(float(h),120),1);p.pop('e',None);nh+=1  # building parts (mh) keep their own
+    nat=q.get('nature') or ''
+    if nat in('Eglise','Chapelle') and not p.get('k'):p['k']='w';nw+=1
+  print('IGN heights',nh,'of',len(F),'churches',nw)
+_ortho={}
+def otile(x,y):
+  if (x,y) not in _ortho:
+    fn=f'sources/ign/ortho/17/{x}_{y}.jpg'
+    try:_ortho[x,y]=np.asarray(Image.open(fn).convert('RGB')) if os.path.exists(fn) else None
+    except Exception:_ortho[x,y]=None
+    if len(_ortho)>600:_ortho.pop(next(iter(_ortho)))
+  return _ortho[x,y]
+def gpx(lon,lat,n=256*2**17):return (lon+180)/360*n,(1-math.asinh(math.tan(math.radians(lat)))/math.pi)/2*n
+def roof(g):
+  ring=list((g.geoms[0] if g.geom_type=='MultiPolygon' else g).exterior.coords)
+  pts=[gpx(*c[:2]) for c in ring];xs=[q[0] for q in pts];ys=[q[1] for q in pts]
+  x0,y0,x1,y1=int(min(xs)),int(min(ys)),int(max(xs))+1,int(max(ys))+1
+  if (x1-x0)*(y1-y0)<6 or x1-x0>400 or y1-y0>400:return None
+  img=np.zeros((y1-y0,x1-x0,3),np.uint8);ok=True
+  for ty in range(y0//256,(y1-1)//256+1):
+    for tx in range(x0//256,(x1-1)//256+1):
+      t=otile(tx,ty)
+      if t is None:ok=False;continue
+      ax,ay=max(x0,tx*256),max(y0,ty*256);bx,by=min(x1,tx*256+256),min(y1,ty*256+256)
+      img[ay-y0:by-y0,ax-x0:bx-x0]=t[ay-ty*256:by-ty*256,ax-tx*256:bx-tx*256]
+  if not ok:return None
+  m=Image.new('L',(x1-x0,y1-y0),0);ImageDraw.Draw(m).polygon([(q[0]-x0,q[1]-y0) for q in pts],fill=1)
+  if (x1-x0)*(y1-y0)>60:
+    from PIL import ImageFilter;m=m.filter(ImageFilter.MinFilter(3))
+  px=img[np.asarray(m)>0]
+  if len(px)<4:return None
+  lum=px.sum(1);px=px[lum>=np.median(lum)]  # the sunlit half: shadows and dark gaps out
+  r,g_,b=np.median(px,0)/255
+  h,l,s_=colorsys.rgb_to_hls(r,g_,b)
+  l=0.30+0.60*l;s_=min(1,s_*1.25)  # lift toward the sketchbook paper, keep the hue
+  return '#'+''.join(f'{round(v*255):02x}' for v in colorsys.hls_to_rgb(h,l,s_))
+if glob.glob('sources/ign/ortho/17/*.jpg'):
+  nr=0
+  for i,f in enumerate(F):
+    c=roof(G[i])
+    if c:f['properties']['rc']=c;f['properties']['ro']=1;nr+=1
+  print('roof colours from the aerial photo',nr)
 meas=[i for i,f in enumerate(F) if not f['properties'].get('e')]
 mtree=STRtree([C[i] for i in meas])
 D=0.00085  # about 70 m
