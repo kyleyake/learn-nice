@@ -60,7 +60,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 </div>
 </div>
 <style>
-#sheet{position:fixed;left:0;right:0;bottom:0;z-index:4;will-change:transform;background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px #0d3b5e33;max-height:52vh;display:flex;flex-direction:column;transition:max-height .25s}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:4;will-change:transform;contain:layout paint style;background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px #0d3b5e33;max-height:52vh;display:flex;flex-direction:column;transition:max-height .25s}
 #sheet.tall{max-height:88vh}
 #sheet.min{max-height:76px}
 .today{border:1px solid var(--line);border-radius:14px;padding:10px 14px 12px;margin:6px 0 12px;font-variant-numeric:lining-nums tabular-nums}
@@ -964,13 +964,16 @@ $('#home').onclick=()=>goHome();
 // While dragging, only a transform moves (no layout per frame): at the start the panel is given its tall height and
 // pushed down by the difference, so nothing visibly changes; then it slides with the finger. On release it glides to
 // tucked (76 px), half (52%) or tall (88%), a flick carrying it further, and the real height is set once it lands.
-{const sh=$('#sheet'),g=$('#grab');let D=null,justDragged=0,anim=0;
+{const sh=$('#sheet'),g=$('#grab');let D=null,justDragged=0,anim=0,raf=0,shown=0;
+ // the finger reports ~60 times a second but ProMotion screens draw 120: draw on every frame, easing toward the finger
+ const tick=()=>{raf=0;if(!D||!D.go)return;const d=D.off-shown;shown=Math.abs(d)<.5?D.off:shown+d*.55;sh.style.transform='translate3d(0,'+shown.toFixed(1)+'px,0)';if(shown!==D.off)raf=requestAnimationFrame(tick)};
+ const kick=()=>{if(!raf)raf=requestAnimationFrame(tick)};
  const desktop=()=>innerWidth>=900;
  const vis=()=>sh.getBoundingClientRect().height-(D?D.off:0);
  function begin(y,x,onGrab){if(anim)return;D={y0:y,x0:x,onGrab,go:null,last:[[performance.now(),y]]}}
  function start(){const h0=sh.getBoundingClientRect().height;
    sh.style.transition='none';sh.style.maxHeight=(innerHeight*.88)+'px';
-   const H=sh.getBoundingClientRect().height;D.H=H;D.h0=h0;D.off=H-h0;sh.style.transform='translateY('+D.off+'px)'}
+   const H=sh.getBoundingClientRect().height;D.H=H;D.h0=h0;D.off=H-h0;shown=D.off;sh.style.transform='translate3d(0,'+D.off+'px,0)'}
  function move(y,x){if(!D)return false;const dy=y-D.y0,dx=x-D.x0;
    if(D.go===null){if(Math.abs(dy)<3&&Math.abs(dx)<3)return D.onGrab||sh.classList.contains('min');   // claim early, or iOS starts scrolling and won't give it back
      const top=body.scrollTop<=0,tall=sh.classList.contains('tall'),min=sh.classList.contains('min');
@@ -978,14 +981,15 @@ $('#home').onclick=()=>goHome();
    if(!D.go)return false;
    let off=D.H-D.h0+dy;const maxOff=D.H-76;
    if(off<0)off=off*.3;if(off>maxOff)off=maxOff+(off-maxOff)*.3;   // rubber band past the ends
-   D.off=off;sh.style.transform='translateY('+off+'px)';
+   D.off=off;kick();
    D.last.push([performance.now(),y]);if(D.last.length>6)D.last.shift();return true}
  function end(){if(!D)return;const d=D;if(!d.go){D=null;return}justDragged=performance.now();
    const a=d.last[0],b=d.last[d.last.length-1],v=b[0]-a[0]>0?(b[1]-a[1])/(b[0]-a[0]):0;   // px per ms, + is down
-   const h=d.H-d.off,aim=h-v*220,S=[76,Math.min(innerHeight*.52,d.H),d.H];let k=0;S.forEach((s,i)=>{if(Math.abs(s-aim)<Math.abs(S[k]-aim))k=i});
+   cancelAnimationFrame(raf);raf=0;const h=d.H-d.off,aim=h-v*220,S=[76,Math.min(innerHeight*.52,d.H),d.H];let k=0;S.forEach((s,i)=>{if(Math.abs(s-aim)<Math.abs(S[k]-aim))k=i});
    if(k===1&&d.H<=innerHeight*.52+1)k=aim<(76+d.H)/2?0:1;   // short content: half and tall are the same
    const target=d.H-S[k];anim=1;
-   sh.style.transition='transform .3s cubic-bezier(.2,.8,.2,1)';sh.style.transform='translateY('+target+'px)';
+   sh.style.transform='translate3d(0,'+shown+'px,0)';sh.getBoundingClientRect();
+   sh.style.transition='transform .3s cubic-bezier(.2,.8,.2,1)';sh.style.transform='translate3d(0,'+target+'px,0)';
    const land=()=>{if(!anim)return;anim=0;D=null;sh.style.transition='none';
      sh.classList.toggle('min',k===0);sh.classList.toggle('tall',k===2&&d.H>innerHeight*.52+1);sh.style.maxHeight='';sh.style.transform='';
      sh.getBoundingClientRect();sh.style.transition=''};
