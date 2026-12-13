@@ -224,7 +224,7 @@ function inkSpread(id,col,dur=1500,done){
   const run=++inkAnim,t0=performance.now(),clear='rgba(0,0,0,0)';
   const frame=now=>{if(run!==inkAnim)return;const t=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-t,2.2);
     map.setPaintProperty('inkrun','line-gradient',e>=1?['interpolate',['linear'],['line-progress'],0,col,1,col]:e<=.001?['interpolate',['linear'],['line-progress'],0,clear,1,clear]:
-      ['interpolate',['linear'],['line-progress'],0,col,Math.max(.0005,e-.04),col,e,col,Math.min(.9999,e+.02),clear,1,clear]);
+      (q=>['interpolate',['linear'],['line-progress'],0,col,Math.max(.0005,q-.04),col,q,col,q+.02,clear,1,clear])(Math.min(e,.97)));
     if(t<1)requestAnimationFrame(frame);else if(done)done()};
   requestAnimationFrame(frame);
 }
@@ -467,8 +467,8 @@ const BIZC={food:'#c0603a',cafe:'#8a5a2b',bar:'#7a4bb3',shop:'#c0457a',grocery:'
 let BIZ=[];
 async function addBiz(){
   try{
-    const [pj,lj]=await Promise.all(['pois','logos'].map(n=>fetch('data/'+n+'.json').then(r=>r.ok?r.json():null)));if(!pj)return;
-    if(lj&&Object.keys(lj).length){const img=new Image();img.src='data/logos.png';await img.decode();
+    const [pj,lj]=await Promise.all(['pois','logos'].map(n=>fetch('data/'+n+'.json'+DV).then(r=>r.ok?r.json():null)));if(!pj)return;
+    if(lj&&Object.keys(lj).length){const img=new Image();img.src='data/logos.png'+DV;await img.decode();
       const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
       for(const [q,[x,y,w,h]] of Object.entries(lj)){cv.width=w;cv.height=h;cx.clearRect(0,0,w,h);cx.drawImage(img,x,y,w,h,0,0,w,h);if(!map.hasImage('lg-'+q))map.addImage('lg-'+q,cx.getImageData(0,0,w,h),{pixelRatio:2})}}
     for(const [k,c] of Object.entries(BIZC)){const cv=document.createElement('canvas');cv.width=cv.height=22;const cx=cv.getContext('2d');
@@ -550,7 +550,9 @@ function goHome(){
   $('#goalsel').onchange=e=>{DAYS.goal=+e.target.value;DAYS.gt=Date.now();saveDays();goHome()};
   frame(CORE_B,{pitch:42,bearing:-10,maxZoom:14});
 }
-const CREDITS='<p class="small">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). Quartier boundaries: Contours IRIS © INSEE/IGN, Licence Ouverte 2.0. Building heights (BD TOPO) and roof colours (BD ORTHO aerial photos) © IGN, Licence Ouverte 2.0. Landmark facts: Wikidata (CC0). Businesses: Overture Maps Foundation places (CDLA Permissive 2.0), chains recognised with the Name Suggestion Index; logos from Wikimedia Commons, trademarks of their owners. Stories: Léon Sarty, <i>Nice d’antan : notes et souvenirs</i> (1920s), and French Wikipedia (CC BY-SA), summarised in English. Terrain: AWS Terrain Tiles (SRTM, EU-DEM, GEBCO). Map engine: MapLibre GL JS (BSD-3), PMTiles (BSD-3). Fonts: EB Garamond, IM Fell English, Noto Sans and Outfit (SIL Open Font License). Progress is saved in this browser; back it up from Progress.</p>';
+// the Pages workflow writes the commit and time here, so data files are fetched fresh after each deploy
+const BUILD='__BUILD__',DV=BUILD.startsWith('__')?'':'?v='+encodeURIComponent(BUILD.split(' ')[0]);
+const CREDITS='<p class="small mute">Version '+(BUILD.startsWith('__')?'local':esc(BUILD))+'</p>'+'<p class="small">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). Quartier boundaries: Contours IRIS © INSEE/IGN, Licence Ouverte 2.0. Building heights (BD TOPO) and roof colours (BD ORTHO aerial photos) © IGN, Licence Ouverte 2.0. Landmark facts: Wikidata (CC0). Businesses: Overture Maps Foundation places (CDLA Permissive 2.0), chains recognised with the Name Suggestion Index; logos from Wikimedia Commons, trademarks of their owners. Stories: Léon Sarty, <i>Nice d’antan : notes et souvenirs</i> (1920s), and French Wikipedia (CC BY-SA), summarised in English. Terrain: AWS Terrain Tiles (SRTM, EU-DEM, GEBCO). Map engine: MapLibre GL JS (BSD-3), PMTiles (BSD-3). Fonts: EB Garamond, IM Fell English, Noto Sans and Outfit (SIL Open Font License). Progress is saved in this browser; back it up from Progress.</p>';
 body.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.learn){const li=+b.dataset.learn;return learn(li,b.dataset.k!=null?+b.dataset.k:(BM&&BM.li===li?BM.k:-1))}
@@ -1128,7 +1130,7 @@ $('#tfit').onclick=()=>frame(CITYB,{pitch:45,maxZoom:13.2});
 function chunkLessons(){
   const out=[];M.lessons.forEach(L=>{const n=L.items.length;if(L.auto||n<=12)return out.push(L);const parts=Math.ceil(n/10),size=Math.ceil(n/parts);for(let i=0;i<parts;i++)out.push({...L,t:L.t+' ('+(i+1)+'/'+parts+')',items:L.items.slice(i*size,(i+1)*size)})});M.lessons=out;
 }
-Promise.all(['meta','roads','quartiers','qlabels','city','landmarks'].map(n=>fetch('data/'+n+'.json').then(r=>{if(!r.ok)throw new Error(n);return r.json()}))).then(([m,r,q,ql,city,lm])=>{
+Promise.all(['meta','roads','quartiers','qlabels','city','landmarks'].map(n=>fetch('data/'+n+'.json'+DV).then(r=>{if(!r.ok)throw new Error(n);return r.json()}))).then(([m,r,q,ql,city,lm])=>{
   M=m;R=r;Q=q;QL=ql;CITY=city;LM=lm;chunkLessons();M.lessons.filter(L=>!L.auto).forEach(L=>L.items.forEach(i=>CORE.add(i)));
   R.features.forEach(f=>{if(f.properties.id)geomOf[f.properties.id]=f.geometry.coordinates});
   let ok=true;try{const c=document.createElement('canvas');ok=!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){ok=false}
