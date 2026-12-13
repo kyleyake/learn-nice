@@ -55,13 +55,23 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 <button class="brand" id="home" aria-label="Home">Learn Nice<small id="brandsub">Learn the city street by street</small></button>
 <div class="tools">
 <button class="tool" id="t3d" aria-pressed="true" aria-label="Switch between 3D and flat map">3D</button>
-<button class="tool" id="tlab" aria-pressed="false" aria-label="Show all street names"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg></button>
+<button class="tool" id="tloc" aria-label="Show where I am"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
 <button class="tool" id="tfit" aria-label="Back to the whole city"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </div>
 </div>
 <style>
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px #0d3b5e33;max-height:52vh;display:flex;flex-direction:column;transition:max-height .25s}
 #sheet.min{max-height:76px}
+.today{border:1px solid var(--line);border-radius:14px;padding:10px 14px 12px;margin:6px 0 12px;font-variant-numeric:lining-nums tabular-nums}
+.trow{display:flex;align-items:center;gap:14px;font-size:15px;padding-right:56px}
+.trow label{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.trow select{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;min-height:36px;padding:0 6px}
+.tbar{height:4px;border-radius:4px;background:var(--line);margin:8px 0 10px;overflow:hidden}.tbar i{display:block;height:100%;background:var(--acc)}
+.tstats{display:grid;grid-template-columns:1.3fr 1fr 1fr}
+.tstats div{padding:0 10px;border-left:1px solid var(--line)}.tstats div:first-child{padding-left:0;border-left:0}
+.tstats b{display:block;font-size:22px;font-weight:600;line-height:1.1;font-family:inherit}.tstats b small{font-size:14px;font-weight:400;color:var(--mute)}
+.tstats span{font-size:12.5px;color:var(--mute)}
+#grab{touch-action:none;height:30px!important;cursor:grab}
 #whud{position:fixed;left:10px;right:10px;bottom:86px;z-index:3;background:color-mix(in srgb,var(--card) 92%,transparent);border-radius:14px;padding:8px 12px;box-shadow:0 4px 16px rgba(60,40,15,.18);font-size:14px;line-height:1.35;pointer-events:none}
 #whud div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #whud .k{color:var(--mute);display:inline-block;min-width:74px}
@@ -135,6 +145,8 @@ input[type=search],#sync input{width:100%;min-height:46px;border:1.5px solid var
 .badge b{display:block;font-size:13px;line-height:1.15}
 .badge span{font-size:11px;color:var(--mute)}
 textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:8px;font:13px/1.3 ui-monospace,monospace;margin:8px 0;word-break:break-all}
+.me{width:18px;height:18px;border-radius:50%;background:#2b7bb9;border:3px solid #fff;box-shadow:0 0 0 6px rgba(43,123,185,.25)}
+#tloc.busy{opacity:.5}
 .toast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9;background:var(--deep);color:#fff;font-weight:600;padding:10px 16px;border-radius:12px;box-shadow:0 6px 20px #0004;max-width:90vw;transition:opacity .5s}
 .toast.out{opacity:0}
 .small a{color:inherit}
@@ -464,9 +476,9 @@ function goHome(){
     return '<details class="part"'+(pt===curPart?' open':'')+'><summary><small>'+PARTS[pt][0]+'</small> '+PARTS[pt][1]+' <span class="mute">'+done+'/'+ls.length+' chapters</span></summary>'+(pt>curPart?'<p class="mute small">Best after '+PARTS[curPart][0]+'. You can still open any chapter.</p>':'')+ls.map(row).join('')+'</details>'}).join('');
   const t=today(),g=DAYS.goal,st=streak();
   render((bm?ribbon(bm.li):'')+'<h2>Bonjour, let’s learn Nice</h2>'+
-   '<div class="goal"><div><b>'+Math.min(t,g)+'/'+g+'</b> answers today'+(st?' · <b>'+st+'</b>-day streak':'')+'</div><div class="bar"><i style="width:'+Math.min(100,t/g*100)+'%;background:'+(t>=g?'var(--gold)':'var(--ok)')+'"></i></div>'+
-   '<div class="row seg" role="group" aria-label="Daily goal">Goal '+[10,20,40].map(n=>'<button class="'+(n===g?'on':'')+'" data-goal="'+n+'">'+n+'</button>').join('')+'</div></div>'+
-   '<div class="kpis"><div class="kpi"><b>'+kn+'</b><span>known of '+coreIds.length+' essentials</span></div><div class="kpi"><b>'+lrn+'</b><span>learning</span></div><div class="kpi"><b>'+dn+'</b><span>due now</span></div></div>'+
+   '<div class="today"><div class="trow"><span>Today <b>'+Math.min(t,g)+' / '+g+'</b>'+(st?' · '+st+'-day streak':'')+'</span><label>Goal <select id="goalsel">'+[10,20,40].map(n=>'<option'+(n===g?' selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'+
+   '<div class="tbar"><i style="width:'+Math.min(100,t/g*100)+'%"></i></div>'+
+   '<div class="tstats"><div><b>'+kn+'<small> / '+coreIds.length+'</small></b><span>essentials known</span></div><div><b>'+lrn+'</b><span>learning</span></div><div><b>'+dn+'</b><span>due now</span></div></div></div>'+
    (dn?'<button class="btn acc wide" id="review">Review '+Math.min(dn,15)+' due places</button>':'')+
    (bm?'<div class="bookmark"><small>'+(bm.k>=0?'Continue reading':'Next chapter')+'</small><b>'+chap(bm.li)+': '+esc(M.lessons[bm.li].t)+'</b>'+(bm.k>=0?'<span class="mute">page '+(bm.k+1)+' of '+M.lessons[bm.li].items.length+'</span>':'')+'<button class="btn wide" data-learn="'+bm.li+'" data-k="'+bm.k+'">'+(bm.k>=0?'Open at the bookmark':'Begin')+'</button></div>':'')+
    '<h3>Learn</h3><p class="mute small">Each chapter is a short walk: read each place on the map, then take the quiz. The main roads and places come first, the small lanes last.</p>'+parts+
@@ -479,7 +491,7 @@ function goHome(){
    '<button class="mode" data-free="explore"><b>Explore</b><span>Tap, search or walk any street</span></button>'+
    '<button class="mode" data-free="progress"><b>Progress</b><span>Your inked map, seals and backup</span></button></div>'+
    CREDITS);
-  body.querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>{DAYS.goal=+b.dataset.goal;DAYS.gt=Date.now();saveDays();goHome()});
+  $('#goalsel').onchange=e=>{DAYS.goal=+e.target.value;DAYS.gt=Date.now();saveDays();goHome()};
   frame(CORE_B,{pitch:42,bearing:-10,maxZoom:14});
 }
 const CREDITS='<p class="small">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). Quartier boundaries: Contours IRIS © INSEE/IGN, Licence Ouverte 2.0. Landmark facts: Wikidata (CC0). Stories: Léon Sarty, <i>Nice d’antan : notes et souvenirs</i> (1920s), and French Wikipedia (CC BY-SA), summarised in English. Terrain: AWS Terrain Tiles (SRTM, EU-DEM, GEBCO). Map engine: MapLibre GL JS (BSD-3), PMTiles (BSD-3). Fonts: EB Garamond, IM Fell English, Noto Sans and Outfit (SIL Open Font License). Progress is saved in this browser; back it up from Progress.</p>';
@@ -943,10 +955,27 @@ function setup(){
   map.on('mousemove',e=>{const h=map.queryRenderedFeatures([[e.point.x-8,e.point.y-8],[e.point.x+8,e.point.y+8]],{layers:['hit','qfill',...LMLAYERS]});map.getCanvas().style.cursor=h.length?'pointer':''});
 }
 $('#home').onclick=()=>goHome();
-$('#grab').onclick=()=>{$('#sheet').classList.toggle('min')};
+// the handle: tap to toggle, or drag the panel down to tuck it away and up to bring it back
+{let y0=null,dy=0,moved=false;const sh=$('#sheet'),g=$('#grab');
+ g.addEventListener('pointerdown',e=>{y0=e.clientY;dy=0;moved=false;g.setPointerCapture(e.pointerId);sh.style.transition='none'});
+ g.addEventListener('pointermove',e=>{if(y0==null)return;dy=e.clientY-y0;if(Math.abs(dy)>6)moved=true;if(moved)sh.style.transform='translateY('+Math.max(sh.classList.contains('min')?-40:0,dy)+'px)'});
+ const end=()=>{if(y0==null)return;y0=null;sh.style.transition='';sh.style.transform='';
+   if(!moved){sh.classList.toggle('min');return}if(dy>40)sh.classList.add('min');else if(dy<-30)sh.classList.remove('min')};
+ g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end)}
 $('#t3d').onclick=()=>{show3d=!show3d;$('#t3d').setAttribute('aria-pressed',show3d);$('#t3d').textContent=show3d?'3D':'2D';setTerrain();map.easeTo({pitch:show3d?50:0,duration:700});['bld','roof'].forEach(l=>map.setLayoutProperty(l,'visibility',show3d?'visible':'none'))};
 function setTerrain(){try{map.setTerrain(show3d?{source:'dem',exaggeration:1.35}:null)}catch(e){}}
-$('#tlab').onclick=()=>{allLabels=!allLabels;$('#tlab').setAttribute('aria-pressed',allLabels);if(screen==='quiz'&&allLabels){$('#tlab').title='Names stay hidden during a quiz'}setLabels(allLabels&&screen!=='quiz'?'all':screen==='explore'?'all':'known')};
+// locate: a dot where you are, and which quartier that is (hidden during quizzes, it would give answers away)
+let meMk=null;
+$('#tloc').onclick=()=>{
+  if(screen==='quiz'||screen==='where')return toast('Location is off during a quiz.');
+  if(!navigator.geolocation)return toast('This browser can’t share your location.');
+  $('#tloc').classList.add('busy');
+  navigator.geolocation.getCurrentPosition(pos=>{$('#tloc').classList.remove('busy');const pt=[pos.coords.longitude,pos.coords.latitude];
+    if(!inCity(pt))return toast('You’re outside Nice right now.');
+    if(!meMk){const el=document.createElement('div');el.className='me';meMk=new maplibregl.Marker({element:el})}
+    meMk.setLngLat(pt).addTo(map);const q=qAt(pt);map.flyTo({center:pt,zoom:16.3,pitch:55,duration:1400,essential:true});
+    toast(q!=null?'You’re in '+qn(q)+'.':'You’re here.')},
+   e=>{$('#tloc').classList.remove('busy');toast(e.code===1?'Allow location for this site in Settings to use this.':'Couldn’t find your location.')},{enableHighAccuracy:true,timeout:12000,maximumAge:30000})};
 $('#tfit').onclick=()=>frame(CITYB,{pitch:45,maxZoom:13.2});
 
 // ---------- boot
