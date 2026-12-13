@@ -202,8 +202,12 @@ details.part summary .mute{font-weight:400;font-size:13px;margin-left:auto}
 .pcf,.pcb{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fbf6ea;border-radius:4px;box-shadow:0 10px 30px #0006;padding:10px;box-sizing:border-box;color:#3b2f25}
 .pcf img{width:100%;height:100%;object-fit:cover;filter:sepia(.45) saturate(.8) contrast(1.04);border:1px solid #cbb896;box-sizing:border-box;display:block}.pcf .cap{position:absolute;left:22px;top:18px;right:22px;font:26px 'IM Fell English',Georgia,serif;color:#fbf6ea;text-shadow:0 1px 3px #3b2f25,0 0 2px #3b2f25;line-height:1.1}.pcf .cap small{display:inline-block;font:italic 14px 'EB Garamond',Georgia,serif;margin-top:6px;background:#fbf6eae6;color:#3b2f25;text-shadow:none;padding:1px 7px;border-radius:2px}
 .pcb{transform:rotateY(180deg);display:grid;grid-template-columns:1fr 92px;gap:12px;padding:16px}.pcb .l{border-right:1px solid #cbb896;padding-right:12px;display:flex;flex-direction:column}.pcb .l p{margin:0;font-size:16px;line-height:1.35}.pcb .cr{margin-top:auto!important;font-size:11px!important;opacity:.65;padding-top:8px}
-.pst{width:70px;height:84px;border:2px dashed #b04a2f;padding:4px;margin-left:auto;box-sizing:border-box}.pst div{height:100%;background:#d97b5b;color:#fbf6ea;font:11px 'IM Fell English',Georgia,serif;display:flex;align-items:flex-end;justify-content:center;padding:0 2px 6px;text-align:center;line-height:1.15}
-.pm{margin:10px 0 0 4px;width:80px;height:80px;border:2px solid #3b2f2599;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;color:#3b2f25b0;transform:rotate(-12deg);text-align:center;line-height:1.2}
+.pcb .r{position:relative}.pst{width:78px;height:96px;margin-left:auto;padding:5px;box-sizing:border-box;background:radial-gradient(circle,transparent 2.6px,#fffdf4 3px) -5px -5px/9px 9px;filter:drop-shadow(0 1px 1px #0003)}
+.pin{height:100%;background:#fffdf4;border:1.5px solid var(--ink);color:var(--ink);display:flex;flex-direction:column;align-items:center;padding:3px;box-sizing:border-box;position:relative}
+.pimg{width:100%;flex:1;background-size:cover;background-position:center;filter:grayscale(1) contrast(1.35) brightness(1.05);position:relative}
+.pin::after{content:'';position:absolute;left:3px;right:3px;top:3px;bottom:27px;background:var(--ink);mix-blend-mode:screen;opacity:.85;pointer-events:none}
+.pin b{font:12px 'IM Fell English',Georgia,serif;letter-spacing:.12em;line-height:1;margin-top:3px}.pin small{font:italic 8.5px 'EB Garamond',Georgia,serif;line-height:1.1;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pin i{position:absolute;top:5px;right:5px;font:700 9px 'EB Garamond',Georgia,serif;color:#fffdf4;font-style:normal;text-shadow:0 0 2px var(--ink)}
+.pm{position:absolute;right:44px;top:84px;width:76px;height:76px;border:2px solid #3b2f2599;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10.5px;color:#3b2f25c0;transform:rotate(-12deg);text-align:center;line-height:1.2;background:radial-gradient(circle,#fbf6ea00 60%,#fbf6ea00 61%)}.pm::before{content:'';position:absolute;inset:5px;border:1px solid #3b2f2570;border-radius:50%}.pwave{position:absolute;right:-6px;top:100px;width:62px;height:30px}
 .stamp{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(1.6) rotate(-14deg);opacity:0;z-index:9;text-align:center;animation:stamp .45s cubic-bezier(.2,1.6,.4,1) forwards;pointer-events:none}
 .stamp .seal{width:120px;height:120px}
 .stamp b{display:block;font:22px 'IM Fell English',Georgia,serif;color:var(--ink);background:var(--card);padding:4px 12px;border-radius:4px;margin-top:6px}
@@ -319,11 +323,17 @@ function postcards(){
    order.map(q=>{const a=by[q];return '<h3 class="pcq">'+esc(q!=null&&q!=='null'?qn(+q):'Elsewhere')+' <span class="mute small">'+a.filter(known).length+' / '+a.length+'</span></h3><div class="album">'+
      a.map(i=>known(i)?'<button class="pcs got" data-pc="'+i+'"><img src="'+pcImg(i)+'" alt="" loading="lazy"><span>'+esc(item(i).n)+'</span></button>':'<div class="pcs no"><span>?</span></div>').join('')+'</div>'}).join(''));
 }
+// the stamp on a postcard's back: a postage stamp of its quartier, engraved in one ink, showing the
+// quartier's best-known landmark that has a photo (book order), else this card's own picture
+const INKS=['#a3262a','#1f4f8f','#2f6b3a','#6a3d8f','#7a4a1e','#c0561c','#155e6b','#8f2a5e'];
+function pcStamp(q,id){const pics=pcIds().filter(i=>item(i).q===q&&PHOTOS[i]),pic=pics[0]||id,ink=INKS[((q||0)%INKS.length+INKS.length)%INKS.length];
+  const val=['10 c','25 c','50 c','1 F','2 F','5 F'][(q||0)%6];const qq=q!=null?qn(q):'Nice';
+  return '<div class="pst" style="--ink:'+ink+'"><div class="pin"><div class="pimg" style="background-image:url(\''+pcImg(pic)+'\')"></div><b>NICE</b><small>'+esc(qq)+'</small><i>'+val+'</i></div></div>'}
 function pcShow(id){const it=item(id),ph=PHOTOS[id],d=new Date(PC[id]||(mem[id]&&mem[id].t)||Date.now()),near=item(it.near),qq=it.q!=null?qn(it.q):'';
   const el=document.createElement('div');el.className='pcview';
   el.innerHTML='<div class="pcard"><div class="pcin"><div class="pcf"><img src="'+pcImg(id)+'" alt=""><div class="cap">'+esc(it.n)+'<small>'+esc([near?near.n:'',qq].filter(Boolean).join(' · '))+'</small></div></div>'+
    '<div class="pcb"><div class="l"><p>'+esc(it.fact||(it.st&&it.st.t)||'')+'</p><p class="cr">'+(ph?'Photo: '+esc(ph.a||'Wikimedia Commons')+(ph.l?', '+esc(ph.l):'')+', Wikimedia Commons':'Picture: the app’s 3D map, until a photo is added')+'</p></div>'+
-   '<div class="r"><div class="pst"><div>NICE'+(qq?'<br>'+esc(qq):'')+'</div></div><div class="pm">NICE<br>'+d.getDate()+' '+MONTHS[d.getMonth()]+'<br>'+d.getFullYear()+'</div></div></div></div></div>'+
+   '<div class="r">'+pcStamp(it.q,id)+'<div class="pm"><span>NICE<br>'+d.getDate()+' '+MONTHS[d.getMonth()]+'<br>'+d.getFullYear()+'</span></div><svg class="pwave" viewBox="0 0 90 30"><path d="M0,6 q7.5,-5 15,0 t15,0 t15,0 t15,0 t15,0 t15,0 M0,15 q7.5,-5 15,0 t15,0 t15,0 t15,0 t15,0 t15,0 M0,24 q7.5,-5 15,0 t15,0 t15,0 t15,0 t15,0 t15,0" fill="none" stroke="#3b2f2590" stroke-width="1.6"/></svg></div></div></div></div>'+
    '<p class="pchint">Tap the card to turn it over</p><div class="row"><button class="btn alt" data-x="map">Show on map</button><button class="btn" data-x="close">Close</button></div>';
   el.querySelector('.pcard').onclick=()=>el.querySelector('.pcin').classList.toggle('flip');
   el.querySelector('[data-x=close]').onclick=()=>el.remove();
