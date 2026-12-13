@@ -19,6 +19,8 @@ M = json.load(open('app/data/meta.json'))
 book = {i for l in M['lessons'] for i in l['items']}
 L = {k: v for k, v in M['items'].items() if v['t'] == 'l' and int(k) in book}
 photos = json.load(open(INDEX)) if os.path.exists(INDEX) else {}
+# checked by eye and rejected (a painting of the saint, the wrong hill, a split picture): keep the 3D view
+SKIP = {'2183', '2210', '2190'}
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -57,10 +59,12 @@ def wiki_image(title):
 
 
 def plain(s):
-    return html.unescape(re.sub(r'<[^>]+>', '', s or '')).strip()
+    a = re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', s or ''))).strip()
+    h = len(a) // 2
+    return a[:h].strip() if len(a) % 2 == 0 and a[:h] == a[h:] else a  # Commons sometimes repeats the name
 
 
-todo = {k: v for k, v in L.items() if k not in photos}
+todo = {k: v for k, v in L.items() if k not in photos and k not in SKIP}
 print(len(L), 'landmarks in the book,', len(todo), 'without a photo')
 wd = p18(sorted({v['wd'] for v in todo.values() if v.get('wd')}))
 for k, v in sorted(todo.items(), key=lambda kv: -len(kv[1].get('wd') or '')):

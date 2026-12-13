@@ -133,7 +133,7 @@ details summary{cursor:pointer;padding:12px 0;font-weight:600;border-top:1px sol
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
 .choices button{min-height:54px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;text-align:left;font-size:15px;line-height:1.2}
 .choices button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
-.chain{line-height:1.6}
+.chain{line-height:1.6}.tour{font-size:19px;font-style:italic;margin:4px 0 6px}.rseq{display:flex;flex-wrap:wrap;gap:6px;min-height:44px;align-items:center;margin:6px 0}.rchip{min-height:36px;border-radius:18px;border:1px solid #2b7bb9;background:#e8f1f8;color:#1d4f7a;padding:4px 12px;font:inherit;font-size:14px}.choices button:disabled{opacity:.35}
 .choices button.bad{background:var(--bad);border-color:var(--bad);color:#fff}
 .fb{border-radius:12px;padding:10px 12px;margin:8px 0;font-weight:600}
 .fb.ok{background:#e3f6ee;color:#0b6b45}
@@ -178,6 +178,8 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:8p
 .bookmark small{display:block;color:var(--mute);font-variant:small-caps;letter-spacing:.06em}
 .bookmark b{display:block;font-size:17px;margin:2px 0}
 .bookmark .btn{margin-top:8px}
+.lesson details.inside{grid-column:1/-1;margin:-4px 0 0 54px}.lesson details.inside summary{cursor:pointer;font-size:14px!important;font-weight:400!important;color:var(--mute);min-height:32px;display:flex;align-items:center}.inside p{margin:4px 0 8px;line-height:1.5}.inside small{display:block;font-variant:small-caps;letter-spacing:.06em;color:var(--mute)}.inside span{display:inline-block;font-size:14px;margin-right:12px}.inside span.kn{color:var(--ok)}.inside span.sn{font-weight:600}
+.mode:disabled{opacity:.55}
 details.part{border-top:1px solid var(--line);padding:6px 0}
 details.part summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600;font-size:17px}
 details.part summary small{font-variant:small-caps;letter-spacing:.08em;color:var(--mute);font-weight:400}
@@ -191,8 +193,8 @@ details.part summary .mute{font-weight:400;font-size:13px;margin-left:auto}
 .titlepage h2{font-size:28px;margin:0 0 8px}
 .story::first-letter{float:left;font-size:2.7em;line-height:.85;margin:4px 6px 0 0;color:var(--acc);font-family:'IM Fell English',Georgia,serif}
 .seal{width:46px;height:46px;display:block;margin:0 auto 4px;filter:drop-shadow(0 1px 1px #0004)}
-.rank{display:flex;gap:12px;align-items:center;margin:0 0 12px}.rank .seal{width:52px;height:52px;margin:0;flex:none}.rank>div{flex:1}.rank small{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.rank b{font-size:20px}.rank .tbar{margin:4px 0}
-.rankup{position:fixed;inset:0;z-index:20;background:#0006;display:flex;align-items:center;justify-content:center;padding:24px}.rcard{background:var(--card);border-radius:14px;padding:22px;text-align:center;max-width:320px;width:100%;animation:rpop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes rpop{from{transform:scale(1.4) rotate(-6deg);opacity:0}}.rcard .seal{width:110px;height:110px}.rcard small{letter-spacing:.12em;text-transform:uppercase;opacity:.7}.rcard h2{margin:4px 0 8px}
+.rank{display:flex;gap:12px;align-items:center;margin:0 0 12px}.rank .sigil{width:54px;height:64px;flex:none;filter:drop-shadow(0 1px 1px #0003)}.rcard .sigil{width:150px;height:180px;filter:drop-shadow(0 3px 4px #0004)}.sigil.r4{animation:glint 3s ease-in-out infinite}@keyframes glint{50%{filter:drop-shadow(0 0 8px #f2c94c) drop-shadow(0 3px 4px #0004)}}.rank>div{flex:1}.rank small{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.rank b{font-size:20px}.rank .tbar{margin:4px 0}
+.rankup{position:fixed;inset:0;z-index:20;background:#0006;display:flex;align-items:center;justify-content:center;padding:24px}.rcard{background:var(--card);border-radius:14px;padding:22px;text-align:center;max-width:320px;width:100%;animation:rpop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes rpop{from{transform:scale(1.4) rotate(-6deg);opacity:0}}.rcard small{letter-spacing:.12em;text-transform:uppercase;opacity:.7}.rcard h2{margin:4px 0 8px}
 .pcnew{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid #d8c9ae;border-radius:10px;padding:8px 14px 8px 8px;box-shadow:0 8px 24px #0004;font:inherit;color:inherit;text-align:left;animation:pcin .5s cubic-bezier(.2,1.4,.4,1);transition:opacity .5s}.pcnew.out{opacity:0}.pcnew img{width:66px;height:44px;object-fit:cover;filter:sepia(.45) saturate(.8);border:2px solid #fbf6ea;box-shadow:0 0 0 1px #cbb896}.pcnew small{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.7}@keyframes pcin{from{transform:translate(-50%,120%) rotate(-6deg)}}
 .pcq{display:flex;justify-content:space-between;align-items:baseline}.album{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}.pcs{aspect-ratio:3/2;border-radius:3px;position:relative;overflow:hidden;border:none;padding:0;font:inherit}.pcs.got img{width:100%;height:100%;object-fit:cover;filter:sepia(.45) saturate(.8) contrast(1.04);display:block}.pcs.got{box-shadow:0 0 0 1px #cbb896,0 2px 4px #0002;background:#fbf6ea;padding:3px}.pcs.got span{position:absolute;left:3px;right:3px;bottom:3px;padding:10px 4px 3px;font-size:11px;font-style:italic;color:#fff;background:linear-gradient(#0000,#0008);text-align:left;line-height:1.15}.pcs.no{background:repeating-linear-gradient(45deg,#f3ead8 0 6px,#efe4cf 6px 12px);box-shadow:0 0 0 1px #d8c9ae;display:flex;align-items:center;justify-content:center;color:#a89580;font-style:italic}
 .pcview{position:fixed;inset:0;z-index:20;background:#000a;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:10px}.pcview .row{gap:10px}.pchint{color:#fffc;font-size:13px;margin:0}
@@ -274,12 +276,29 @@ const RANKS=[[0,'Touriste','#8a7a68'],[.2,'Visiteur','#8a5a3c'],[.4,'Habitué','
 let BOOK=null;const book=()=>BOOK||(BOOK=[...new Set(M.lessons.flatMap(L=>L.items))]);
 const bookKnown=()=>book().filter(known).length;
 function rankOf(n=bookKnown()){const p=n/book().length;let r=0;RANKS.forEach((x,i)=>{if(p>=x[0])r=i});return r}
+// heraldic sigils for the ranks, grander at each one
+function sigil(r){
+  const SH='M24,22 H96 V68 C96,102 74,118 60,126 C46,118 24,102 24,68 Z';
+  const eagle=(c,crown)=>'<g fill="'+c+'"><path d="M57,52 L28,38 L33,46 L26,50 L34,54 L28,60 L38,61 L31,67 L44,66 L55,66 Z"/><path d="M63,52 L92,38 L87,46 L94,50 L86,54 L92,60 L82,61 L89,67 L76,66 L65,66 Z"/><ellipse cx="60" cy="63" rx="7" ry="13"/><circle cx="60" cy="45" r="5.5"/><path d="M64,44 L70,46 L64,48 Z"/><path d="M53,73 L60,90 L67,73 Z"/><path d="M55,74 L49,82 M65,74 L71,82" stroke="'+c+'" stroke-width="2.4"/>'+(crown?'<path d="M55,40 L56,35 L58,38 L60,34 L62,38 L64,35 L65,40 Z" fill="#e8c35a"/>':'')+'</g>';
+  const mounts='<path d="M36,104 q8,-16 16,0 q8,-22 16,0 q8,-16 16,0 Z" fill="#d9a83a" stroke="#7a5418" stroke-width="1"/>';
+  const waves='<path d="M30,108 q5,-3 10,0 t10,0 t10,0 t10,0 t10,0 t10,0 M36,114 q5,-3 10,0 t10,0 t10,0 t10,0 t8,0" fill="none" stroke="#2b5d8a" stroke-width="2.2"/>';
+  const crown='<g transform="translate(0,-2)"><path d="M38,20 L36,6 L46,13 L53,2 L60,11 L67,2 L74,13 L84,6 L82,20 Z" fill="#e2b744" stroke="#7a5418" stroke-width="1.5"/><circle cx="53" cy="2" r="2.5" fill="#9e2b25"/><circle cx="67" cy="2" r="2.5" fill="#9e2b25"/><circle cx="60" cy="11" r="2.5" fill="#2b5d8a"/></g>';
+  const laurel=side=>{let o='';for(let k=0;k<8;k++){const t=.35+k*.3,x=60+side*(46+6*Math.sin(t))*Math.cos(t-1.2),y=70+52*Math.sin(t-1.2);o+='<ellipse cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" rx="7" ry="3.2" fill="#5f7d3a" transform="rotate('+(side*(40+k*22))+' '+x.toFixed(1)+' '+y.toFixed(1)+')"/>'}return o};
+  const ribbon='<path d="M12,124 L30,118 L90,118 L108,124 L100,130 L108,136 L88,136 L84,131 L36,131 L32,136 L12,136 L20,130 Z" fill="#9e2b25" stroke="#5a1410" stroke-width="1"/><text x="60" y="128.5" text-anchor="middle" font-family="IM Fell English,Georgia,serif" font-size="9" fill="#fbe9c0" letter-spacing="1">NISSA LA BELLA</text>';
+  let inner,frame='#6b4a32',fw=3,extra='',under='';
+  if(r===0){inner='<path d="'+SH+'" fill="#efe4cf"/><path d="M30,82 L60,56 L90,82" fill="none" stroke="#8a7a68" stroke-width="7"/>';frame='#8a7a68';fw=2.5}
+  else if(r===1){inner='<path d="'+SH+'" fill="#d9b26a"/><path d="M24,22 H96 V66 H24 Z" fill="#2b5d8a"/><path d="M24,66 q6,-5 12,0 t12,0 t12,0 t12,0 t12,0 t12,0" fill="none" stroke="#fbf3dc" stroke-width="2.5"/><circle cx="60" cy="42" r="9" fill="#f2d27a"/>'}
+  else if(r===2){inner='<path d="'+SH+'" fill="#d9a83a"/><path d="M24,22 H60 V70 H24 Z M60,70 H96 V68 C96,102 74,118 60,126 Z" fill="#9e2b25"/><path d="M60,58 l3,8 h8 l-6.5,5 l2.5,8 l-7,-5 l-7,5 l2.5,-8 l-6.5,-5 h8 Z" fill="#fbf3dc" stroke="#5a1410" stroke-width="1"/>';frame='#5a3a20';fw=3;extra='<path d="'+SH+'" fill="none" stroke="#e2b744" stroke-width="1.5" transform="translate(60,74) scale(.9) translate(-60,-74)"/>'}
+  else if(r===3){inner='<path d="'+SH+'" fill="#f4efe4"/>'+waves+mounts+eagle('#b3261e',false);frame='#c9992e';fw=4;under=crown}
+  else{inner='<defs><linearGradient id="sgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7dc7a"/><stop offset=".55" stop-color="#d9a83a"/><stop offset="1" stop-color="#a8761c"/></linearGradient></defs><path d="'+SH+'" fill="url(#sgold)"/>'+waves+mounts+eagle('#b3261e',true);frame='#7a5418';fw=4.5;
+    under='<path d="M18,30 C4,60 12,104 44,122" fill="none" stroke="#5f7d3a" stroke-width="2.5"/><path d="M102,30 C116,60 108,104 76,122" fill="none" stroke="#5f7d3a" stroke-width="2.5"/>'+laurel(-1)+laurel(1)+crown;extra=ribbon+'<path d="'+SH+'" fill="none" stroke="#fff6" stroke-width="1.2" transform="translate(60,74) scale(.92) translate(-60,-74)"/>'}
+  return '<svg viewBox="0 -4 120 144" class="sigil r'+r+'" aria-hidden="true">'+under+inner+'<path d="'+SH+'" fill="none" stroke="'+frame+'" stroke-width="'+fw+'"/>'+extra+'</svg>'}
 function rankBox(){const n=bookKnown(),N=book().length,r=rankOf(n),R=RANKS[r],nx=RANKS[r+1];
   const lo=Math.ceil(R[0]*N),hi=nx?Math.ceil(nx[0]*N):N,p=Math.min(100,Math.round(100*(n-lo)/Math.max(1,hi-lo)));
-  return '<div class="rank">'+seal(R[1][0],R[2],true)+'<div><small>Your rank</small><b>'+esc(R[1])+'</b><div class="tbar"><i style="width:'+p+'%"></i></div><span class="mute small">'+
+  return '<div class="rank">'+sigil(r)+'<div><small>Your rank</small><b>'+esc(R[1])+'</b><div class="tbar"><i style="width:'+p+'%"></i></div><span class="mute small">'+
    (nx?(hi-n)+' more place'+(hi-n===1?'':'s')+' known to become <i>'+esc(nx[1])+'</i>':n<N?(N-n)+' places left in the book':'You know the whole book.')+'</span></div></div>'}
 function rankUp(r){const R=RANKS[r],el=document.createElement('div');el.className='rankup';
-  el.innerHTML='<div class="rcard">'+seal(R[1][0],R[2],true)+'<small>New rank</small><h2>'+esc(R[1])+'</h2><p>You know '+bookKnown()+' of the book’s '+book().length+' places.</p>'+
+  el.innerHTML='<div class="rcard">'+sigil(r)+'<small>New rank</small><h2>'+esc(R[1])+'</h2><p>You know '+bookKnown()+' of the book’s '+book().length+' places.</p>'+
    (RANKS[r+1]?'<p class="mute small">Next: '+esc(RANKS[r+1][1])+' at '+Math.round(RANKS[r+1][0]*100)+'%.</p>':'')+'<button class="btn wide">Continue</button></div>';
   document.body.appendChild(el);el.querySelector('button').onclick=()=>el.remove()}
 function toast(t,ms=2600){document.querySelectorAll('.toast').forEach(e=>e.remove());const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),ms);setTimeout(()=>el.remove(),ms+600)}
@@ -599,24 +618,27 @@ function goHome(){
   const next=M.lessons.find(L=>lessonPct(L)<100);
   const bm=BM&&M.lessons[BM.li]&&lessonPct(M.lessons[BM.li])<100?BM:next?{li:M.lessons.indexOf(next),k:-1}:null;
   const curPart=next?(next.pt||1):4;
-  const row=(L)=>{const i=M.lessons.indexOf(L),p=lessonPct(L);return '<div class="lesson'+(bm&&bm.li===i?' here':'')+'"><div class="ring" style="--p:'+p+'"><i>'+(p===100?'✓':i+1)+'</i></div><div><small class="chap">'+chap(i)+'</small><b>'+esc(L.t)+'</b><span>'+L.items.length+' places · '+esc(L.d)+'</span></div><div class="row"><button class="btn alt sm" data-learn="'+i+'">Read</button><button class="btn sm" data-quiz="'+i+'">Quiz</button></div></div>'};
+  const row=(L)=>{const i=M.lessons.indexOf(L),p=lessonPct(L);return '<div class="lesson'+(bm&&bm.li===i?' here':'')+'"><div class="ring" style="--p:'+p+'"><i>'+(p===100?'✓':i+1)+'</i></div><div><small class="chap">'+chap(i)+'</small><b>'+esc(L.t)+'</b><span>'+L.items.length+(L.items.length===1?' place · ':' places · ')+esc(L.d)+'</span></div><div class="row"><button class="btn alt sm" data-learn="'+i+'">Read</button><button class="btn sm" data-quiz="'+i+'">Quiz</button></div><details class="inside" data-li="'+i+'"><summary>What’s inside</summary><div></div></details></div>'};
   const parts=[1,2,3,4].map(pt=>{const ls=M.lessons.filter(L=>(L.pt||1)===pt);if(!ls.length)return'';const done=ls.filter(L=>lessonPct(L)===100).length;
     return '<details class="part"'+(pt===curPart?' open':'')+'><summary><small>'+PARTS[pt][0]+'</small> '+PARTS[pt][1]+' <span class="mute">'+done+'/'+ls.length+' chapters</span></summary>'+(pt>curPart?'<p class="mute small">Best after '+PARTS[curPart][0]+'. You can still open any chapter.</p>':'')+ls.map(row).join('')+'</details>'}).join('');
-  const t=today(),g=DAYS.goal,st=streak();
+  const t=today(),g=DAYS.goal,st=streak(),mis=Object.keys(mem).filter(k=>item(k)&&lvl(k)===0);
   render((bm?ribbon(bm.li):'')+'<h2>Bonjour, let’s learn Nice</h2>'+
    rankBox()+'<div class="today"><div class="trow"><span>Today <b>'+Math.min(t,g)+' / '+g+'</b>'+(st?' · '+st+'-day streak':'')+'</span><label>Goal <select id="goalsel">'+[10,20,40].map(n=>'<option'+(n===g?' selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'+
    '<div class="tbar"><i style="width:'+Math.min(100,t/g*100)+'%"></i></div>'+
    '<div class="tstats"><div><b>'+kn+'<small> / '+coreIds.length+'</small></b><span>essentials known</span></div><div><b>'+lrn+'</b><span>learning</span></div><div><b>'+dn+'</b><span>due now</span></div></div></div>'+
-   (dn?'<button class="btn acc wide" id="review">Review '+Math.min(dn,15)+' due places</button>':'')+
+   
    (bm?'<div class="bookmark"><small>'+(bm.k>=0?'Continue reading':'Next chapter')+'</small><b>'+chap(bm.li)+': '+esc(M.lessons[bm.li].t)+'</b>'+(bm.k>=0?'<span class="mute">page '+(bm.k+1)+' of '+M.lessons[bm.li].items.length+'</span>':'')+'<button class="btn wide" data-learn="'+bm.li+'" data-k="'+bm.k+'">'+(bm.k>=0?'Open at the bookmark':'Begin')+'</button></div>':'')+
    '<h3>Learn</h3><p class="mute small">Each chapter is a short walk: read each place on the map, then take the quiz. The main roads and places come first, the small lanes last.</p>'+parts+
-   '<h3>Practise</h3><div class="modes">'+
+   '<h3>Review</h3><div class="modes">'+
+   '<button class="mode" id="review"'+(dn?'':' disabled')+'><b>Due now</b><span>'+(dn?Math.min(dn,15)+' places to see again today':'Nothing due. Come back tomorrow.')+'</span></button>'+
+   '<button class="mode" id="mistakes"'+(mis.length?'':' disabled')+'><b>Mistakes</b><span>'+(mis.length?mis.length+' place'+(mis.length>1?'s':'')+' you missed last time':'No mistakes to fix.')+'</span></button></div>'+
+   '<h3>Games</h3><div class="modes">'+
    '<button class="mode" data-free="find"><b>Find it</b><span>Read the street sign, tap it on the map</span></button>'+
    '<button class="mode" data-free="name"><b>Name it</b><span>Something lights up, say what it is</span></button>'+
    '<button class="mode" data-free="where"><b>Where am I?</b><span>Street-level 3D, no names</span></button>'+
    '<button class="mode" data-free="lead"><b>Where does it lead?</b><span>Follow a street to its end: what does it become?</span></button>'+
-   '<button class="mode" data-free="chain"><b>Chain routes</b><span>Name connected streets in order, one leading to the next</span></button>'+
-   '<button class="mode" data-free="route"><b>Route</b><span>Get from A to B street by street</span></button>'+
+   '<button class="mode" data-free="route"><b>Lost tourist</b><span>Give the whole way there, street by street</span></button></div>'+
+   '<h3>Your Nice</h3><div class="modes">'+
    '<button class="mode" data-free="explore"><b>Explore</b><span>Tap, search or walk any street</span></button>'+
    '<button class="mode" data-free="cards"><b>Postcards</b><span>'+pcIds().filter(known).length+' of '+pcIds().length+' landmarks collected</span></button>'+
    '<button class="mode" data-free="progress"><b>Progress</b><span>Your inked map, seals and backup</span></button></div>'+
@@ -626,13 +648,18 @@ function goHome(){
 }
 // the Pages workflow writes the commit and time here, so data files are fetched fresh after each deploy
 const BUILD='__BUILD__',DV=BUILD.startsWith('__')?'':'?v='+encodeURIComponent(BUILD.split(' ')[0]);
-const CREDITS='<p class="small mute">Version '+(BUILD.startsWith('__')?'local':esc(BUILD))+'</p>'+'<p class="small">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). Quartier boundaries: Contours IRIS © INSEE/IGN, Licence Ouverte 2.0. Building heights (BD TOPO) and roof colours (BD ORTHO aerial photos) © IGN, Licence Ouverte 2.0. Landmark facts: Wikidata (CC0). Businesses: Overture Maps Foundation places (CDLA Permissive 2.0), chains recognised with the Name Suggestion Index; logos from Wikimedia Commons, trademarks of their owners. Stories: Léon Sarty, <i>Nice d’antan : notes et souvenirs</i> (1920s), and French Wikipedia (CC BY-SA), summarised in English. Terrain: AWS Terrain Tiles (SRTM, EU-DEM, GEBCO). Map engine: MapLibre GL JS (BSD-3), PMTiles (BSD-3). Fonts: EB Garamond, IM Fell English, Noto Sans and Outfit (SIL Open Font License). Progress is saved in this browser; back it up from Progress.</p>';
+const CREDITS='<p class="small mute">Version '+(BUILD.startsWith('__')?'local':esc(BUILD))+'</p>'+'<p class="small">Postcard photos from Wikimedia Commons, credited on each card. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). Quartier boundaries: Contours IRIS © INSEE/IGN, Licence Ouverte 2.0. Building heights (BD TOPO) and roof colours (BD ORTHO aerial photos) © IGN, Licence Ouverte 2.0. Landmark facts: Wikidata (CC0). Businesses: Overture Maps Foundation places (CDLA Permissive 2.0), chains recognised with the Name Suggestion Index; logos from Wikimedia Commons, trademarks of their owners. Stories: Léon Sarty, <i>Nice d’antan : notes et souvenirs</i> (1920s), and French Wikipedia (CC BY-SA), summarised in English. Terrain: AWS Terrain Tiles (SRTM, EU-DEM, GEBCO). Map engine: MapLibre GL JS (BSD-3), PMTiles (BSD-3). Fonts: EB Garamond, IM Fell English, Noto Sans and Outfit (SIL Open Font License). Progress is saved in this browser; back it up from Progress.</p>';
+// chapter rows unfold to list their places, filled when opened
+body.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('inside')||!d.open)return;const L=M.lessons[+d.dataset.li];
+  const g=[['s','Streets'],['q','Quartiers'],['l','Landmarks']].map(([t,h])=>{const a=L.items.filter(i=>item(i).t===t);return a.length?'<p><small>'+h+'</small>'+a.map(i=>'<span class="'+(known(i)?'kn':seen(i)?'sn':'')+'">'+(known(i)?'✓ ':'')+esc(qn(i))+'</span>').join('')+'</p>':''}).join('');
+  d.querySelector('div').innerHTML=g},true);
 body.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.learn){const li=+b.dataset.learn;return learn(li,b.dataset.k!=null?+b.dataset.k:(BM&&BM.li===li?BM.k:-1))}
   if(b.dataset.pc)return pcShow(+b.dataset.pc);
   if(b.dataset.quiz)return quiz(M.lessons[+b.dataset.quiz].items,'Lesson '+(+b.dataset.quiz+1),+b.dataset.quiz);
-  if(b.dataset.free){const f=b.dataset.free;if(f==='explore')return explore();if(f==='progress')return progress();if(f==='cards')return postcards();if(f==='chain')return chainStart(-1);if(f==='route')return routeStart();if(f==='where')return whereStart();if(f==='lead')return leadStart();return freePlay(f)}
+  if(b.dataset.free){const f=b.dataset.free;if(f==='explore')return explore();if(f==='progress')return progress();if(f==='cards')return postcards();if(f==='route')return routeStart();if(f==='where')return whereStart();if(f==='lead')return leadStart();return freePlay(f)}
+  if(b.id==='mistakes')return quiz(Object.keys(mem).filter(k=>item(k)&&lvl(k)===0).map(Number).sort(()=>Math.random()-.5).slice(0,15),'Mistakes',-1);
   if(b.id==='review')return quiz(due().map(Number).sort(()=>Math.random()-.5).slice(0,15),'Review',-1);
 });
 
@@ -775,10 +802,9 @@ function summary(){
   clearHL();
   const w=[...sess.wrong];
   render('<h2>'+(w.length?'Done, '+w.length+' to keep practising':'Perfect round')+'</h2><p class="mute">'+esc(sess.title)+' · '+sess.total+' places</p>'+(w.length?'<ul class="facts">'+w.map(i=>'<li>'+esc(qn(i))+'</li>').join('')+'</ul>':'<p>Everything stuck first time. These come back for review in a day, then less and less often.</p>')+
-   '<div class="row">'+(w.length?'<button class="btn acc" id="again">Practise these '+w.length+'</button>':'')+(sess.li>=0&&M.lessons[sess.li].items.filter(i=>item(i).t==='s').length>=2?'<button class="btn alt" id="chain">Chain route</button>':'')+(sess.li>=0&&M.lessons[sess.li+1]?'<button class="btn" id="nextl">Next lesson</button>':'')+'<button class="btn alt" id="hm">Home</button></div>');
+   '<div class="row">'+(w.length?'<button class="btn acc" id="again">Practise these '+w.length+'</button>':'')+(sess.li>=0&&M.lessons[sess.li+1]?'<button class="btn" id="nextl">Next lesson</button>':'')+'<button class="btn alt" id="hm">Home</button></div>');
   if($('#again'))$('#again').onclick=()=>quiz(w,'Practice',sess.li);
   if($('#nextl'))$('#nextl').onclick=()=>learn(sess.li+1,0);
-  if($('#chain'))$('#chain').onclick=()=>chainStart(sess.li);
   $('#hm').onclick=goHome;
   frame(sess.bounds,{pitch:45});
 }
@@ -866,80 +892,50 @@ function syncInit(){
 // ----- route builder
 function bfs(from){const d={};d[from]=0;const q=[from];while(q.length){const x=q.shift();(item(x).a||[]).forEach(y=>{if(d[y]===undefined&&item(y)){d[y]=d[x]+1;q.push(y)}})}return d}
 let RT=null;
+// Route, the lost tourist: someone on street A asks the way to B. Give the whole route in one go
+// (tap the streets in order), then Check: any route where each street meets the next counts.
+const ASKS=['Pardon, pour aller à','Excusez-moi, je cherche','Bonjour ! C’est par où,'];
 function routeStart(){
-  screen='route';clearHL();view({labels:'known',qlab:true,pins:'label',bld:.55});
+  screen='route';hideId=-1;clearHL();$('#sheet').classList.remove('tall');view({labels:'none',qlab:true,pins:'nolabel',bld:.55,quiz:true});
   const started=M.lessons.filter(L=>L.items.some(seen));
-  let pool=(started.length?started:M.lessons.slice(0,1)).flatMap(L=>L.items).filter(i=>item(i).t==='s'&&(item(i).a||[]).length);
-  if(pool.length<2)pool=M.lessons.slice(0,6).flatMap(L=>L.items).filter(i=>item(i).t==='s');
-  let a,b,db,tries=0;
+  // short enough streets that the whole walk fits on screen
+  const ok=i=>item(i).t==='s'&&(item(i).a||[]).length&&(item(i).len||0)<=1500;
+  let pool=(started.length?started:M.lessons.slice(0,1)).flatMap(L=>L.items).filter(ok);
+  if(pool.length<2)pool=M.lessons.slice(0,6).flatMap(L=>L.items).filter(ok);
+  let a,b,tries=0;
   do{a=pool[Math.floor(Math.random()*pool.length)];const d=bfs(a);const c=pool.filter(x=>d[x]>=2&&d[x]<=4);b=c.length?c[Math.floor(Math.random()*c.length)]:null;tries++}while(b==null&&tries<80);
-  if(b==null)return render('<p>Not enough connected streets yet. Learn another lesson first.</p><button class="btn" id="hm">Home</button>'),$('#hm').onclick=goHome;
-  db=bfs(b);RT={a,b,cur:a,db,path:[a],miss:0};
-  routeDraw();frame(boundsOf([a,b]),{pitch:45});
-  routeStep();
+  if(b==null){render('<p>Not enough connected streets yet. Learn another chapter first.</p><button class="btn" id="hm">Home</button>');$('#hm').onclick=goHome;return}
+  const db=bfs(b),best=[a];while(best[best.length-1]!==b){const c=best[best.length-1];best.push((item(c).a||[]).find(y=>db[y]===db[c]-1))}
+  const near=new Set();best.forEach(i=>(item(i).a||[]).forEach(y=>{if(item(y)&&item(y).t==='s')near.add(y)}));best.forEach(i=>near.delete(i));
+  const extra=[...near].sort(()=>Math.random()-.5).slice(0,Math.max(3,8-best.length));
+  RT={a,b,best,seq:[],opts:[...best.slice(1),...extra].sort((x,y)=>qn(x).localeCompare(qn(y))),ask:ASKS[Math.floor(Math.random()*ASKS.length)]};
+  frame(boundsOf(best),{pitch:40,maxZoom:16});routeDraw();routeStep();
 }
-function routeDraw(){map.setFilter('path',['in',['get','id'],['literal',RT.path]]);map.setFilter('hl',['==',['get','id'],RT.b]);map.setFilter('hlglow',['==',['get','id'],RT.b]);map.setFilter('hllab',['in',['get','id'],['literal',[RT.b,RT.cur]]])}
+function routeDraw(){map.setFilter('path',['in',['get','id'],['literal',[RT.a,...RT.seq]]]);map.setFilter('hl',['==',['get','id'],RT.b]);map.setFilter('hlglow',['==',['get','id'],RT.b]);map.setFilter('hllab',['in',['get','id'],['literal',[RT.a,RT.b]]])}
 function routeStep(){
-  const c=RT.cur,need=RT.db[c];
-  let opts=(item(c).a||[]).filter(y=>RT.db[y]!==undefined);
-  const good=opts.filter(y=>RT.db[y]===need-1),bad=opts.filter(y=>RT.db[y]!==need-1).sort(()=>Math.random()-.5);
-  opts=[...good,...bad].slice(0,Math.max(4,good.length)).sort((x,y)=>qn(x).localeCompare(qn(y)));
-  render('<p class="mute">Route · shortest is '+RT.db[RT.a]+' turns</p><p class="ask">You are on <b style="color:#2b7bb9">'+esc(qn(c))+'</b>. Heading for</p><p class="target" style="color:#c2481a">'+esc(qn(RT.b))+'</p><p class="ask">Which street do you turn onto?</p><div class="choices">'+opts.map(o=>'<button data-r="'+o+'">'+esc(qn(o))+'</button>').join('')+'</div><div id="out"></div><button class="btn alt wide" id="hm">Stop</button>');
+  const chips=RT.seq.map((i,k)=>'<button class="rchip" data-rm="'+k+'">'+(k+1)+'. '+esc(qn(i))+' ×</button>').join('');
+  render('<p class="mute">Route · the lost tourist</p><p class="tour">« '+esc(RT.ask)+' <b>'+esc(qn(RT.b))+'</b> ? »</p><p class="ask">You’re both on <b style="color:#2b7bb9">'+esc(qn(RT.a))+'</b>. Tap the streets to take, in order, ending on '+esc(qn(RT.b))+'.</p>'+
+   '<div class="rseq">'+(chips||'<span class="mute small">Your directions appear here.</span>')+'</div><div class="choices">'+RT.opts.map(o=>'<button data-r="'+o+'"'+(RT.seq.includes(o)?' disabled':'')+'>'+esc(qn(o))+'</button>').join('')+'</div>'+
+   '<div class="row"><button class="btn acc" id="rcheck"'+(RT.seq.length?'':' disabled')+'>Check</button><button class="btn alt" id="hm">Stop</button></div>');
   $('#hm').onclick=goHome;
-  body.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{
-    const y=+b.dataset.r;
-    if(RT.db[y]!==need-1){b.classList.add('bad');RT.miss++;$('#out').innerHTML='<div class="fb bad">'+esc(qn(y))+' leads away from it. Try another.</div>';map.setFilter('hlqf',['==',['get','id'],-1]);return}
-    RT.cur=y;RT.path.push(y);routeDraw();
-    if(y===RT.b){
-      const ok=RT.miss===0;RT.path.forEach(i=>grade(i,ok));
-      render('<h2>'+(ok?'Arrived, no wrong turns':'Arrived with '+RT.miss+' wrong turn'+(RT.miss>1?'s':''))+'</h2><ul class="facts">'+RT.path.map(i=>'<li>'+esc(qn(i))+'</li>').join('')+'</ul><div class="row"><button class="btn acc" id="again">New route</button><button class="btn alt" id="hm">Home</button></div>');
-      $('#again').onclick=routeStart;$('#hm').onclick=goHome;frame(boundsOf(RT.path),{pitch:40});
-    }else routeStep();
-  });
+  body.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{RT.seq.push(+b.dataset.r);routeDraw();routeStep()});
+  body.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{RT.seq.splice(+b.dataset.rm);routeDraw();routeStep()});
+  $('#rcheck').onclick=routeCheck;
 }
-
-// ----- chain routes: a chain of 3-5 connected streets is drawn; name them in order, each step from the last
-let CH=null;
-function chainPick(pool,prefer){
-  const P=new Set(pool),pref=new Set(prefer||pool);let best=null;
-  for(let t=0;t<80;t++){
-    const starts=[...pref].filter(i=>P.has(i));if(!starts.length)break;
-    const ch=[starts[Math.floor(Math.random()*starts.length)]];
-    while(ch.length<5){const nx=(item(ch[ch.length-1]).a||[]).filter(y=>P.has(y)&&!ch.includes(y)&&item(y)&&item(y).t==='s');if(!nx.length)break;
-      const a=nx.filter(y=>pref.has(y)),c=a.length&&Math.random()<.75?a:nx;ch.push(c[Math.floor(Math.random()*c.length)])}
-    const score=ch.length*10+ch.filter(i=>pref.has(i)).length;if(ch.length>=3&&(!best||score>best.s))best={ch,s:score};if(best&&best.ch.length===5)break}
-  return best&&best.ch}
-function chainStart(li){
-  const L=li>=0?M.lessons[li]:null,streets=i=>item(i)&&item(i).t==='s';
-  const studied=book().filter(i=>streets(i)&&seen(i));
-  const pool=[...new Set([...(L?L.items.filter(streets):[]),...studied])];
-  const ch=chainPick(pool,L?L.items.filter(streets):studied);
-  if(!ch){render('<p>Not enough connected streets studied yet for a chain. Read another chapter first.</p><button class="btn" id="hm">Home</button>');$('#hm').onclick=goHome;return}
-  screen='chain';hideId=-1;clearHL();$('#sheet').classList.remove('tall');view({labels:'none',qlab:true,pins:'nolabel',quiz:true});
-  CH={ch,k:0,right:0,li,pool};map.setFilter('path',['in',['get','id'],['literal',ch]]);
-  frame(boundsOf(ch),{pitch:40,maxZoom:16});chainAsk();
+function routeCheck(){
+  const full=[RT.a,...RT.seq];let brk=-1;
+  for(let k=1;k<full.length;k++)if(!(item(full[k-1]).a||[]).includes(full[k])){brk=k;break}
+  const arrived=brk<0&&full[full.length-1]===RT.b,ok=arrived;
+  RT.best.slice(1).forEach(i=>grade(i,ok));
+  map.setFilter('path',['in',['get','id'],['literal',full]]);map.setFilter('hllab',['in',['get','id'],['literal',[...new Set([...RT.best,...full])]]]);
+  map.setFilter('hl',['in',['get','id'],['literal',RT.best]]);map.setFilter('hlglow',['in',['get','id'],['literal',RT.best]]);
+  const why=arrived?(RT.seq.length+1>RT.best.length?'They get there, the long way round: the shortest takes '+(RT.best.length-1)+' streets.':'They get there by the shortest way.')
+    :brk>0?esc(qn(full[brk-1]))+' doesn’t meet '+esc(qn(full[brk]))+', so the tourist is lost there.':'Your directions stop before '+esc(qn(RT.b))+'.';
+  render('<h2>'+(ok?'Merci ! They found it':'The tourist is lost')+'</h2><p>'+why+'</p>'+(ok&&RT.seq.length+1===RT.best.length?'':'<p class="mute small">A good route (lit in red):</p><p class="chain">'+RT.best.map(i=>'<b>'+esc(qn(i))+'</b>').join(' → ')+'</p>')+
+   '<p class="mute small">Yours (blue): '+full.map(i=>esc(qn(i))).join(' → ')+'</p><div class="row"><button class="btn acc" id="again">Another tourist</button><button class="btn alt" id="hm">Home</button></div>');
+  $('#again').onclick=routeStart;$('#hm').onclick=goHome;frame(boundsOf([...new Set([...RT.best,...full])]),{pitch:40,maxZoom:16});
 }
-function chainAsk(){
-  const {ch,k}=CH,id=ch[k],prev=ch[k-1];
-  map.setFilter('hl',['==',['get','id'],id]);map.setFilter('hlglow',['==',['get','id'],id]);map.setFilter('hllab',['in',['get','id'],['literal',ch.slice(0,k)]]);
-  const near=new Set([...(prev?item(prev).a||[]:[]),...(item(id).a||[]),...CH.pool]);near.delete(id);ch.forEach(i=>near.delete(i));
-  const d=[...near].filter(i=>item(i)&&item(i).t==='s'&&qn(i)!==qn(id)).sort(()=>Math.random()-.5).slice(0,3);
-  const opts=[id,...d].sort(()=>Math.random()-.5);
-  const done=ch.slice(0,k).map(i=>'<b>'+esc(qn(i))+'</b>').join(' → ');
-  render('<p class="mute">Chain route · street '+(k+1)+' of '+ch.length+'</p>'+(k?'<p class="small">'+done+' → <b>?</b></p><p class="ask">The chain carries on into the lit street. Which is it?</p>':'<p class="ask">The chain starts on the lit street. Which is it?</p>')+
-   '<div class="choices">'+opts.map(o=>'<button data-ch="'+o+'">'+esc(qn(o))+'</button>').join('')+'</div><div id="out"></div><button class="btn alt wide" id="hm">Stop</button>');
-  $('#hm').onclick=goHome;let ans=false;
-  body.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{if(ans)return;ans=true;const ok=+b.dataset.ch===id;b.classList.add(ok?'ok':'bad');
-    if(!ok)body.querySelector('[data-ch="'+id+'"]').classList.add('ok');else CH.right++;grade(id,ok);
-    map.setFilter('hllab',['in',['get','id'],['literal',ch.slice(0,k+1)]]);
-    $('#out').innerHTML='<div class="fb '+(ok?'ok':'bad')+'">'+(ok?'Yes, ':'It’s ')+esc(qn(id))+'.</div><button class="btn wide" id="chn">'+(k+1<ch.length?'Next street':'See the whole chain')+'</button>';
-    $('#chn').onclick=()=>{CH.k++;if(CH.k<ch.length)chainAsk();else chainEnd()}});
-}
-window.__app={RANKS,rankOf,grade:(i,o)=>grade(i,o),postcards:()=>postcards(),chainStart:li=>chainStart(li),CH:()=>CH,qn:i=>qn(i),sheet:c=>$('#sheet').classList.add(c)};  // for tests
-function chainEnd(){const {ch,right,li}=CH;clearHL();map.setFilter('path',['in',['get','id'],['literal',ch]]);map.setFilter('hllab',['in',['get','id'],['literal',ch]]);
-  render('<h2>'+(right===ch.length?'The whole chain, no slips':right+' of '+ch.length+' right')+'</h2><p class="chain">'+ch.map(i=>'<b>'+esc(qn(i))+'</b>').join(' → ')+'</p><p class="mute small">Say it once more in order, then try another.</p>'+
-   '<div class="row"><button class="btn acc" id="again">Another chain</button><button class="btn alt" id="hm">Home</button></div>');
-  $('#again').onclick=()=>chainStart(li);$('#hm').onclick=goHome;frame(boundsOf(ch),{pitch:40,maxZoom:16})}
+window.__app={RANKS,rankOf,grade:(i,o)=>grade(i,o),postcards:()=>postcards(),routeStart:()=>routeStart(),RT:()=>RT,qn:i=>qn(i),sheet:c=>$('#sheet').classList.add(c)};  // for tests
 
 // ----- backup code: NBH1. + base64url(deflate(json)), or NBH0. without compression
 const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');

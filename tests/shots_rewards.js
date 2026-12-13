@@ -21,10 +21,13 @@ console.log('album',await p.evaluate(()=>[document.querySelectorAll('.pcs.got').
 await p.click('.pcs.got');await p.waitForTimeout(800);await p.screenshot({path:out+'/rw_card_front.png'});
 await p.click('.pcard');await p.waitForTimeout(900);await p.screenshot({path:out+'/rw_card_back.png'});
 await p.click('[data-x=close]');
-await p.evaluate(()=>__app.chainStart(0));await p.waitForTimeout(2500);await p.screenshot({path:out+'/rw_chain1.png'});
-for(let i=0;i<6;i++){const done=await p.evaluate(()=>!document.querySelector('[data-ch]'));if(done)break;
-  await p.evaluate(()=>{const c=__app.CH(),id=c.ch[c.k];document.querySelector('[data-ch="'+id+'"]').click()});await p.waitForTimeout(400);
-  if(i===1)await p.screenshot({path:out+'/rw_chain2.png'});await p.click('#chn');await p.waitForTimeout(1200)}
-await p.waitForTimeout(1500);await p.screenshot({path:out+'/rw_chain_end.png'});
-console.log('chain',await p.evaluate(()=>__app.CH().ch.map(i=>__app.qn(i)).join(' > ')),await p.evaluate(()=>document.querySelector('h2').textContent));
+await p.evaluate(()=>__app.routeStart());await p.waitForTimeout(2500);await p.screenshot({path:out+'/rw_route1.png'});
+const best=await p.evaluate(()=>__app.RT().best.slice(1));
+for(const id of best){await p.click('[data-r="'+id+'"]');await p.waitForTimeout(300)}
+await p.screenshot({path:out+'/rw_route2.png'});await p.click('#rcheck');await p.waitForTimeout(2000);await p.screenshot({path:out+'/rw_route3.png'});
+console.log('route',await p.evaluate(()=>__app.RT().best.map(i=>__app.qn(i)).join(' > ')),'|',await p.evaluate(()=>document.querySelector('#body h2').textContent));
+await p.click('#hm');await p.waitForTimeout(1500);await p.evaluate(()=>{__app.sheet('tall');const d=document.querySelector('details.part[open] details.inside');d.open=true;d.scrollIntoView()});await p.waitForTimeout(800);
+console.log('inside',await p.evaluate(()=>document.querySelector('details.inside[open] div').innerText.slice(0,160).replace(/\n/g,' | ')));
+await p.screenshot({path:out+'/rw_inside.png'});
+await p.evaluate(()=>document.querySelector('#review').scrollIntoView());await p.waitForTimeout(500);await p.screenshot({path:out+'/rw_groups.png'});
 console.log('errs',errs);await b.close()})();

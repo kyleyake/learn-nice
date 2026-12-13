@@ -564,7 +564,8 @@ lm_lessons(3,'Hidden corners',4)
 street_lessons(4,'Lanes of ','Lanes, stairs and corners of {q}.',12)
 # each place is taught once: first chapter wins; a landmark that is the same thing as a quartier (the port) goes
 SAME_AS_QUARTIER={'Port Lympia'}
-drop={l['id'] for l in L if l['n'] in SAME_AS_QUARTIER}
+SAME_AS_LANDMARK={'Colline du château de Nice'}  # Wikidata's second item for the Colline du Château
+drop={l['id'] for l in L if l['n'] in SAME_AS_QUARTIER|SAME_AS_LANDMARK}
 seen_i=set()
 for l in lessons:
   l['items']=[i for i in l['items'] if not(i in seen_i or i in drop or seen_i.add(i))]
