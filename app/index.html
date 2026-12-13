@@ -52,7 +52,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 <div id="map"></div>
 <div id="nogl"><div><h2>This map needs 3D graphics</h2><p>Your browser didn't allow WebGL. Try opening the page in Safari or Chrome, or turn on hardware acceleration.</p></div></div>
 <div class="top">
-<button class="brand" id="home" aria-label="Home">Learn Nice<small id="brandsub">Learn the city street by street</small></button>
+<button class="brand" id="home" aria-label="Home">Learn Nice</button>
 <div class="tools">
 <button class="tool" id="t3d" aria-pressed="true" aria-label="Switch between 3D and flat map">3D</button>
 <button class="tool" id="tfit" aria-label="Back to the whole city"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -173,7 +173,6 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:8p
 <style>
 /* the book: ribbon bookmark, chapters, title page, drop cap, wax seals */
 #body{position:relative}
-.ribbon{position:absolute;right:18px;top:-6px;width:30px;height:58px;background:var(--acc);clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%);display:grid;place-items:start center;padding-top:12px;color:#fff;font:600 14px/1 Georgia,serif;box-shadow:0 2px 4px #0003;pointer-events:none;z-index:1}
 .bookmark{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:6px;padding:10px 12px;margin:10px 0}
 .bookmark small{display:block;color:var(--mute);font-variant:small-caps;letter-spacing:.06em}
 .bookmark b{display:block;font-size:17px;margin:2px 0}
@@ -193,7 +192,7 @@ details.part summary .mute{font-weight:400;font-size:13px;margin-left:auto}
 .titlepage h2{font-size:28px;margin:0 0 8px}
 .story::first-letter{float:left;font-size:2.7em;line-height:.85;margin:4px 6px 0 0;color:var(--acc);font-family:'IM Fell English',Georgia,serif}
 .seal{width:46px;height:46px;display:block;margin:0 auto 4px;filter:drop-shadow(0 1px 1px #0004)}
-.rank{display:flex;gap:12px;align-items:center;margin:0 0 12px;padding-right:48px}.rank .sigil{width:54px;height:64px;flex:none;filter:drop-shadow(0 1px 1px #0003)}.rcard .sigil{width:150px;height:180px;filter:drop-shadow(0 3px 4px #0004)}.sigil.r4{animation:glint 3s ease-in-out infinite}@keyframes glint{50%{filter:drop-shadow(0 0 8px #f2c94c) drop-shadow(0 3px 4px #0004)}}.rank>div{flex:1}.rank small{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.rank b{font-size:20px}.rank .tbar{margin:4px 0}
+.rank{display:flex;gap:12px;align-items:center;margin:0 0 12px}.rank .sigil{width:54px;height:64px;flex:none;filter:drop-shadow(0 1px 1px #0003)}.rcard .sigil{width:150px;height:180px;filter:drop-shadow(0 3px 4px #0004)}.sigil.r4{animation:glint 3s ease-in-out infinite}@keyframes glint{50%{filter:drop-shadow(0 0 8px #f2c94c) drop-shadow(0 3px 4px #0004)}}.rank>div{flex:1}.rank small{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.rank b{font-size:20px}.rank .tbar{margin:4px 0}
 .rankup{position:fixed;inset:0;z-index:20;background:#0006;display:flex;align-items:center;justify-content:center;padding:24px}.rcard{background:var(--card);border-radius:14px;padding:22px;text-align:center;max-width:320px;width:100%;animation:rpop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes rpop{from{transform:scale(1.4) rotate(-6deg);opacity:0}}.rcard small{letter-spacing:.12em;text-transform:uppercase;opacity:.7}.rcard h2{margin:4px 0 8px}
 .pcnew{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid #d8c9ae;border-radius:10px;padding:8px 14px 8px 8px;box-shadow:0 8px 24px #0004;font:inherit;color:inherit;text-align:left;animation:pcin .5s cubic-bezier(.2,1.4,.4,1);transition:opacity .5s}.pcnew.out{opacity:0}.pcnew img{width:66px;height:44px;object-fit:cover;filter:sepia(.45) saturate(.8);border:2px solid #fbf6ea;box-shadow:0 0 0 1px #cbb896}.pcnew small{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.7}@keyframes pcin{from{transform:translate(-50%,120%) rotate(-6deg)}}
 .pcq{display:flex;justify-content:space-between;align-items:baseline}.album{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}.pcs{aspect-ratio:3/2;border-radius:3px;position:relative;overflow:hidden;border:none;padding:0;font:inherit}.pcs.got img{width:100%;height:100%;object-fit:cover;filter:sepia(.45) saturate(.8) contrast(1.04);display:block}.pcs.got{box-shadow:0 0 0 1px #cbb896,0 2px 4px #0002;background:#fbf6ea;padding:3px}.pcs.got span{position:absolute;left:3px;right:3px;bottom:3px;padding:10px 4px 3px;font-size:11px;font-style:italic;color:#fff;background:linear-gradient(#0000,#0008);text-align:left;line-height:1.15}.pcs.no{background:repeating-linear-gradient(45deg,#f3ead8 0 6px,#efe4cf 6px 12px);box-shadow:0 0 0 1px #d8c9ae;display:flex;align-items:center;justify-content:center;color:#a89580;font-style:italic}
@@ -621,7 +620,6 @@ const PARTS={1:['Part I','The essentials'],2:['Part II','Main roads and famous p
 const BMK='nicebyheart.bookmark';let BM=null;try{BM=JSON.parse(localStorage.getItem(BMK))}catch(e){}
 function setBM(li,k){BM={li,k,t:Date.now()};store(BMK,BM);synced()}
 const chap=li=>'Chapter '+(li+1);
-const ribbon=li=>'<div class="ribbon" aria-hidden="true"><span>'+(li+1)+'</span></div>';
 function render(html){if(screen!=='walk')stopWalk();else hudOff();bizPop(null);body.innerHTML=html;$('#sheet').classList.remove('min');body.scrollTop=0}
 function goHome(){
   hideId=-1;screen='home';sess=null;clearHL();view({labels:'all',qlab:true,pins:'label'});if(window.__dio)__dio(true);
@@ -633,7 +631,7 @@ function goHome(){
   const parts=[1,2,3,4].map(pt=>{const ls=M.lessons.filter(L=>(L.pt||1)===pt);if(!ls.length)return'';const done=ls.filter(L=>lessonPct(L)===100).length;
     return '<details class="part"'+(pt===curPart?' open':'')+'><summary><small>'+PARTS[pt][0]+'</small> '+PARTS[pt][1]+' <span class="mute">'+done+'/'+ls.length+' chapters</span></summary>'+(pt>curPart?'<p class="mute small">Best after '+PARTS[curPart][0]+'. You can still open any chapter.</p>':'')+ls.map(row).join('')+'</details>'}).join('');
   const t=today(),g=DAYS.goal,st=streak(),mis=Object.keys(mem).filter(k=>item(k)&&lvl(k)===0);
-  render((bm?ribbon(bm.li):'')+
+  render(
    rankBox()+'<div class="today"><div class="trow"><span>Today <b>'+Math.min(t,g)+' / '+g+'</b>'+(st?' · '+st+'-day streak':'')+'</span><label>Goal <select id="goalsel">'+[10,20,40].map(n=>'<option'+(n===g?' selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'+
    '<div class="tbar"><i style="width:'+Math.min(100,t/g*100)+'%"></i></div>'+
    '<div class="tstats"><div><b>'+kn+'<small> / '+coreIds.length+'</small></b><span>essentials known</span></div><div><b>'+lrn+'</b><span>learning</span></div><div><b>'+dn+'</b><span>due now</span></div></div></div>'+
@@ -684,7 +682,7 @@ function learn(li,k){
   if(it.t==='s'){map.setFilter('hl',['==',['get','id'],-1]);inkSpread(id,THEME.red,1700,()=>{if(screen==='learn')map.setFilter('hl',['==',['get','id'],id])})}
   if(seen(id)===false){}
   const kw=it.t==='l'?KIND[it.k][0]:typeWord(it).replace(/^./,c=>c.toUpperCase());
-  render(ribbon(li)+'<p class="mute chaphead"><small>'+chap(li)+'</small> '+esc(L.t)+' · page '+(k+1)+' of '+L.items.length+'</p><div class="bar"><i style="width:'+((k+1)/L.items.length*100)+'%"></i></div><span class="kind">'+esc(kw)+'</span>'+title(it)+facts(it)+(it.t==='s'?'<button class="btn alt wide" id="walk" style="margin-bottom:8px">Walk it in 3D</button>':'')+
+  render('<p class="mute chaphead"><small>'+chap(li)+'</small> '+esc(L.t)+' · page '+(k+1)+' of '+L.items.length+'</p><div class="bar"><i style="width:'+((k+1)/L.items.length*100)+'%"></i></div><span class="kind">'+esc(kw)+'</span>'+title(it)+facts(it)+(it.t==='s'?'<button class="btn alt wide" id="walk" style="margin-bottom:8px">Walk it in 3D</button>':'')+
    '<div class="row"><button class="btn alt" id="prev">Back</button>'+(k<L.items.length-1?'<button class="btn" id="nx" style="flex:1">Next place</button>':'<button class="btn acc" id="qz" style="flex:1">Quiz me on these '+L.items.length+'</button>')+'</div><p class="small">Look at where it sits: the sea is always south, the Paillon runs down the middle, and the Château hill marks the east end of the old town.</p>');
   $('#prev').onclick=()=>learn(li,k-1);$('#prev').disabled=false;if($('#walk'))$('#walk').onclick=()=>walk(id,()=>learn(li,k));
   if($('#nx'))$('#nx').onclick=()=>learn(li,k+1);
@@ -698,7 +696,7 @@ function chapterPage(li){
   inkAnim++;const run=inkAnim,t0=performance.now(),col=THEME.red,clear='rgba(0,0,0,0)';
   const f=now=>{if(run!==inkAnim)return;const e=Math.min(1,(now-t0)/1800);map.setPaintProperty('inkrun','line-gradient',e>=1?['interpolate',['linear'],['line-progress'],0,col,1,col]:['interpolate',['linear'],['line-progress'],0,col,Math.max(.0005,e-.001),col,Math.min(.9999,e+.01),clear,1,clear]);if(e<1)requestAnimationFrame(f)};requestAnimationFrame(f);
   frame(boundsOf(L.items),{pitch:show3d?40:0,maxZoom:15.5});
-  render(ribbon(li)+'<div class="titlepage"><small>'+PARTS[pt][0]+' · '+PARTS[pt][1]+'</small><p class="chapno">'+chap(li)+'</p><h2>'+esc(L.t)+'</h2><p class="mute">'+esc(L.d)+'</p><p class="small">'+L.items.length+' places, drawn in red on the map. Read them one by one, then take the quiz.</p></div>'+
+  render('<div class="titlepage"><small>'+PARTS[pt][0]+' · '+PARTS[pt][1]+'</small><p class="chapno">'+chap(li)+'</p><h2>'+esc(L.t)+'</h2><p class="mute">'+esc(L.d)+'</p><p class="small">'+L.items.length+' places, drawn in red on the map. Read them one by one, then take the quiz.</p></div>'+
    '<div class="row"><button class="btn alt" id="hm">Contents</button><button class="btn" id="go" style="flex:1">Begin reading</button></div>');
   $('#go').onclick=()=>learn(li,0);$('#hm').onclick=()=>goHome();
 }
