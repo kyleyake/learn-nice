@@ -454,15 +454,29 @@ def ids(names):
     elif any(q['n']==n for q in Q):out.append(next(q['id'] for q in Q if q['n']==n))
     else:print('LESSON MISSING',n)
   return out
+# Learning covers central Nice only (Kyle's choice): from Baumettes to the port and Mont Boron's west slope,
+# up to Cimiez. The map still shows the whole city.
+from shapely.geometry import Polygon
+CORE=Polygon([(7.2440,43.6900),(7.2450,43.6960),(7.2470,43.7040),(7.2550,43.7125),(7.2650,43.7200),(7.2740,43.7240),
+  (7.2850,43.7250),(7.2960,43.7180),(7.3050,43.7060),(7.3000,43.6930),(7.2960,43.6850),(7.2440,43.6850)])
+byid={r['id']:r for r in R};lbyid={l['id']:l for l in L};qbyid={q['id']:q for q in Q}
+def in_core(i):
+  if i in byid:
+    g=byid[i]['g'];inside=g.intersection(CORE).length
+    return inside>=0.5*g.length or inside*111000>=300 if g.length else CORE.contains(g)
+  if i in lbyid:return CORE.contains(Point(lbyid[i]['p']))
+  if i in qbyid:return qbyid[i]['g'].intersection(CORE).area>=0.35*qbyid[i]['g'].area
+  return True
 LS=json.load(open('pipeline/lessons.json'))
-lessons=[dict(t=a['t'],d=a['d'],items=ids(a['items'])) for a in LS]
+lessons=[dict(t=a['t'],d=a['d'],items=[i for i in ids(a['items']) if in_core(i)]) for a in LS]
+lessons=[l for l in lessons if l['items']]
 core=set(i for l in lessons for i in l['items'])
-outerQ=[q['n'] for q in Q if q['id'] not in core]
-lessons.append(dict(t="Quartiers beyond the centre",d="The hills and valleys that complete the city.",items=ids(outerQ)))
+outerQ=[q['id'] for q in Q if q['id'] not in core and in_core(q['id'])]
+if outerQ:lessons.append(dict(t="More quartiers of the centre",d="The rest of the quartiers in central Nice.",items=outerQ))
 for l in lessons:l['pt']=1
 # Parts, main things first: 1 essentials (hand-made lessons), 2 main roads and famous landmarks,
 # 3 everyday streets and more landmarks, 4 lanes, stairs and corners. Within a part: by quartier, centre outwards.
-extraL=[l for l in L if l['id'] not in core]
+extraL=[l for l in L if l['id'] not in core and in_core(l['id'])]
 def lm_lessons(tier,title,part):
   ls=sorted([l for l in extraL if l['tier']==tier],key=lambda l:l['p'][0])
   for k in range(0,len(ls),10):
@@ -479,7 +493,7 @@ def tier_of(r):
   if LANE.match(r['n']) or r['len']<90 or (r['len']<250 and len(adj[r['id']])<=1):return 4
   return 3
 used=set(i for l in lessons for i in l['items'])
-pool=[r for r in R if r['id'] not in used and r['inc']>=0.6 and (r['len']>=50 or r['sq'])]
+pool=[r for r in R if r['id'] not in used and r['inc']>=0.6 and (r['len']>=50 or r['sq']) and in_core(r['id'])]
 def street_lessons(part,label,desc,size):
   byq=collections.defaultdict(list)
   for r in pool:

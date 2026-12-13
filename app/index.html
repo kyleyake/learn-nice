@@ -582,7 +582,9 @@ function ask(){
 }
 function choicesFor(id){
   const it=item(id),c=center(it);
-  const pool=Object.keys(M.items).map(Number).filter(k=>k!==id&&item(k).t===it.t&&(it.t!=='s'||item(k).a&&item(k).a.length||item(k).len>150));
+  // wrong answers come from places in the book (central Nice), so a quiz never asks you to rule out a street you were never taught
+  if(!window.__inBook)window.__inBook=new Set(M.lessons.flatMap(L=>L.items));
+  const pool=Object.keys(M.items).map(Number).filter(k=>k!==id&&__inBook.has(k)&&item(k).t===it.t&&(it.t!=='s'||item(k).a&&item(k).a.length||item(k).len>150));
   pool.sort((a,b)=>distM(center(item(a)),c)-distM(center(item(b)),c));
   const near=pool.slice(0,9).sort(()=>Math.random()-.5).slice(0,3);
   return [id,...near].sort(()=>Math.random()-.5);
