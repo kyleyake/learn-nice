@@ -425,6 +425,7 @@ function addLayers(){
   const lmPaint={'text-color':'#0d3b5e','text-halo-color':'#ffffff','text-halo-width':1.8};
   [['lm3',15],['lm2',13.6],['lm1',0]].forEach(([id,mz])=>map.addLayer({id,type:'symbol',source:'lm',minzoom:mz,filter:['==',['get','tier'],+id[2]],layout:lmLayout({}),paint:lmPaint}));
   map.addLayer({id:'lmhot',type:'symbol',source:'lm',filter:['==',['get','id'],-1],layout:lmLayout({'icon-size':1.25,'icon-allow-overlap':true,'text-allow-overlap':true,'icon-ignore-placement':true}),paint:{...lmPaint,'text-color':'#b33a12'}});
+  map.moveLayer('qlab','lmhot');  // quartier names win over street and landmark labels (they were hidden in the centre)
 }
 function maskOf(g){
   const holes=[];const polys=g.geometry.type==='Polygon'?[g.geometry.coordinates]:g.geometry.coordinates;
@@ -507,9 +508,12 @@ function bizMode(){if(map.getLayer('bizname'))map.setLayoutProperty('bizname','v
 let QLAB=true;
 function qchip(){let el=document.getElementById('qchip');
   if(!el){el=document.createElement('div');el.id='qchip';document.body.appendChild(el)}
-  const z=map.getZoom(),c=map.getCenter(),q=QLAB&&z>=13.2&&screen!=='walk'?qAt([c.lng,c.lat]):null;
-  if(q==null){el.hidden=true;return}
-  const r=document.getElementById('home').getBoundingClientRect();el.style.top=(r.bottom+8)+'px';el.textContent=qn(q);el.hidden=false}
+  // the quartier in the middle of the part of the map you can see (between the title and the panel)
+  const r=document.getElementById('home').getBoundingClientRect(),cv=map.getCanvas().getBoundingClientRect();
+  const st=Math.min(cv.bottom,document.getElementById('sheet').getBoundingClientRect().top),top=Math.max(cv.top,r.bottom);
+  const c=map.unproject([cv.width/2,((st>top+40?(top+st)/2:cv.top+cv.height/2))-cv.top]);
+  const z=map.getZoom(),q=QLAB&&z>=13.2&&screen!=='walk'?qAt([c.lng,c.lat]):null;
+  if(q==null){el.hidden=true;return}el.style.top=(r.bottom+8)+'px';el.textContent=qn(q);el.hidden=false}
 function clearHL(){inkClear();['hl','hlglow','hllab'].forEach(l=>map.setFilter(l,['==',['get','id'],-1]));['hlqf','hlql'].forEach(l=>map.setFilter(l,['==',['get','id'],-1]));map.setFilter('path',['in',['get','id'],['literal',[]]]);map.setFilter('lmhot',['==',['get','id'],-1]);map.setFilter('lmring',['==',['get','id'],-1]);fb([]);endsData([]);if(you){you.remove();you=null}}
 function hl(id,withLabel){
   const it=item(id);
