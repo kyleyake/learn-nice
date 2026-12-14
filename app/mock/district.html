@@ -18,7 +18,7 @@ canvas{display:block;touch-action:none}
 // the Promenade, to judge how the buildings look together from the map's usual height (Kyle, 2026-12-14: "I can't tell
 // if they're together on the map, if the map will look sad, faded and gray? Also we would need to model the roads,
 // plants and parks"). Each block is baked into a few big meshes, as the map will need.
-import { THREE, T, rnd, jit, card, rect, hole, disc, scallops, put, face, edge, stage, POP } from './kit.js';
+import { THREE, T, rnd, jit, card, rect, hole, disc, scallops, put, face, edge, stage, POP, SOFT, polish } from './kit.js';
 import { building, TYPES, bake, palm } from './buildings.js';
 import { OrbitControls } from './OrbitControls.js';
 
@@ -134,7 +134,7 @@ const board = new THREE.Mesh(new THREE.BoxGeometry(600, .1, 600), face(Q.get('po
 
 // ---------- light and view
 const bounce = new THREE.DirectionalLight('#ffd7a8', .35); bounce.position.set(60, 20, 80); scene.add(bounce);
-key.position.set(-110, 170, 120); key.target.position.set(0, 0, 10); key.shadow.camera.far = 600; key.shadow.camera.updateProjectionMatrix();
+key.position.set(...(SOFT ? [-150, 115, 140] : [-110, 170, 120])); key.target.position.set(0, 0, 10); key.shadow.camera.far = 600; key.shadow.camera.updateProjectionMatrix();
 const controls = new OrbitControls(camera, renderer.domElement);
 const v = (Q.get('v') || '70,210,250').split(',').map(Number), tg = (Q.get('tg') || '0,0,15').split(',').map(Number);
 camera.far = 3000; camera.updateProjectionMatrix();
@@ -142,7 +142,8 @@ controls.target.set(...tg); controls.enableDamping = true; controls.maxPolarAngl
 camera.position.set(...v); controls.update();
 let meshes = 0; scene.traverse(o => o.isMesh && meshes++);
 console.log('built in', Math.round(performance.now() - t0), 'ms,', meshes, 'meshes');
-renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera) });
+const draw = await polish(renderer, scene, camera);
+renderer.setAnimationLoop(() => { controls.update(); draw() });
 window.__ready = true;
 </script>
 <div id="tilt" hidden></div>

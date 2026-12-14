@@ -19,7 +19,7 @@ let FIB; const mats = {};
 // ?pop: full colour, white cut edges, neutral tone mapping, a sky (the toy-diorama trial)
 export const POP = new URLSearchParams(location.search).has('pop'), SOFT = POP && new URLSearchParams(location.search).get('pop') === 'soft';
 export const tone = col => new THREE.Color(col).lerp(new THREE.Color('#efe3cc'), SOFT ? .07 : POP ? 0 : .12).offsetHSL(0, SOFT ? -.06 : 0, 0);
-export const face = (col, extra = {}) => mats[col + Object.keys(extra)] ||= new THREE.MeshStandardMaterial({ color: tone(col), map: FIB ||= fibreTex(), bumpMap: FIB, bumpScale: 1.6, roughness: .95, metalness: 0, ...extra });
+export const face = (col, extra = {}) => mats[col + Object.keys(extra)] ||= new THREE.MeshStandardMaterial({ color: tone(col), ...(SOFT ? {} : { map: FIB ||= fibreTex(), bumpMap: FIB, bumpScale: 1.6 }), roughness: .95, metalness: 0, ...extra });
 export const edge = col => { const c = new THREE.Color(col).lerp(new THREE.Color(POP && !SOFT ? '#ffffff' : '#fbf5e8'), POP && !SOFT ? .9 : .7); return face('#' + c.getHexString()) };
 
 export function card(shape, col, depth = T, wobble = 1) {
@@ -60,11 +60,26 @@ export function stage({ bg = '#efe6d6', shadowSize = 60 } = {}) {
   document.body.appendChild(renderer.domElement);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(SOFT ? '#cfe4ec' : POP ? '#a9dcf3' : bg);
   const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, .5, 2000);
-  scene.add(new THREE.HemisphereLight('#dfe9f2', '#c7ae8c', POP ? .8 : .5));
-  const key = new THREE.DirectionalLight('#ffe2bd', POP ? 2.8 : 3.6); key.castShadow = true;
+  scene.add(SOFT ? new THREE.HemisphereLight('#cfe0f5', '#d6c09c', .55) : new THREE.HemisphereLight('#dfe9f2', '#c7ae8c', POP ? .8 : .5));
+  const key = new THREE.DirectionalLight(SOFT ? '#ffd9a8' : '#ffe2bd', SOFT ? 3.1 : POP ? 2.8 : 3.6); key.castShadow = true;
   Object.assign(key.shadow.camera, { left: -shadowSize, right: shadowSize, top: shadowSize, bottom: -shadowSize, near: 1, far: shadowSize * 6 });
   key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -.0003; key.shadow.normalBias = .03; key.shadow.radius = 4;
   scene.add(key, key.target);
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) });
   return { renderer, scene, camera, key };
+}
+
+// ?pop=soft lighting: a soft room environment for varied ambient light, and ground-truth ambient occlusion
+// (contact shadows in corners, under cornices and inside openings), so the card does not look flat
+export async function polish(renderer, scene, camera) {
+  if (!SOFT) return () => renderer.render(scene, camera);
+  const [{ RoomEnvironment }, { EffectComposer }, { RenderPass }, { GTAOPass }, { OutputPass }] = await Promise.all([
+    import('./addons/environments/RoomEnvironment.js'), import('./addons/postprocessing/EffectComposer.js'), import('./addons/postprocessing/RenderPass.js'),
+    import('./addons/postprocessing/GTAOPass.js'), import('./addons/postprocessing/OutputPass.js')]);
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .35;
+  const comp = new EffectComposer(renderer); comp.addPass(new RenderPass(scene, camera));
+  const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.5, thickness: 1.5, scale: 1.3, samples: 12 }); ao.updatePdMaterial({ radius: 6, rings: 2, samples: 12 }); ao.blendIntensity = 1;
+  comp.addPass(ao); comp.addPass(new OutputPass());
+  addEventListener('resize', () => comp.setSize(innerWidth, innerHeight));
+  return () => comp.render();
 }

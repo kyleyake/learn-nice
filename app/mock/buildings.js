@@ -46,8 +46,14 @@ function laundry(f, x0, x1, y, z) {                               // a line acro
 }
 function win(f, s, cx, y, w, h, o = {}) {
   const x = cx - w / 2, A = o.arch, sk = s.surround || 'paint';
-  if (V2 && !s.shut && !A && sk === 'stone') {                  // Haussmann lining: a carved panel under the window
-    put(f, card(rect(x + .02, y - .6, w - .04, .32), s.trim, .07), 0, 0, T + .07); put(f, card(ringS(x + .14, y - .54, w - .28, .2, .04), tint(s.trim, -.07), .05), 0, 0, T + .12) }
+  if (V2 && !s.shut && !A && sk === 'stone') {                  // Haussmann lining: a carved panel under the window,
+    put(f, card(rect(x + .02, y - .6, w - .04, .32), s.trim, .07), 0, 0, T + .07); put(f, card(ringS(x + .14, y - .54, w - .28, .2, .04), tint(s.trim, -.07), .05), 0, 0, T + .12);
+    const top = y + h + .2;                                       // a carved cartouche on the head with a little swag either side,
+    const c = new THREE.Shape(); c.moveTo(cx - .16, top); c.lineTo(cx + .16, top); c.lineTo(cx + .16, top + .1); c.absarc(cx, top + .1, .16, 0, Math.PI, false); c.closePath();
+    put(f, card(c, s.trim, .2), 0, 0, 2 * T + .34); put(f, card(disc(.08), tint(s.trim, -.1), .05), cx, top + .12, 2 * T + .4);
+    [-1, 1].forEach(sd => { const g = new THREE.Shape(); g.moveTo(0, 0); g.quadraticCurveTo(sd * .22, -.28, sd * .45, 0); g.lineTo(sd * .45, -.07); g.quadraticCurveTo(sd * .22, -.36, 0, -.07); g.closePath(); put(f, card(g, s.trim, .08), cx + sd * .16, top + .1, 2 * T + .3) });
+    [x - .3, x + w + .12].forEach(bx => put(f, card(rect(bx, y + h - .35, .18, .7), s.trim, .2), 0, 0, 2 * T + .22));   // and a console either side
+    if (!o.balc && !o.iron && y > s.G) o = { ...o, iron: true } }  // every upper window gets a railing
   if (V2) {                                                        // deep opening: shaded reveals and a dark room behind
     const D = .24, lit = rnd() < .05, rv = tint(s.wall || '#d9c7a5', -.22);
     put(f, card((A ? archShape : rect)(x, y, w, h), lit ? LIT : ROOM, .02), 0, 0, -D);
