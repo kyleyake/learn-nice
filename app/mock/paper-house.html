@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Paper house: one Niçois building in cut card</title>
+<style>
+html,body{margin:0;height:100%;background:#efe6d6;overflow:hidden}
+canvas{display:block;touch-action:none}
+#note{position:fixed;left:12px;right:12px;bottom:14px;font:13px/1.35 Georgia,serif;color:#5a4630;text-align:center;pointer-events:none}
+</style>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+</head>
+<body>
+<div id="note">Drag to turn it, pinch to zoom.</div>
+<script type="module">
+// One Vieux-Nice house built the way a paper artist would: every part is its own piece of card with a real thickness,
+// a coloured face and a pale cut edge (the card's core), standing a layer proud of the one under it, so light throws
+// a shadow at every step. Nothing is a flat texture: the layering, the folds and the shadows make it read as paper.
+import * as THREE from 'three';
+import { OrbitControls } from './OrbitControls.js';
+
+const T = 0.035;                       // card thickness
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, jit = a => (rnd() - .5) * 2 * a;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#efe6d6');
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, .1, 200);
+
+// paper fibre: a faint cloud and fine tooth, used as a colour map and a bump map (fixed to each surface)
+function fibreTex() {
+  const n = 512, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d');
+  g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 40; i++) { const x = rnd() * n, y = rnd() * n, r = 40 + rnd() * 120, gr = g.createRadialGradient(x, y, 0, x, y, r), v = rnd() < .5 ? 255 : 200;
+    gr.addColorStop(0, `rgba(${v},${v},${v},.25)`); gr.addColorStop(1, `rgba(${v},${v},${v},0)`); g.fillStyle = gr; g.fillRect(0, 0, n, n) }
+  for (let i = 0; i < n * n / 3; i++) { const v = rnd() < .5 ? 255 : 205; g.fillStyle = `rgba(${v},${v},${v},${.15 + rnd() * .2})`; g.fillRect(rnd() * n, rnd() * n, 1, 1) }
+  for (let i = 0; i < 260; i++) { g.strokeStyle = `rgba(190,190,190,${.2 + rnd() * .3})`; g.lineWidth = .7; g.beginPath(); const x = rnd() * n, y = rnd() * n, a = rnd() * 6.3, l = 6 + rnd() * 18; g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + .7) * l / 2, y + Math.sin(a + .7) * l / 2, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke() }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(.6, .6); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const FIB = fibreTex();
+const mats = {};
+const face = (col, extra = {}) => mats[col + JSON.stringify(Object.keys(extra))] ||= new THREE.MeshStandardMaterial({ color: col, map: FIB, bumpMap: FIB, bumpScale: .6, roughness: .95, metalness: 0, ...extra });
+// the cut edge: the card's paler core
+const edge = col => { const c = new THREE.Color(col); c.lerp(new THREE.Color('#fbf5e8'), .55); return face('#' + c.getHexString()) };
+
+// a piece of card cut to a shape, front face at z = 0 (it extrudes backwards by its thickness)
+function card(shape, col, depth = T, m = null) {
+  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 10 });
+  g.translate(0, 0, -depth);
+  const mesh = new THREE.Mesh(g, [m || face(col), edge(col)]);
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.rotation.z = jit(.004);                     // hand-cut, never perfectly square
+  return mesh;
+}
+const rect = (x, y, w, h) => { const s = new THREE.Shape(); s.moveTo(x, y); s.lineTo(x + w, y); s.lineTo(x + w, y + h); s.lineTo(x, y + h); s.closePath(); return s };
+const hole = (x, y, w, h) => { const p = new THREE.Path(); p.moveTo(x, y); p.lineTo(x, y + h); p.lineTo(x + w, y + h); p.lineTo(x + w, y); p.closePath(); return p };
+const archHole = (x, y, w, h) => { const p = new THREE.Path(), r = w / 2; p.moveTo(x, y); p.lineTo(x + w, y); p.lineTo(x + w, y + h - r); p.absarc(x + r, y + h - r, r, 0, Math.PI, false); p.lineTo(x, y); return p };
+const ring = (x, y, w, h, b) => { const s = rect(x - b, y - b, w + 2 * b, h + 2 * b); s.holes.push(hole(x, y, w, h)); return s };
+// a strip with a scalloped lower edge: tile ends, génoise, awning flaps
+function scallops(L, h, r) {
+  const s = new THREE.Shape(), n = Math.max(1, Math.round(L / (2 * r))), rr = L / n / 2;
+  s.moveTo(0, h); s.lineTo(L, h); s.lineTo(L, rr);
+  for (let i = n - 1; i >= 0; i--) s.absarc((2 * i + 1) * rr, rr, rr, 0, Math.PI, true);
+  s.lineTo(0, h); return s;
+}
+const put = (parent, m, x = 0, y = 0, z = 0) => { m.position.set(x, y, z); parent.add(m); return m };
+
+// ---- the house
+const W = 7, D = 4.6, G = 3.4, F = 2.8, H = G + 3 * F, RISE = 1.25;
+const C = { wall: '#e3a14c', side: '#dc9846', trim: '#f3e6c7', shut: '#5b8a5c', glass: '#3e4650', frame: '#f6f1e6', tile: '#c0603b', tile2: '#b05332', stone: '#b9a68a', iron: '#2f2b27', shop: '#f2c27c' };
+const house = new THREE.Group(); scene.add(house);
+
+// dark core behind the walls so every opening has depth
+const core = new THREE.Mesh(new THREE.BoxGeometry(W - .3, H, D - .3), face('#2a2624')); core.position.y = H / 2; house.add(core);
+
+function windowAt(f, cx, y, w, h, opts = {}) {
+  const x = cx - w / 2;
+  put(f, card(rect(x, y, w, h), C.glass), 0, 0, -.09);                                      // glass, deep in the opening
+  const mul = rect(x, y, w, h); [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]].forEach(([i, j]) => mul.holes.push(hole(x + .07 + i * (w - .07) / 2, y + .07 + j * (h - .07) / 3, (w - .07) / 2 - .07, (h - .07) / 3 - .07)));
+  put(f, card(mul, C.frame), 0, 0, -.045);                                                   // casement bars
+  put(f, card(ring(x, y, w, h, .16), C.trim), 0, 0, T);                                      // painted surround, one layer proud
+  if (opts.pediment) { put(f, card(rect(x - .3, y + h + .2, w + .6, .1), C.trim, .12), 0, 0, 2 * T + .1); put(f, card(rect(x - .22, y + h + .12, w + .44, .08), C.trim, .06), 0, 0, 2 * T + .05) }
+  put(f, card(rect(x - .26, y - .26, w + .52, .1), C.trim, .16), 0, 0, 2 * T + .16);         // sill
+  // shutters: louvred leaves, open flat against the wall or closed over the window
+  const leaf = (lx, open) => {
+    const g = new THREE.Group(), lw = w / 2 + .02;
+    put(g, card(rect(0, 0, lw, h), C.shut), 0, 0, 0);
+    put(g, card(ring(.05, .05, lw - .1, h - .1, .05), C.shut), 0, 0, T);                        // frame of the leaf
+    for (let k = 0; k < 12; k++) {                                                              // folded louvre slats
+      const sl = card(rect(-.0, 0, lw - .2, .11), C.shut); sl.rotation.x = -.55; put(g, sl, .1, .12 + k * (h - .3) / 12, 2 * T + .03);
+    }
+    g.position.set(lx, y, open ? 2 * T : 3 * T); f.add(g); return g;
+  };
+  if (opts.closed) { leaf(x - .01, 0); leaf(cx + .01, 0) }
+  else if (opts.ajar) { const a = leaf(x, 0); a.rotation.y = -1.15; const b = leaf(cx + w / 2, 0); b.position.x += 0; b.rotation.y = Math.PI + 1.15; b.position.z += .02; b.position.x = x + w }
+  else { leaf(x - .16 - w / 2 - .02 - .02, 1); leaf(x + w + .16 + .02, 1) }
+}
+function balcony(f, cx, y, w) {
+  put(f, card(rect(cx - w / 2, y - .1, w, .1), C.trim, .55), 0, 0, .55);                     // slab
+  const r = rect(cx - w / 2, y, w, .78), n = Math.round(w / .16);
+  for (let i = 0; i < n - 1; i++) r.holes.push(hole(cx - w / 2 + .06 + i * (w - .06) / (n - 1), y + .08, (w - .06) / (n - 1) - .06, .6));
+  put(f, card(r, C.iron), 0, 0, .52);                                                         // cut ironwork, front
+  [-1, 1].forEach(sd => { const s = card(rect(0, y, .5, .78), C.iron); s.rotation.y = Math.PI / 2; put(f, s, cx + sd * (w / 2 - .02), 0, .52) });
+}
+function band(f, x0, L, y, deep = .12) {
+  put(f, card(rect(x0 - .08, y, L + .16, .13), C.trim, deep), 0, 0, deep + T);
+  put(f, card(rect(x0 - .04, y - .08, L + .08, .08), C.trim, deep / 2), 0, 0, deep / 2 + T);
+}
+function quoins(f, xEdge, dir) {                                                             // stacked corner stones
+  for (let k = 0, y = .5; y < H - .3; k++, y += .42) put(f, card(rect(dir > 0 ? xEdge : xEdge - (k % 2 ? .45 : .7), y, k % 2 ? .45 : .7, .36), C.trim), 0, 0, T);
+}
+
+// front
+const front = new THREE.Group(); front.position.z = D / 2; house.add(front);
+const fs = rect(-W / 2, 0, W, H);
+fs.holes.push(archHole(-2.85, .5, 1.1, 2.55), archHole(-.9, .5, 3.6, 2.6));
+[-2.2, 0, 2.2].forEach(cx => [0, 1, 2].forEach(i => fs.holes.push(hole(cx - .45, G + .55 + i * F, .9, 1.75))));
+put(front, card(fs, C.wall));
+// ground floor: stone plinth, rusticated courses, a door and a lit shop under a striped awning
+put(front, card(rect(-W / 2, 0, W, .5), C.stone, .1), 0, 0, .1);
+for (let k = 0; k < 5; k++) { const y = .62 + k * .52; if (y > G - .3) break; [[-W / 2 + .3, -2.97], [-1.63, -1.02], [2.82, W / 2 - .3]].forEach(([x0, x1]) => put(front, card(rect(x0, y, x1 - x0, .44), '#e8ad5c', .03), 0, 0, T + .03)) }
+put(front, card(rect(-2.85, .5, 1.1, 2.55), '#4b3226'), 0, 0, -.16);                         // door
+[0, 1].forEach(i => put(front, card(rect(-2.8 + i * .53, .6, .47, 1.9), '#5c3d2d'), 0, 0, -.12));
+put(front, card(rect(-.9, .5, 3.6, 2.6), C.shop, T, face(C.shop, { emissive: new THREE.Color('#e9a64f'), emissiveIntensity: .35 })), 0, 0, -.125);
+[[-.5, .5, .5], [.4, .5, .9], [1.6, .5, .6]].forEach(([x, y, h]) => put(front, card(rect(x, y, .55, h), ['#7a4b8a', '#3f6c8f', '#a8443a'][Math.floor(rnd() * 3)]), 0, 0, -.08)); // things in the window
+put(front, card(rect(-.9, .5, 3.6, .14), C.frame), 0, 0, -.05);
+// awning: stripes are separate strips on a folded sheet, with a scalloped flap
+const aw = new THREE.Group(); aw.position.set(-1.1, 3.0, T + .05); aw.rotation.x = -.95; front.add(aw);
+put(aw, card(rect(0, -1.1, 4.0, 1.1), '#f7f1e3'));
+for (let i = 0; i < 8; i += 2) put(aw, card(rect(i * .5, -1.1, .5, 1.1), '#b8362f'), 0, 0, T);
+const flap = new THREE.Group(); flap.position.set(0, -1.1, 2 * T); flap.rotation.x = .95; aw.add(flap);
+for (let i = 0; i < 8; i++) put(flap, card(scallops(.5, .32, .125), i % 2 ? '#f7f1e3' : '#b8362f'), i * .5, -.32, 0);
+// upper floors
+band(front, -W / 2, W, G - .02, .16);
+[0, 1, 2].forEach(i => {
+  const y = G + .55 + i * F;
+  [-2.2, 0, 2.2].forEach((cx, j) => windowAt(front, cx, y, .9, 1.75, { pediment: i === 0, ajar: i === 1 && j === 2, closed: i === 2 && j === 0 }));
+  if (i === 0) [-2.2, 0, 2.2].forEach(cx => balcony(front, cx, y + .02, 1.3));
+  if (i < 2) band(front, -W / 2, W, G + (i + 1) * F - .02, .08);
+});
+quoins(front, -W / 2, 1); quoins(front, W / 2, -1);
+// génoise: three rows of tile ends under the eave, each a layer further out
+for (let k = 0; k < 3; k++) put(front, card(scallops(W + .2 + k * .2, .26, .11), k % 2 ? C.tile2 : C.tile, .08 + k * .1), -W / 2 - .1 - k * .1, H - .78 + k * .26, .12 + k * .12);
+
+// side (seen in the three-quarter view): gable wall, closed shutters
+const side = new THREE.Group(); side.position.x = W / 2; side.rotation.y = Math.PI / 2; house.add(side);
+const ss = new THREE.Shape(); ss.moveTo(-D / 2, 0); ss.lineTo(D / 2, 0); ss.lineTo(D / 2, H); ss.lineTo(0, H + RISE); ss.lineTo(-D / 2, H); ss.closePath();
+[-1.05, 1.05].forEach(cx => [0, 1, 2].forEach(i => ss.holes.push(hole(cx - .4, G + .55 + i * F, .8, 1.6))));
+put(side, card(ss, C.side));
+put(side, card(rect(-D / 2, 0, D, .5), C.stone, .1), 0, 0, .1);
+band(side, -D / 2, D, G - .02, .16); [0, 1].forEach(i => band(side, -D / 2, D, G + (i + 1) * F - .02, .08));
+[-1.05, 1.05].forEach(cx => [0, 1, 2].forEach(i => windowAt(side, cx, G + .55 + i * F, .8, 1.6, { closed: (i + (cx > 0)) % 2 === 0 })));
+quoins(side, -D / 2, 1); quoins(side, D / 2, -1);
+// a blue enamel street sign on the corner, as on every street in Nice
+const sc = document.createElement('canvas'); sc.width = 512; sc.height = 160; const sg = sc.getContext('2d');
+sg.fillStyle = '#1f4f9c'; sg.fillRect(0, 0, 512, 160); sg.strokeStyle = '#fff'; sg.lineWidth = 8; sg.strokeRect(14, 14, 484, 132);
+sg.fillStyle = '#fff'; sg.textAlign = 'center'; sg.font = '600 40px Georgia'; sg.fillText('RUE DROITE', 256, 78); sg.font = 'italic 28px Georgia'; sg.fillText('Carriera Drecha', 256, 120);
+const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace;
+const sm = new THREE.MeshStandardMaterial({ map: st, roughness: .6 });
+const sign = new THREE.Mesh(new THREE.BoxGeometry(1.5, .47, T), [edge('#1f4f9c'), edge('#1f4f9c'), edge('#1f4f9c'), edge('#1f4f9c'), sm, face('#1f4f9c')]);
+sign.castShadow = true; sign.position.set(-D / 2 + 1, G + .15, T + .03); sign.rotation.z = .01; side.add(sign);
+
+// roof: rows of tiles, each row a separate scalloped strip lying over the one below
+const th = Math.atan(RISE / (D / 2)), OV = .55, slope = (D / 2 + OV) / Math.cos(th), ROWS = 13, step = slope / ROWS, LIFT = T * 1.05;
+[1, -1].forEach(sd => {
+  const X = new THREE.Vector3(sd, 0, 0), U = new THREE.Vector3(0, Math.sin(th), -sd * Math.cos(th)), N = new THREE.Vector3().crossVectors(X, U);
+  const qn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, U, N));
+  const E = new THREE.Vector3(-sd * (W + .8) / 2, H - OV * Math.tan(th), sd * (D / 2 + OV));
+  for (let i = 0; i < ROWS; i++) {
+    const strip = card(scallops(W + .8, step * 1.7, .17), i % 4 === 2 ? C.tile2 : C.tile);
+    strip.quaternion.copy(qn); strip.rotateZ(jit(.003));
+    strip.position.copy(E).addScaledVector(U, i * step).addScaledVector(N, (i + 1) * LIFT + .04);
+    house.add(strip);
+  }
+  // the roof's edge: a fascia strip under the first row
+  const fa = card(rect(0, -.18, W + .8, .2), C.tile2, .06); fa.quaternion.copy(qn); fa.position.copy(E).addScaledVector(N, .02); house.add(fa);
+});
+// ridge: a folded strip over the top
+const ridge = card(rect(-W / 2 - .45, -.17, W + .9, .34), C.tile2, .1); ridge.rotation.x = -Math.PI / 2; ridge.position.set(0, H + RISE + ROWS * LIFT / Math.cos(th) + .1, 0); house.add(ridge);
+// chimney
+const ch = new THREE.Group(); ch.position.set(1.8, H + .6, -.6); house.add(ch);
+const chim = new THREE.Mesh(new THREE.BoxGeometry(.6, 1.9, .6), [face(C.side), face(C.side), face('#d38f40'), face(C.side), face(C.wall), face(C.side)]); chim.castShadow = chim.receiveShadow = true; chim.position.y = .95; ch.add(chim);
+const cap = new THREE.Mesh(new THREE.BoxGeometry(.8, .1, .8), face(C.trim)); cap.position.y = 1.95; cap.castShadow = true; ch.add(cap);
+
+// ---- the ground: a board, a pavement laid on it, a cobbled street of cut pieces
+const ground = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, .08, 64), [face('#ebe2d1'), face('#ebe2d1'), face('#ebe2d1')]); ground.position.y = -.04; ground.receiveShadow = true; scene.add(ground);
+const pave = card(rect(-W / 2 - .9, -D / 2 - .9, W + 2.2, D + 1.8), '#d8cdb8', .08); pave.rotation.x = -Math.PI / 2; pave.position.y = .08; scene.add(pave);
+// the street: a grey sheet with a kerb laid on the pavement edge, cobbles in neat cut rows
+const street = card(rect(-8, D / 2 + .9, 16, 3.2), '#b9b3a8', .05); street.rotation.x = -Math.PI / 2; street.position.y = .05; scene.add(street);
+for (let r = 0; r < 6; r++) for (let i = 0; i < 26; i++) { const w = .5 + (((r * 7 + i * 3) % 5) * .04); const c = card(rect(0, 0, w - .06, .44), ['#c9c2b5', '#bfb7a9', '#cfc8bb'][(r + i) % 3], .03); c.rotation.x = -Math.PI / 2; c.rotation.z = jit(.03); c.position.set(-7.6 + i * .58 + (r % 2) * .29, .1, D / 2 + 1.05 + r * .5 + .44); scene.add(c) }
+const kerb = card(rect(-W / 2 - .9, 0, W + 2.2, .14), '#e4dccd', .14); kerb.position.set(0, .02, D / 2 + .92); scene.add(kerb);
+
+// ---- light: warm key from the upper left and in front, soft sky fill; never grey shadows
+scene.add(new THREE.HemisphereLight('#dfe9f2', '#c7ae8c', 1.1));
+const key = new THREE.DirectionalLight('#ffe2bd', 2.6); key.position.set(-9, 14, 10); key.castShadow = true;
+Object.assign(key.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 50 });
+key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -.0003; key.shadow.normalBias = .02; key.shadow.radius = 3; scene.add(key);
+const bounce = new THREE.DirectionalLight('#ffd7a8', .35); bounce.position.set(8, 2, 6); scene.add(bounce);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 6.4, 0); controls.enableDamping = true; controls.maxPolarAngle = 1.5; controls.minDistance = 6; controls.maxDistance = 45;
+const q = new URLSearchParams(location.search), v = (q.get('v') || '17,8,30').split(',').map(Number);
+camera.position.set(...v); controls.update();
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) });
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera) });
+window.__ready = true;
+</script>
+</body>
+</html>
