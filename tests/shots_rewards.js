@@ -2,9 +2,9 @@
 const {chromium}=require('playwright');const M=require('../app/data/meta.json');
 const out=process.argv[2]||'shots';require('fs').mkdirSync(out,{recursive:true});
 const book=[...new Set(M.lessons.flatMap(l=>l.items))];const N=book.length;
-// know the first 20% of the book minus one landmark, so the next right answer makes Visiteur and earns a postcard
+// know 119 places plus one landmark nearly known, so the next right answer makes Habitué (120) and earns a postcard
 const lm=book.filter(i=>M.items[i].t==='l');const last=lm[3];
-const kn=book.filter(i=>i!==last).slice(0,Math.ceil(.2*N)-1);
+const kn=book.filter(i=>i!==last).slice(0,119);
 const mem={};const t=Date.now();kn.forEach(i=>mem[i]={b:3,d:t+5*864e5,t:t-864e5});mem[last]={b:2,d:t-1000,t:t-2*864e5};
 (async()=>{const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
