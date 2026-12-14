@@ -353,7 +353,7 @@ function tagRoles(B, s) {
   if (s.terrace === undefined) by.set(tone('#d8cdb8').getHex(), 'roof');
   B.updateMatrixWorld(true); const v = new THREE.Vector3();
   B.traverse(o => { if (!o.isMesh) return; const m0 = Array.isArray(o.material) ? o.material[0] : o.material; if (!m0?.color) return; let r = by.get(m0.color.getHex());
-    if (!r) { let best = .03; by.forEach((role, hex) => { const c = new THREE.Color(hex), d = (c.r - m0.color.r) ** 2 + (c.g - m0.color.g) ** 2 + (c.b - m0.color.b) ** 2; if (d < best) { best = d; r = role } }) }   // shades of a colour (stone courses, panels) count as it
+    if (!r) { let best = .12; by.forEach((role, hex) => { const c = new THREE.Color(hex), d = (c.r - m0.color.r) ** 2 + (c.g - m0.color.g) ** 2 + (c.b - m0.color.b) ** 2; if (d < best) { best = d; r = role } }) }   // shades of a colour (stone courses, panels) count as it
     if (!r) return;
     if (r === 'wall') { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); g.boundingBox.getCenter(v); v.applyMatrix4(o.matrixWorld); if (v.y < s.G) r = 'ground' }
     o.userData.role = r });
