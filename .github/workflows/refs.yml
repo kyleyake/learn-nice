@@ -1,0 +1,30 @@
+# Reference photos from Wikimedia Commons for modelling buildings (pipeline/fetch_refs.py). Run by hand with searches.
+# Runs on GitHub's machines because Wikimedia blocks the cloud build machine. Commits pipeline/refs/ back to the branch.
+name: Reference photos
+on:
+  workflow_dispatch:
+    inputs:
+      queries:
+        description: 'Commons searches, separated by |'
+        required: true
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python3 pipeline/fetch_refs.py
+        env:
+          QUERIES: ${{ inputs.queries }}
+      - name: Commit the photos
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -d pipeline/refs ]; then git add pipeline/refs; fi
+          git diff --cached --quiet || git commit -m "Reference photos from Wikimedia Commons"
+          git push
