@@ -232,7 +232,7 @@ if (LAMP) {
   // (Kyle, 2026-12-14: moody but clear; every view should show the shapes: lit faces, shaded faces, soft shadows, nothing blown out)
   // one big soft lamp low at the front left rakes across the façades, a weak warm room light keeps the shade readable,
   // a cool light from behind outlines roofs and edges; filmic tone mapping rolls the pale walls off instead of clipping them
-  key.intensity = 0; key.castShadow = false; bounce.intensity = 0; scene.environmentIntensity = .12;
+  bounce.intensity = 0; scene.environmentIntensity = .12;
   scene.children.filter(o => o.isHemisphereLight).forEach(h => { h.intensity = .3; h.color.set('#a89880'); h.groundColor.set('#1e1610') });
   scene.background = new THREE.Color('#0a0705'); scene.fog = null;
   scene.traverse(o => { if (o.userData.table) o.visible = false });
@@ -240,15 +240,21 @@ if (LAMP) {
   // (Kyle: flat faces all lit the same) the lamp is close, so light falls off with distance (decay 2) and changes along each façade,
   // and its shade throws a soft uneven pattern, brighter and dimmer patches, like a real lampshade
   const LP = new THREE.Vector3(-120, 200, 70), LT = new THREE.Vector3(20, 0, 10), LD = LP.distanceTo(LT);
-  const lamp = new THREE.SpotLight('#ffe6c4', 5.3 * LD * LD, 0, 1.05, .9, 2); lamp.position.copy(LP); lamp.target.position.copy(LT); lamp.castShadow = true;
+  // (Kyle: still flat close up) small things need their own shadows: balconies, fins, cornices, window recesses. One shadow map
+  // over the whole table can't draw them, so the lamp's direction also drives the sun light whose shadow box follows the view
+  // (sharp, fine shadows at any zoom); the spotlight adds the falloff and the lampshade pattern, with only broad soft shadows of its own
+  key.color.set('#ffe6c4'); key.intensity = 2.6; kOff.copy(LP).sub(LT).normalize(); key.shadow.radius = 4; key.shadow.normalBias = .04; key.shadow.bias = -.0003;
+  const lamp = new THREE.SpotLight('#ffe6c4', 2.9 * LD * LD, 0, 1.05, .9, 2); lamp.position.copy(LP); lamp.target.position.copy(LT); lamp.castShadow = true;
   lamp.map = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
     g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512);
     const r = g.createRadialGradient(270, 250, 0, 256, 256, 256); r.addColorStop(0, '#fff'); r.addColorStop(.55, '#d8d8d8'); r.addColorStop(1, '#5a5a5a'); g.fillStyle = r; g.fillRect(0, 0, 512, 512);
     g.filter = 'blur(26px)';
     for (let i = 0; i < 14; i++) { const x = 60 + rnd() * 392, y = 60 + rnd() * 392, d = i % 3 === 0; g.globalAlpha = d ? .5 : .3; g.fillStyle = d ? '#000' : '#fff'; g.beginPath(); g.arc(x, y, 30 + rnd() * 60, 0, 7); g.fill() }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t })();
-  lamp.shadow.mapSize.set(PHONE ? 2048 : 4096, PHONE ? 2048 : 4096); lamp.shadow.bias = -.0004; lamp.shadow.normalBias = .09; lamp.shadow.radius = 7; lamp.shadow.blurSamples = 16; lamp.shadow.camera.near = 60; lamp.shadow.camera.far = 600;
-  const rim = new THREE.DirectionalLight('#b9c8de', .9); rim.position.set(160, 120, -220); rim.target.position.set(0, 0, 0);
+  lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.bias = -.0006; lamp.shadow.normalBias = .15; lamp.shadow.radius = 12; lamp.shadow.blurSamples = 16; lamp.shadow.camera.near = 60; lamp.shadow.camera.far = 600;
+  const rim = new THREE.DirectionalLight('#b9c8de', 1.1); rim.position.set(160, 120, -220); rim.target.position.set(0, 0, 0);
+  rim.castShadow = true; rim.shadow.mapSize.set(PHONE ? 1024 : 2048, PHONE ? 1024 : 2048); rim.shadow.radius = 5; rim.shadow.blurSamples = 12; rim.shadow.bias = -.0004; rim.shadow.normalBias = .05;
+  window.__rim = rim;   // faces turned from the lamp get this cool light, with its own shadows, so they show their fins and balconies too
   const side = new THREE.DirectionalLight('#ffd9b0', .75); side.position.set(200, 70, 160);   // a little warm light off the far wall, so the shaded side isn't flat
   scene.add(lamp, lamp.target, rim, rim.target, side, side.target);
   const st = document.createElement('style'); st.textContent = '#views button,#show{background:#1c1814cc;color:#e6dccb;border-color:#4a3f33}'; document.head.append(st);
@@ -264,10 +270,13 @@ if (LAMP && DIO) {
   const top = new THREE.Mesh(new THREE.BoxGeometry(2 * XA + 260, 6, ZEND - ZN + 320), new THREE.MeshStandardMaterial({ map: wood, roughness: 1, metalness: 0, envMapIntensity: 0 }));
   top.position.set(0, -5.32 - 3, (ZN + ZEND) / 2 + 40); top.receiveShadow = true; scene.add(top);
 }
-function sun() { if (LAMP) return;                                                      // the sun's shadow box follows the view, so close views get crisp shadows
+function sun() {                                                      // the sun's shadow box follows the view, so close views get crisp shadows
   const r = Math.max(25, Math.min(170, camera.position.distanceTo(controls.target) * .9)), sc = key.shadow.camera;
   key.target.position.copy(controls.target); key.position.copy(controls.target).addScaledVector(kOff, 300);
   if (sc.right !== r) { sc.left = sc.bottom = -r; sc.right = sc.top = r; sc.near = 50; sc.far = 600; sc.updateProjectionMatrix() }
+  const rim = window.__rim; if (rim) { const rc = rim.shadow.camera, d = rim.position.clone().sub(rim.target.position).normalize();
+    rim.target.position.copy(controls.target); rim.position.copy(controls.target).addScaledVector(d, 300);
+    if (rc.right !== r) { rc.left = rc.bottom = -r; rc.right = rc.top = r; rc.near = 50; rc.far = 600; rc.updateProjectionMatrix() } }
 }
 let fly = null;                                                      // view buttons: glide the camera to a preset
 const VIEWS = { 'Whole': [[70, 190, 250], [0, 0, 10]], 'Street': [[-27, 5.5, 40], [-28.5, 5, -40]], 'Palace': [[-38, 11, 100], [-62, 14, 79]], 'Roofs': [[-20, 65, 105], [-5, 16, 55]],
