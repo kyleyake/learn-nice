@@ -9,12 +9,16 @@ import json, time, urllib.request, urllib.parse
 
 UA = {'User-Agent': 'LearnNiceMapBuild/1.0 (https://github.com/kyleyake/learn-nice; tram lines for a study map)'}
 Q = '[out:json][timeout:120];rel(43.64,7.15,43.79,7.34)["route"="tram"];out body;>;out body qt;'
-for url in ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']:
+d = None
+for attempt in range(8):  # Overpass is often busy: try both servers, waiting longer each time
+    url = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'][attempt % 2]
     try:
         req = urllib.request.Request(url, data=urllib.parse.urlencode({'data': Q}).encode(), headers=UA)
         d = json.load(urllib.request.urlopen(req, timeout=200)); break
     except Exception as e:
-        print(url, e); time.sleep(20)
+        print(url, e); time.sleep(30 * (attempt + 1))
+if d is None:
+    raise SystemExit('Overpass did not answer')
 nodes = {e['id']: e for e in d['elements'] if e['type'] == 'node'}
 ways = {e['id']: e for e in d['elements'] if e['type'] == 'way'}
 rels = [e for e in d['elements'] if e['type'] == 'relation']
