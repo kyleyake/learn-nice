@@ -252,7 +252,7 @@ function dome(par, x, y, z, R, h, c = {}) {
 export function building(s) {
   const B = new THREE.Group(), { w, d } = s, H = s.G + s.n * s.F, sb = s.sbays ?? Math.max(1, Math.round(s.bays * d / w));
   const R = s.corner || 0;
-  const core = R ? slabFromPlan(plan(w - .3, d - .3, R - .15), H, DARK) : new THREE.Mesh(new THREE.BoxGeometry(w - .3, H, d - .3), face(DARK)); if (!R) core.position.y = H / 2; B.add(core);
+  const ci = V2 ? .6 : .3, core = R ? slabFromPlan(plan(w - ci, d - ci, R - ci / 2), H, DARK) : new THREE.Mesh(new THREE.BoxGeometry(w - ci, H, d - ci), face(DARK));   // v2 openings are deeper, so the core sits further back if (!R) core.position.y = H / 2; B.add(core);
   if (s.ground === 'arcade') {                                                      // the arcade: the shop wall set back, a shaded ceiling
     core.scale.y = (H - s.G) / H; core.position.y = s.G + (H - s.G) / 2;
     const low = new THREE.Mesh(new THREE.BoxGeometry(w - .3, s.G, d - 2.9), face(DARK)); low.position.set(0, s.G / 2, -1.3); B.add(low);
