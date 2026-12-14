@@ -121,6 +121,25 @@ def wood():
     Image.fromarray(np.clip(rough * 255, 0, 255).astype(np.uint8)).save(OUT + 'wood_rough.jpg', quality=90)
 
 
+def oak():
+    """light oak for the wooden people and cars (Kyle, 2026-12-14: "normal looking light wood ... more like oak", from his
+    photo of flat-sawn oak): honey colour, cathedral rings (arches along the grain), dark pore streaks, faint ray flecks.
+    One 512 tile, seamless both ways: the rings are an integer count of a field that grows by exactly 1 down the tile"""
+    y = np.arange(S)[:, None] / S; x = np.arange(S)[None, :] / S
+    f = y + .12 * ((np.cos(2 * np.pi * (x - .3)) + 1) / 2) ** 3 + .05 * ((np.cos(4 * np.pi * (x - .1)) + 1) / 2) ** 4 \
+        + band(200, 30, 0) * .02 + band(60, 6, 0) * .004
+    r = (f * 12) % 1
+    dash = np.clip(band(14, 1.2, 0) * .8 + .5, 0, 1)                         # the ring lines are broken into dashes of pores
+    late = np.exp(-((r - .8) / .035) ** 2) * dash + np.exp(-((r - .74) / .06) ** 2) * .35
+    pores = np.clip(band(40, .5, 0) - 1.1, 0, None) * .7                      # short open-pore streaks along the grain
+    fleck = np.clip(band(6, 1.5, 0) - 2.2, 0, None)
+    tone = .6 - late * .42 - pores * .25 + r * .14 + band(300, 80, 0) * .05 + fleck * .06
+    lo, hi = np.array([150, 104, 58]), np.array([222, 184, 138])
+    col = lo + (hi - lo) * np.clip(tone, 0, 1)[..., None]
+    Image.fromarray(np.clip(col, 0, 255).astype(np.uint8)).save(OUT + 'oak.jpg', quality=88)
+    Image.fromarray(np.clip(128 + norm(-late * .3 - pores) * 120, 0, 255).astype(np.uint8)).save(OUT + 'oak_bump.jpg', quality=90)
+
+
 if __name__ == '__main__':
     import sys
     if 'papers' in sys.argv:
@@ -130,4 +149,5 @@ if __name__ == '__main__':
           for ak, f in PAINTS.items():
               h2, m2, s2 = f(); h, m, s = P[pk]
               save(pk + '+' + ak, norm(h) * s + norm(h2) * s2, norm(m) * .4 + norm(m2), 4)
-    wood()
+    if 'oak' in sys.argv: oak()
+    else: wood()
