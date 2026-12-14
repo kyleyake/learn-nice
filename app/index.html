@@ -195,7 +195,11 @@ details.part summary .mute{font-weight:400;font-size:13px;margin-left:auto}
 .titlepage h2{font-size:28px;margin:0 0 8px}
 .story::first-letter{float:left;font-size:2.7em;line-height:.85;margin:4px 6px 0 0;color:var(--acc);font-family:'IM Fell English',Georgia,serif}
 .seal{width:46px;height:46px;display:block;margin:0 auto 4px;filter:drop-shadow(0 1px 1px #0004)}
-.rank{display:flex;gap:12px;align-items:center;margin:0 0 12px}.rank .sigil{width:54px;height:64px;flex:none;filter:drop-shadow(0 1px 1px #0003)}.rcard .sigil{width:150px;height:180px;filter:drop-shadow(0 3px 4px #0004)}.sigil.r4{animation:glint 3s ease-in-out infinite}@keyframes glint{50%{filter:drop-shadow(0 0 8px #f2c94c) drop-shadow(0 3px 4px #0004)}}.rank>div{flex:1}.rank small{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.rank b{display:block;font-size:20px;line-height:1.2}.rank span{display:block;margin:2px 0 0}details.grp:last-of-type{border-bottom:1px solid var(--line)}details.grp:last-of-type+p{border-top:1px solid var(--line);margin-top:6px;padding-top:12px}
+.rank{display:flex;gap:12px;align-items:center;margin:0 0 12px}.rank .sigil{width:54px;height:64px;flex:none;filter:drop-shadow(0 1px 1px #0003)}.rcard .sigil{width:150px;height:180px;filter:drop-shadow(0 3px 4px #0004)}.sigil.r4{animation:glint 3s ease-in-out infinite}@keyframes glint{50%{filter:drop-shadow(0 0 8px #f2c94c) drop-shadow(0 3px 4px #0004)}}.rank>div{flex:1}.rank small{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.grpbtn{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:44px;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;color:inherit;font:inherit;cursor:pointer}.grpbtn b{font-size:17px}.grpbtn span{font-size:13px;color:var(--mute)}.grpbtn:disabled{opacity:.55}
+.qtl .qt{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.qt .seal{width:40px;height:40px;flex:none}.qt>div{flex:1}.qt b{display:block}.qt span{font-size:13px;color:var(--mute)}
+.pinl{list-style:none;padding:0;margin:0 0 10px}.pinl li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.pinl li>div{flex:1}.pinl b,.pinl span{display:block}
+.cross{position:fixed;width:44px;height:44px;margin:-22px 0 0 -22px;z-index:3;pointer-events:none;background:linear-gradient(var(--ink),var(--ink)) center/2px 100% no-repeat,linear-gradient(var(--ink),var(--ink)) center/100% 2px no-repeat;border-radius:50%;box-shadow:0 0 0 3px #fbf6eaaa}
+.rank b{display:block;font-size:20px;line-height:1.2}.rank span{display:block;margin:2px 0 0}details.grp:last-of-type{border-bottom:1px solid var(--line)}details.grp:last-of-type+p{border-top:1px solid var(--line);margin-top:6px;padding-top:12px}
 .rankup{position:fixed;inset:0;z-index:20;background:#0006;display:flex;align-items:center;justify-content:center;padding:24px}.rcard{background:var(--card);border-radius:14px;padding:22px;text-align:center;max-width:320px;width:100%;animation:rpop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes rpop{from{transform:scale(1.4) rotate(-6deg);opacity:0}}.rcard small{letter-spacing:.12em;text-transform:uppercase;opacity:.7}.rcard h2{margin:4px 0 8px}
 .pcnew{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid #d8c9ae;border-radius:10px;padding:8px 14px 8px 8px;box-shadow:0 8px 24px #0004;font:inherit;color:inherit;text-align:left;animation:pcin .5s cubic-bezier(.2,1.4,.4,1);transition:opacity .5s}.pcnew.out{opacity:0}.pcnew img{width:66px;height:44px;object-fit:cover;filter:sepia(.45) saturate(.8);border:2px solid #fbf6ea;box-shadow:0 0 0 1px #cbb896}.pcnew small{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.7}@keyframes pcin{from{transform:translate(-50%,120%) rotate(-6deg)}}
 .pcq{display:flex;justify-content:space-between;align-items:baseline}.album{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}.pcs{aspect-ratio:3/2;border-radius:3px;position:relative;overflow:hidden;border:none;padding:0;font:inherit}.pcs.got img{width:100%;height:100%;object-fit:cover;filter:sepia(.45) saturate(.8) contrast(1.04);display:block}.pcs.got{box-shadow:0 0 0 1px #cbb896,0 2px 4px #0002;background:#fbf6ea;padding:3px}.pcs.got span{position:absolute;left:3px;right:3px;bottom:3px;padding:10px 4px 3px;font-size:11px;font-style:italic;color:#fff;background:linear-gradient(#0000,#0008);text-align:left;line-height:1.15}.pcs.no{background:repeating-linear-gradient(45deg,#f3ead8 0 6px,#efe4cf 6px 12px);box-shadow:0 0 0 1px #d8c9ae;display:flex;align-items:center;justify-content:center;color:#a89580;font-style:italic}
@@ -233,8 +237,8 @@ const synced=()=>{if(window.NBHSync)NBHSync.changed()};
 const save=()=>{store(KEY,mem);synced()};
 const RKEY='nicebyheart.reset';let RESET=0;try{RESET=+localStorage.getItem(RKEY)||0}catch(e){}
 const QCOL=['#e07a5f','#3d85c6','#5fa37f','#e0a93b','#9b72cf','#3fa7b5'];
-const KIND={history:['Monument','#8a5a2b'],civic:['Public building','#41607a'],beach:['Beach','#c08a2e'],museum:['Museum','#7a4bb3'],church:['Church','#b34b6a'],station:['Station','#0d3b5e'],park:['Park','#3e8e4e'],market:['Market','#d9822b'],hotel:['Hotel','#c0504d'],view:['Viewpoint','#2f7f6f'],port:['Port','#2b7bb9'],culture:['Culture','#8a5a2b'],shop:['Shopping','#d14d8a'],stadium:['Stadium','#2c6e49'],airport:['Airport','#41607a']};
-const ICON={history:'<path d="M5 20h14M7 20V10M17 20V10M5 10h14l-7-6z"/>',civic:'<path d="M4 20h16M5 10h14M12 4l8 6H4zM7 10v10M12 10v10M17 10v10"/>',beach:'<path d="M4 20c3-2 5-2 8 0s5 2 8 0M12 4v12M6 9a6 6 0 0 1 12 0z"/>',museum:'<path d="M5 9h14M6 9v7M10 9v7M14 9v7M18 9v7M4 17h16M12 5l8 3H4z"/>',church:'<path d="M12 3v6M9 6h6M6 20v-8l6-3 6 3v8z"/>',station:'<rect x="7" y="4" width="10" height="12" rx="3"/><path d="M7 11h10M9 19l-2 2M15 19l2 2M9.5 14h0M14.5 14h0"/>',park:'<path d="M12 20v-6M12 4c-4 0-6 3-6 6s3 4 6 4 6-1 6-4-2-6-6-6z"/>',market:'<path d="M4 9h16l-2 10H6zM8 9l4-5 4 5"/>',hotel:'<path d="M4 18V7M4 14h16v4M20 14v-2a3 3 0 0 0-3-3h-6v5M7.5 11.5h0"/>',view:'<path d="M3 19l6-9 4 5 3-3 5 7z"/>',port:'<path d="M12 4v16M8 8h8M5 13c0 4 3 7 7 7s7-3 7-7"/>',culture:'<path d="M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.2 7 19l1.2-5.6L4 9.6 9.6 9z"/>',shop:'<path d="M6 8h12l-1 12H7zM9 8V6a3 3 0 0 1 6 0v2"/>',stadium:'<ellipse cx="12" cy="12" rx="8" ry="5"/><path d="M4 12h16M12 7v10"/>',airport:'<path d="M3 14l18-6-2 4-8 2-3 5-2-1 1-4-4 1z"/>'};
+const KIND={history:['Monument','#8a5a2b'],civic:['Public building','#41607a'],beach:['Beach','#c08a2e'],museum:['Museum','#7a4bb3'],church:['Church','#b34b6a'],station:['Station','#0d3b5e'],park:['Park','#3e8e4e'],market:['Market','#d9822b'],hotel:['Hotel','#c0504d'],view:['Viewpoint','#2f7f6f'],port:['Port','#2b7bb9'],culture:['Culture','#8a5a2b'],shop:['Shopping','#d14d8a'],stadium:['Stadium','#2c6e49'],airport:['Airport','#41607a'],tram:['Tram stop','#9e2b25']};
+const ICON={tram:'<path d="M8 4h8M12 4v3M7 7h10v9H7zM7 12h10M9 16l-2 4M15 16l2 4"/>',history:'<path d="M5 20h14M7 20V10M17 20V10M5 10h14l-7-6z"/>',civic:'<path d="M4 20h16M5 10h14M12 4l8 6H4zM7 10v10M12 10v10M17 10v10"/>',beach:'<path d="M4 20c3-2 5-2 8 0s5 2 8 0M12 4v12M6 9a6 6 0 0 1 12 0z"/>',museum:'<path d="M5 9h14M6 9v7M10 9v7M14 9v7M18 9v7M4 17h16M12 5l8 3H4z"/>',church:'<path d="M12 3v6M9 6h6M6 20v-8l6-3 6 3v8z"/>',station:'<rect x="7" y="4" width="10" height="12" rx="3"/><path d="M7 11h10M9 19l-2 2M15 19l2 2M9.5 14h0M14.5 14h0"/>',park:'<path d="M12 20v-6M12 4c-4 0-6 3-6 6s3 4 6 4 6-1 6-4-2-6-6-6z"/>',market:'<path d="M4 9h16l-2 10H6zM8 9l4-5 4 5"/>',hotel:'<path d="M4 18V7M4 14h16v4M20 14v-2a3 3 0 0 0-3-3h-6v5M7.5 11.5h0"/>',view:'<path d="M3 19l6-9 4 5 3-3 5 7z"/>',port:'<path d="M12 4v16M8 8h8M5 13c0 4 3 7 7 7s7-3 7-7"/>',culture:'<path d="M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.2 7 19l1.2-5.6L4 9.6 9.6 9z"/>',shop:'<path d="M6 8h12l-1 12H7zM9 8V6a3 3 0 0 1 6 0v2"/>',stadium:'<ellipse cx="12" cy="12" rx="8" ry="5"/><path d="M4 12h16M12 7v10"/>',airport:'<path d="M3 14l18-6-2 4-8 2-3 5-2-1 1-4-4 1z"/>'};
 const CORE=new Set();let M,D,R,Q,QL,CITY,LM,map,screen='home',sess=null,show3d=true,allLabels=false,mins=false;
 
 // ---------- ink: streets you know are inked in; a street being learned is drawn by ink running along it
@@ -273,7 +277,8 @@ function seal(letter,col,earned){
   const n=22,pts=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=i%2?44:47+((i*7)%3);pts.push((50+r*Math.cos(a)).toFixed(1)+','+(50+r*Math.sin(a)).toFixed(1))}
   return earned?'<svg viewBox="0 0 100 100" class="seal"><polygon points="'+pts.join(' ')+'" fill="'+col+'"/><circle cx="50" cy="50" r="33" fill="none" stroke="#0003" stroke-width="3"/><circle cx="50" cy="50" r="29" fill="none" stroke="#fff4" stroke-width="1.5"/><text x="50" y="62" text-anchor="middle" font-family="IM Fell English,Georgia,serif" font-size="36" fill="#fff8">'+letter+'</text></svg>'
    :'<svg viewBox="0 0 100 100" class="seal"><circle cx="50" cy="50" r="40" fill="none" stroke="#7a6a5888" stroke-width="2" stroke-dasharray="5 5"/></svg>'}
-const badgeOf=q=>{const p=qPct(q);return BADGE.find(b=>p>=b[0])||null};
+// a quartier's seal is earned only by passing its test (DAYS.s: quartier id -> time passed)
+const badgeOf=q=>DAYS.s&&DAYS.s[q]?[1,'Sealed','#9e2b25']:null;
 function badgeLevels(id){const it=item(id);if(!it)return{};const qs=it.t==='q'?[id]:it.t==='l'?[it.q]:(it.q||[]).slice(0,1);const o={};qs.forEach(q=>{if(q!=null){const b=badgeOf(q);o[q]=b?b[1]:''}});return o}
 function badgeToast(id,before){const after=badgeLevels(id);for(const q in after)if(after[q]&&after[q]!==before[q]){const b=BADGE.find(x=>x[1]===after[q]);stamp(seal(qn(+q)[0],b[2],true),qn(+q)+' sealed')}}
 function stamp(svg,t){const el=document.createElement('div');el.className='stamp';el.innerHTML=svg+'<b>'+esc(t)+'</b>';document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),2600);setTimeout(()=>el.remove(),3200)}
@@ -320,7 +325,7 @@ function toast(t,ms=2600){document.querySelectorAll('.toast').forEach(e=>e.remov
 let PHOTOS={};
 const PCK='nicebyheart.pc';let PC={};try{PC=JSON.parse(localStorage.getItem(PCK)||'{}')}catch(e){}
 const MONTHS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
-const pcIds=()=>book().filter(i=>item(i)&&item(i).t==='l');
+const pcIds=()=>book().filter(i=>item(i)&&item(i).t==='l'&&item(i).k!=='tram');  // tram stops earn no postcard
 const pcImg=id=>'postcards/'+(PHOTOS[id]?'':'v/')+id+'.jpg'+DV;
 function pcEarn(id){if(!PC[id]){PC[id]=Date.now();store(PCK,PC)}
   const el=document.createElement('button');el.className='pcnew';el.innerHTML='<img src="'+pcImg(id)+'" alt=""><span><small>New postcard</small>'+esc(item(id).n)+'</span>';
@@ -512,8 +517,12 @@ function addLayers(){
   map.addLayer({id:'lmring',type:'circle',source:'lm',filter:['==',['get','id'],-1],paint:{'circle-radius':26,'circle-color':'rgba(255,106,61,.18)','circle-stroke-color':'#ff6a3d','circle-stroke-width':3,'circle-pitch-alignment':'map'}});
   const lmLayout=(extra)=>({'icon-image':['concat','pin-',['get','k']],'icon-anchor':'bottom','icon-size':['interpolate',['linear'],['zoom'],11,.62,15,.9],'text-field':['get','n'],'text-font':['NotoSansMedium'],'text-size':12,'text-anchor':'top','text-offset':[0,.15],'text-optional':true,'text-max-width':9,'symbol-sort-key':['get','tier'],'icon-padding':1,...extra});
   const lmPaint={'text-color':'#0d3b5e','text-halo-color':'#ffffff','text-halo-width':1.8};
-  [['lm3',15],['lm2',13.6],['lm1',0]].forEach(([id,mz])=>map.addLayer({id,type:'symbol',source:'lm',minzoom:mz,filter:['==',['get','tier'],+id[2]],layout:lmLayout({}),paint:lmPaint}));
+  [['lm9',13.8],['lm3',15],['lm2',13.6],['lm1',0]].forEach(([id,mz])=>map.addLayer({id,type:'symbol',source:'lm',minzoom:mz,filter:['==',['get','tier'],+id[2]],layout:lmLayout({}),paint:lmPaint}));
   map.addLayer({id:'lmhot',type:'symbol',source:'lm',filter:['==',['get','id'],-1],layout:lmLayout({'icon-size':1.25,'icon-allow-overlap':true,'text-allow-overlap':true,'icon-ignore-placement':true}),paint:{...lmPaint,'text-color':'#b33a12'}});
+  // my places: small ink pins with their names
+  map.addSource('mypins',{type:'geojson',data:pinsGeo()});
+  map.addLayer({id:'mypin',type:'circle',source:'mypins',paint:{'circle-radius':['interpolate',['linear'],['zoom'],11,4,16,8],'circle-color':THEME.ink,'circle-stroke-color':'#fbf6ea','circle-stroke-width':2.5,'circle-pitch-alignment':'map'}});
+  map.addLayer({id:'mypinl',type:'symbol',source:'mypins',layout:{'text-field':['get','n'],'text-font':['NotoSansMedium'],'text-size':13,'text-offset':[0,1.1],'text-anchor':'top','text-allow-overlap':true},paint:{'text-color':THEME.ink,'text-halo-color':'#fbf6ea','text-halo-width':2}});
   map.moveLayer('qlab','lmhot');  // quartier names win over street and landmark labels (they were hidden in the centre)
 }
 function maskOf(g){
@@ -535,10 +544,10 @@ function patternImages(){
   try{if(!map.hasImage('palm'))map.addImage('palm',h.getImageData(0,0,40,56),{pixelRatio:2})}catch(e){}
 }
 function loadPins(){patternImages();return Promise.all(Object.keys(KIND).map(k=>new Promise(res=>{const img=new Image(68,84);img.onload=()=>{try{if(!map.hasImage('pin-'+k))map.addImage('pin-'+k,img,{pixelRatio:2})}catch(e){}res()};img.onerror=()=>res();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(PINSVG(k))})))}
-const LMLAYERS=['lmhot','lm1','lm2','lm3'];
+const LMLAYERS=['lmhot','lm1','lm2','lm3','lm9'];
 function pinMode(mode,dimIds){
   const tf=mode==='label'?['case',['in',['get','id'],['literal',[hideId,...hideLm]]],'',['get','n']]:'';
-  ['lm1','lm2','lm3'].forEach(l=>{map.setLayoutProperty(l,'text-field',tf);map.setPaintProperty(l,'icon-opacity',dimIds?['case',['in',['get','id'],['literal',dimIds]],1,.35]:mode==='dim'?.35:1)});
+  ['lm1','lm2','lm3','lm9'].forEach(l=>{map.setLayoutProperty(l,'text-field',tf);map.setPaintProperty(l,'icon-opacity',dimIds?['case',['in',['get','id'],['literal',dimIds]],1,.35]:mode==='dim'?.35:1)});
 }
 
 // ---------- view state
@@ -631,7 +640,7 @@ const BMK='nicebyheart.bookmark';let BM=null;try{BM=JSON.parse(localStorage.getI
 function setBM(li,k){BM={li,k,t:Date.now()};store(BMK,BM);synced()}
 const chap=li=>'Chapter '+(li+1);
 function render(html){if(screen!=='walk')stopWalk();else hudOff();bizPop(null);body.innerHTML=html;$('#sheet').classList.remove('min');body.scrollTop=0}
-function goHome(){
+function goHome(){document.querySelectorAll('.cross').forEach(e=>e.remove());
   hideId=-1;screen='home';sess=null;clearHL();view({labels:'all',qlab:true,pins:'label'});if(window.__dio)__dio(true);
   const coreIds=[...CORE];const kn=coreIds.filter(known).length,lrn=Object.keys(mem).filter(k=>item(k)&&!known(k)).length,dn=due().length;
   const next=M.lessons.find(L=>lessonPct(L)<100);
@@ -641,25 +650,21 @@ function goHome(){
   const parts=[1,2,3,4].map(pt=>{const ls=M.lessons.filter(L=>(L.pt||1)===pt);if(!ls.length)return'';const done=ls.filter(L=>lessonPct(L)===100).length;
     return '<details class="part"'+(pt===curPart?' open':'')+'><summary><small>'+PARTS[pt][0]+'</small> '+PARTS[pt][1]+' <span class="mute">'+done+'/'+ls.length+' chapters</span></summary>'+(pt>curPart?'<p class="mute small">Best after '+PARTS[curPart][0]+'. You can still open any chapter.</p>':'')+ls.map(row).join('')+'</details>'}).join('');
   const t=today(),g=DAYS.goal,st=streak(),mis=Object.keys(mem).filter(k=>item(k)&&lvl(k)===0);
-  const rv=new Set([...due(),...mis]).size;
+  const rv=new Set([...due(),...mis]).size,pr=practiceIds();
   render(
    rankBox()+
    (bm?'<div class="bookmark"><small>'+(bm.k>=0?'Continue reading':'Next chapter')+'</small><b>'+chap(bm.li)+': '+esc(M.lessons[bm.li].t)+'</b>'+(bm.k>=0?'<span class="mute">page '+(bm.k+1)+' of '+M.lessons[bm.li].items.length+'</span>':'')+'<button class="btn wide" data-learn="'+bm.li+'" data-k="'+bm.k+'">'+(bm.k>=0?'Open at the bookmark':'Begin')+'</button></div>':'')+
    '<p class="todayline">Today <b>'+Math.min(t,g)+' / '+g+'</b> answers'+(st?' · '+st+'-day streak':'')+(t>=g?' · goal reached':'')+'</p>'+
    '<h3>Learn</h3><p class="mute small">Each chapter is a short walk: read each place on the map, then take the quiz. The main roads and places come first, the small lanes last.</p>'+parts+
-   '<details class="part grp"'+(rv?' open':'')+'><summary>Review'+(rv?' <span class="cnt">('+rv+')</span>':'')+'</summary><div class="modes">'+
-   '<button class="mode" id="review"'+(dn?'':' disabled')+'><b>Due now</b><span>'+(dn?Math.min(dn,15)+' places to see again today':'Nothing due. Come back tomorrow.')+'</span></button>'+
-   '<button class="mode" id="mistakes"'+(mis.length?'':' disabled')+'><b>Mistakes</b><span>'+(mis.length?mis.length+' place'+(mis.length>1?'s':'')+' you missed last time':'No mistakes to fix.')+'</span></button></div></details>'+
+   '<button class="grpbtn" id="practice"'+(pr.length?'':' disabled')+'><b>Practice'+(rv?' <span class="cnt">('+rv+')</span>':'')+'</b><span>'+(rv?rv+' place'+(rv>1?'s':'')+' to see again: due today, then the ones you missed':pr.length?'Nothing due. Practise the places you’re still learning':'Read a chapter first')+'</span></button>'+
    '<details class="part grp"><summary>Games</summary><div class="modes">'+
-   '<button class="mode" data-free="find"><b>Find it</b><span>Read the street sign, tap it on the map</span></button>'+
-   '<button class="mode" data-free="name"><b>Name it</b><span>Something lights up, say what it is</span></button>'+
-   '<button class="mode" data-free="where"><b>Where am I?</b><span>Street-level 3D, no names</span></button>'+
-   '<button class="mode" data-free="lead"><b>Where does it lead?</b><span>Follow a street to its end: what does it become?</span></button>'+
-   '<button class="mode" data-free="route"><b>Lost tourist</b><span>Give the whole way there, street by street</span></button></div></details>'+
+   '<button class="mode" data-free="route"><b>Lost tourist</b><span>Give the whole way there, street by street</span></button>'+
+   '<button class="mode" data-free="qtests"><b>Quartier tests</b><span>No hints. Pass to earn the quartier’s seal ('+Object.keys(DAYS.s||{}).length+' of '+(window.BOOKQ||[]).length+')</span></button></div></details>'+
    '<details class="part grp"><summary>Your Nice</summary><div class="modes">'+
    '<button class="mode" data-free="explore"><b>Explore</b><span>Tap, search or walk any street</span></button>'+
+   '<button class="mode" data-free="pins"><b>My places</b><span>'+((DAYS.p||[]).length?(DAYS.p||[]).map(x=>esc(x.n)).join(', '):'Pin your home, work and favourite spots')+'</span></button>'+
    '<button class="mode" data-free="cards"><b>Postcards</b><span>'+pcIds().filter(known).length+' of '+pcIds().length+' landmarks collected</span></button>'+
-   '<button class="mode" data-free="progress"><b>Progress</b><span>Your inked map, seals and backup</span></button></div></details>'+
+   '<button class="mode" data-free="progress"><b>Progress</b><span>Your inked map, counts and backup</span></button></div></details>'+
    CREDITS);
   frame(CORE_B,{pitch:42,bearing:-10,maxZoom:14});
 }
@@ -675,9 +680,8 @@ body.addEventListener('click',e=>{
   if(b.dataset.learn){const li=+b.dataset.learn;return learn(li,b.dataset.k!=null?+b.dataset.k:(BM&&BM.li===li?BM.k:-1))}
   if(b.dataset.pc)return pcShow(+b.dataset.pc);
   if(b.dataset.quiz)return quiz(M.lessons[+b.dataset.quiz].items,'Lesson '+(+b.dataset.quiz+1),+b.dataset.quiz);
-  if(b.dataset.free){const f=b.dataset.free;if(f==='explore')return explore();if(f==='progress')return progress();if(f==='cards')return postcards();if(f==='route')return routeStart();if(f==='where')return whereStart();if(f==='lead')return leadStart();return freePlay(f)}
-  if(b.id==='mistakes')return quiz(Object.keys(mem).filter(k=>item(k)&&lvl(k)===0).map(Number).sort(()=>Math.random()-.5).slice(0,15),'Mistakes',-1);
-  if(b.id==='review')return quiz(due().map(Number).sort(()=>Math.random()-.5).slice(0,15),'Review',-1);
+  if(b.dataset.free){const f=b.dataset.free;if(f==='explore')return explore();if(f==='progress')return progress();if(f==='cards')return postcards();if(f==='route')return routeStart();if(f==='qtests')return qtests();if(f==='pins')return pinsScreen();return}
+  if(b.id==='practice')return quiz(practiceIds(),'Practice',-1);
 });
 
 // ----- learn (guided tour)
@@ -710,16 +714,15 @@ function chapterPage(li){
 }
 
 // ----- quiz session
-function quiz(ids,title,li,forced){
+function quiz(ids,title,li,forced,exam){
   if(!ids.length)return goHome();
-  sess={ids:[...ids],queue:ids.slice().sort(()=>Math.random()-.5),title,li,done:0,right:0,wrong:new Set(),forced,total:ids.length,bounds:boundsOf(ids)};
+  sess={ids:[...ids],queue:ids.slice().sort(()=>Math.random()-.5),title,li,done:0,right:0,wrong:new Set(),forced,exam,total:ids.length,bounds:boundsOf(ids)};
   ask();
 }
-function freePlay(kind){
-  // studied lessons first, else the first lesson
-  const started=M.lessons.filter(L=>L.items.some(seen));const pool=(started.length?started:[M.lessons[0]]).flatMap(L=>L.items);
-  quiz(pool.sort(()=>Math.random()-.5).slice(0,12),kind==='find'?'Find it':'Name it',-1,kind);
-}
+// Practice: what's due first, then places missed last time, then the ones still being learned (never re-asks known places early)
+function practiceIds(n=15){const now=Date.now(),ks=Object.keys(mem).filter(k=>item(k)),d=ks.filter(k=>mem[k].d<=now).sort((a,b)=>mem[a].d-mem[b].d),D=new Set(d);
+  const mi=ks.filter(k=>!D.has(k)&&lvl(k)===0),wk=ks.filter(k=>!D.has(k)&&lvl(k)>0&&lvl(k)<3).sort((a,b)=>lvl(a)-lvl(b)||mem[a].d-mem[b].d);
+  return [...d,...mi,...wk].slice(0,n).map(Number)}
 let Qcur=null,answered=false,hints=0;
 // a neighbourhood-sized box (about 1.3 km) that contains part of the target, not centred on it
 function findBox(id){
@@ -747,8 +750,8 @@ function ask(){
   if(kind==='find'){
     view({labels:'known',qlab:it.t!=='q',pins:it.t==='l'?'nolabel':'label',bld:.6,quiz:true});
     frame(it.t==='q'?sess.bounds:findBox(id),{pitch:32,bearing:-8,maxZoom:16});
-    render(head+'<p class="ask">'+(it.t==='s'?'Tap this street on the map':it.t==='q'?'Tap inside this quartier':'Tap this landmark')+'</p>'+(it.t==='s'?'<div class="row" style="flex-wrap:nowrap;margin:4px 0 6px">'+sign(it.n)+'</div>':'<p class="target">'+esc(it.n)+'</p>')+'<div id="out"></div><div class="row"><button class="btn alt" id="hint">Hint</button><button class="btn alt" id="skip">Show me</button></div>');
-    $('#hint').onclick=hint;$('#skip').onclick=()=>resolve(false,null,true);
+    render(head+'<p class="ask">'+(it.t==='s'?'Tap this street on the map':it.t==='q'?'Tap inside this quartier':'Tap this landmark')+'</p>'+(it.t==='s'?'<div class="row" style="flex-wrap:nowrap;margin:4px 0 6px">'+sign(it.n)+'</div>':'<p class="target">'+esc(it.n)+'</p>')+'<div id="out"></div><div class="row">'+(sess.exam?'':'<button class="btn alt" id="hint">Hint</button>')+'<button class="btn alt" id="skip">'+(sess.exam?'I don’t know':'Show me')+'</button></div>');
+    if($('#hint'))$('#hint').onclick=hint;$('#skip').onclick=()=>resolve(false,null,true);
   }else{
     view({labels:'known',qlab:it.t!=='q',pins:it.t==='l'?'nolabel':'label',bld:.6,quiz:true});
     hl(id,false);frameItem(id,{pitch:45,maxZoom:16});
@@ -808,15 +811,15 @@ function resolve(ok,ll,gaveUp,picked){
       frame(b,{pitch:30,maxZoom:16.5});
     }else{msg='<div class="fb bad">'+(Qcur.kind==='name'?'It’s ':'Here it is: ')+esc(it.n)+'.</div>';frameItem(id,{pitch:40})}
     // ask again later in this session
-    sess.queue.splice(Math.min(3,sess.queue.length),0,id);
+    if(!sess.exam)sess.queue.splice(Math.min(3,sess.queue.length),0,id);
   }
-  sess.queue.shift();if(ok)sess.done++;
+  sess.queue.shift();if(ok||sess.exam)sess.done++;
   $('#out').innerHTML=msg+facts(it)+'<button class="btn wide" id="next">'+(sess.queue.length?'Next':'See results')+'</button>';
   $('#next').onclick=ask;
   $('#next').scrollIntoView({block:'nearest'});
 }
 function summary(){
-  clearHL();
+  clearHL();if(sess.exam)return examEnd();
   const w=[...sess.wrong];
   render('<h2>'+(w.length?'Done, '+w.length+' to keep practising':'Perfect round')+'</h2><p class="mute">'+esc(sess.title)+' · '+sess.total+' places</p>'+(w.length?'<ul class="facts">'+w.map(i=>'<li>'+esc(qn(i))+'</li>').join('')+'</ul>':'<p>Everything stuck first time. These come back for review in a day, then less and less often.</p>')+
    '<div class="row">'+(w.length?'<button class="btn acc" id="again">Practise these '+w.length+'</button>':'')+(sess.li>=0&&M.lessons[sess.li+1]?'<button class="btn" id="nextl">Next lesson</button>':'')+'<button class="btn alt" id="hm">Home</button></div>');
@@ -855,19 +858,19 @@ function progress(){
   pinMode('label',Object.keys(mem).filter(known).map(Number));
   const per=M.lessons.filter(L=>!L.auto&&!L.lm).map(L=>'<li>'+esc(L.t)+' <b style="float:right">'+lessonPct(L)+'%</b></li>').join('');
   const qs=Q.features.map(f=>f.properties.id).filter(q=>!window.BOOKQ||BOOKQ.includes(q)).sort((a,b)=>qPct(b)-qPct(a)||qn(a).localeCompare(qn(b)));
-  const badges='<div class="badges">'+qs.map(q=>{const b=badgeOf(q),p=Math.round(qPct(q)*100);return '<button class="badge" data-q="'+q+'">'+seal(qn(q)[0],b?b[2]:'',!!b)+'<b>'+esc(qn(q))+'</b><span>'+p+'%'+(b?' · '+b[1]:'')+'</span></button>'}).join('')+'</div>';
+  const badges='<div class="badges">'+qs.map(q=>{const b=badgeOf(q),p=Math.round(qPct(q)*100);return '<button class="badge" data-q="'+q+'">'+seal(qn(q)[0],b?b[2]:'',!!b)+'<b>'+esc(qn(q))+'</b><span>'+p+'% known'+(b?' · sealed':p>=60?' · test open':'')+'</span></button>'}).join('')+'</div>';
   const gl=DAYS.goal,st=streak(),coreIds=[...CORE],kn=coreIds.filter(known).length,lrn=Object.keys(mem).filter(k=>item(k)&&!known(k)).length,bk=bookKnown();
   render('<h2>Your Nice so far</h2>'+
    '<div class="today"><div class="tstats"><div><b>'+bk+'<small> / '+book().length+'</small></b><span>places known</span></div><div><b>'+kn+'<small> / '+coreIds.length+'</small></b><span>of Part I</span></div><div><b>'+lrn+'</b><span>learning</span></div></div>'+
    '<p class="mute small" style="margin:8px 0 0">Known: right twice, on different days. Learning: seen, not known yet.</p>'+
    '<div class="trow" style="margin-top:8px"><span>Daily goal'+(st?' · '+st+'-day streak':'')+'</span><label>Answers <select id="goalsel">'+[10,20,40].map(n=>'<option'+(n===gl?' selected':'')+'>'+n+'</option>').join('')+'</select></label></div></div>'+
    '<p class="mute small">Streets you know are inked into the map.</p><div class="legend"><span><i style="background:#16a06a"></i>Known</span><span><i style="background:#f2b544"></i>Learning</span><span><i style="background:#e5484d"></i>Missed</span><span><i style="background:#fff;border:1px solid #ccc"></i>Not yet</span></div><div id="info"></div>'+
-   '<h3>Quartier seals</h3><p class="mute">Know a quartier’s streets and landmarks to earn its wax seal: brown at 25%, grey at 60%, red at 100%.</p>'+badges+
+   '<h3>Quartier seals</h3><p class="mute">Pass a quartier’s test to earn its wax seal. A test opens when you know 60% of the quartier; tap a seal to take it.</p>'+badges+
    '<h3>Lessons</h3><ul class="facts">'+per+'</ul>'+
    (window.NBHSync&&NBHSync.state().configured?'<h3>Sync across devices</h3><div id="sync"></div>':'')+
    '<h3>'+(window.NBHSync&&NBHSync.state().configured?'Or back up with a code':'Back up or move to a new phone')+'</h3><p class="mute">Copy this code somewhere safe, then paste it here on the new phone.</p><div class="row"><button class="btn" id="exp">Make backup code</button><button class="btn alt" id="imp">Restore from code</button></div><div id="bk"></div>'+
    '<div class="row" style="margin-top:14px"><button class="btn alt" id="hm">Home</button><button class="btn alt" id="reset">Reset progress</button></div>');
-  body.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>showInfo(+b.dataset.q,true,true));
+  body.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const q=+b.dataset.q;if(qPct(q)>=.6)return qtest(q);showInfo(q,true,true)});
   $('#goalsel').onchange=e=>{DAYS.goal=+e.target.value;DAYS.gt=Date.now();saveDays();progress()};
   syncBox();
   $('#exp').onclick=async()=>{const c=await exportCode();$('#bk').innerHTML='<textarea id="code" readonly rows="4">'+esc(c)+'</textarea><div class="row"><button class="btn sm" id="cp">Copy</button>'+(navigator.share?'<button class="btn alt sm" id="sh">Share</button>':'')+'</div>';
@@ -926,19 +929,22 @@ function routeStart(){
   const ok=i=>item(i).t==='s'&&(item(i).a||[]).length&&(item(i).len||0)<=1500;
   let pool=(started.length?started:M.lessons.slice(0,1)).flatMap(L=>L.items).filter(ok);
   if(pool.length<2)pool=M.lessons.slice(0,6).flatMap(L=>L.items).filter(ok);
-  const inb=new Set(book());let a,b,tries=0;
-  do{a=pool[Math.floor(Math.random()*pool.length)];const d=bfs(a,inb);const c=pool.filter(x=>d[x]>=2&&d[x]<=4);b=c.length?c[Math.floor(Math.random()*c.length)]:null;tries++}while(b==null&&tries<80);
+  const inb=new Set(book());let a,b,tries=0,from=null;
+  // half the time, if you have pinned places, the tourist finds you at one of them
+  const P=(DAYS.p||[]).filter(x=>{const s=nearStreet(x.p);return s!=null&&ok(s)});
+  if(P.length&&Math.random()<.5){const x=P[Math.floor(Math.random()*P.length)],s0=nearStreet(x.p),d=bfs(s0,inb),c=pool.filter(y=>d[y]>=2&&d[y]<=4);if(c.length){from=x;a=s0;b=c[Math.floor(Math.random()*c.length)]}}
+  if(!from)do{a=pool[Math.floor(Math.random()*pool.length)];const d=bfs(a,inb);const c=pool.filter(x=>d[x]>=2&&d[x]<=4);b=c.length?c[Math.floor(Math.random()*c.length)]:null;tries++}while(b==null&&tries<80);
   if(b==null){render('<p>Not enough connected streets yet. Learn another chapter first.</p><button class="btn" id="hm">Home</button>');$('#hm').onclick=goHome;return}
   const db=bfs(b,inb),best=[a];while(best[best.length-1]!==b){const c=best[best.length-1];best.push((item(c).a||[]).find(y=>db[y]===db[c]-1))}
   const near=new Set();best.forEach(i=>(item(i).a||[]).forEach(y=>{if(item(y)&&item(y).t==='s'&&inb.has(y))near.add(y)}));best.forEach(i=>near.delete(i));
   const extra=[...near].sort(()=>Math.random()-.5).slice(0,Math.max(3,8-best.length));
-  RT={a,b,best,seq:[],opts:[...best.slice(1),...extra].sort((x,y)=>qn(x).localeCompare(qn(y))),ask:ASKS[Math.floor(Math.random()*ASKS.length)]};
+  RT={a,b,best,seq:[],opts:[...best.slice(1),...extra].sort((x,y)=>qn(x).localeCompare(qn(y))),ask:ASKS[Math.floor(Math.random()*ASKS.length)],from};
   frame(boundsOf(best),{pitch:40,maxZoom:16});routeDraw();routeStep();
 }
 function routeDraw(){map.setFilter('path',['in',['get','id'],['literal',[RT.a,...RT.seq]]]);map.setFilter('hl',['==',['get','id'],RT.b]);map.setFilter('hlglow',['==',['get','id'],RT.b]);map.setFilter('hllab',['in',['get','id'],['literal',[RT.a,RT.b]]])}
 function routeStep(){
   const chips=RT.seq.map((i,k)=>'<button class="rchip" data-rm="'+k+'">'+(k+1)+'. '+esc(qn(i))+' ×</button>').join('');
-  render('<p class="mute">Route · the lost tourist</p><p class="tour">« '+esc(RT.ask)+' <b>'+esc(qn(RT.b))+'</b> ? »</p><p class="ask">You’re both on <b style="color:#2b7bb9">'+esc(qn(RT.a))+'</b>. Tap the streets to take, in order, ending on '+esc(qn(RT.b))+'.</p>'+
+  render('<p class="mute">Route · the lost tourist</p><p class="tour">« '+esc(RT.ask)+' <b>'+esc(qn(RT.b))+'</b> ? »</p><p class="ask">'+(RT.from?'You’re at <b>'+esc(RT.from.n)+'</b>, on <b style="color:#2b7bb9">'+esc(qn(RT.a))+'</b>.':'You’re both on <b style="color:#2b7bb9">'+esc(qn(RT.a))+'</b>.')+' Tap the streets to take, in order, ending on '+esc(qn(RT.b))+'.</p>'+
    '<div class="rseq">'+(chips||'<span class="mute small">Your directions appear here.</span>')+'</div><div class="choices">'+RT.opts.map(o=>'<button data-r="'+o+'"'+(RT.seq.includes(o)?' disabled':'')+'>'+esc(qn(o))+'</button>').join('')+'</div>'+
    '<div class="row"><button class="btn acc" id="rcheck"'+(RT.seq.length?'':' disabled')+'>Check</button><button class="btn alt" id="hm">Stop</button></div>');
   $('#hm').onclick=goHome;
@@ -959,7 +965,7 @@ function routeCheck(){
    '<p class="mute small">Yours (blue): '+full.map(i=>esc(qn(i))).join(' → ')+'</p><div class="row"><button class="btn acc" id="again">Another tourist</button><button class="btn alt" id="hm">Home</button></div>');
   $('#again').onclick=routeStart;$('#hm').onclick=goHome;frame(boundsOf([...new Set([...RT.best,...full])]),{pitch:40,maxZoom:16});
 }
-window.__app={RANKS,rankOf,grade:(i,o)=>grade(i,o),postcards:()=>postcards(),routeStart:()=>routeStart(),RT:()=>RT,qn:i=>qn(i),sheet:c=>$('#sheet').classList.add(c)};  // for tests
+window.__app={RANKS,rankOf,grade:(i,o)=>grade(i,o),postcards:()=>postcards(),routeStart:()=>routeStart(),RT:()=>RT,qn:i=>qn(i),sheet:c=>$('#sheet').classList.add(c),cur:()=>Qcur&&Qcur.id,resolveRight:()=>resolve(true)};  // for tests
 
 // ----- backup code: NBH1. + base64url(deflate(json)), or NBH0. without compression
 const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -1083,61 +1089,106 @@ function orbit(id,back){
 }
 function stopWalk(){if(WALK){cancelAnimationFrame(WALK.raf);WALK.off&&WALK.off();WALK=null}hudOff()}
 
-// ----- where am I? street level, no names, pick the street you stand on
-let WH=null;
-function whereStart(){
-  stopWalk();const started=M.lessons.filter(L=>L.items.some(seen));
-  let pool=(started.length?started:M.lessons.slice(0,1)).flatMap(L=>L.items).filter(i=>item(i).t==='s'&&(geomOf[i]||[]).length);
-  if(pool.length<4)pool=M.lessons.filter(L=>!L.auto).flatMap(L=>L.items).filter(i=>item(i).t==='s');
-  WH={pool,n:0,right:0};whereAsk();
+// ---------- quartier tests: the only way to a quartier's seal. 15 of its places, mixed, no hints, one try each; 90% to pass
+const dateFr=t=>{const d=new Date(t);return d.getDate()+' '+MONTHS[d.getMonth()]+' '+d.getFullYear()};
+let EXQ=null;
+function qtests(){
+  hideId=-1;screen='qtests';clearHL();view({labels:'all',qlab:true,pins:'label'});
+  const S=DAYS.s||{},qs=(window.BOOKQ||[]).slice().sort((a,b)=>(S[b]?1:0)-(S[a]?1:0)||qPct(b)-qPct(a)||qn(a).localeCompare(qn(b)));
+  render('<h2>Quartier tests</h2><p class="mute small">Up to 15 places from the quartier, mixed, no hints, one try each. Get 90% right to earn its seal. A test opens when you know 60% of the quartier.</p><div class="qtl">'+
+   qs.map(q=>{const p=Math.round(qPct(q)*100),got=S[q],open=p>=60;return '<div class="qt">'+seal(qn(q)[0],'#9e2b25',!!got)+'<div><b>'+esc(qn(q))+'</b><span>'+(got?'Sealed '+dateFr(got):p+'% known'+(open?'':' · opens at 60%'))+'</span></div><button class="btn sm'+(open&&!got?'':' alt')+'" data-qt="'+q+'"'+(open?'':' disabled')+'>'+(got?'Retake':'Take')+'</button></div>'}).join('')+
+   '</div><button class="btn alt wide" id="hm" style="margin-top:12px">Home</button>');
+  $('#hm').onclick=goHome;body.querySelectorAll('[data-qt]').forEach(b=>b.onclick=()=>qtest(+b.dataset.qt));
+  frame(CORE_B,{pitch:40,bearing:-10,maxZoom:14});
 }
-function whereAsk(){
-  screen='where';answered=false;clearHL();
-  const id=WH.pool[Math.floor(Math.random()*WH.pool.length)];hideId=id;Qcur={id,kind:'where'};
-  const ls=geomOf[id].filter(l=>l.length>1);const l=ls[Math.floor(Math.random()*ls.length)];const i=Math.floor(Math.random()*(l.length-1));
-  const a=l[i],b=l[i+1],c=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-  view({labels:'none',qlab:false,pins:'nolabel',bld:.95,quiz:true});
-  youAt(c);
-  map.flyTo({center:c,zoom:17.6,pitch:show3d?70:0,bearing:(bearingOf(a,b)+(Math.random()<.5?0:180))%360,duration:1600,essential:true});
-  const opts=choicesFor(id);
-  render('<p class="mute">Where am I? · '+WH.n+' done, '+WH.right+' right</p><p class="ask">You are standing on the red dot. Which street is it?</p><div class="choices">'+opts.map(o=>'<button data-w="'+o+'">'+esc(qn(o))+'</button>').join('')+'</div><div id="out"></div><button class="btn alt wide" id="hm" style="margin-top:8px">Stop</button>');
-  $('#hm').onclick=goHome;
-  body.querySelectorAll('[data-w]').forEach(bt=>bt.onclick=()=>{if(answered)return;answered=true;const ok=+bt.dataset.w===id;bt.classList.add(ok?'ok':'bad');if(!ok)body.querySelector('[data-w="'+id+'"]').classList.add('ok');
-    grade(id,ok);WH.n++;if(ok)WH.right++;hideId=-1;hl(id,true);setLabels('all');
-    map.easeTo({zoom:16,pitch:show3d?50:0,duration:1200});
-    $('#out').innerHTML=(ok?'<div class="fb ok">Right, you’re on '+esc(qn(id))+'.</div>':'<div class="fb bad">You’re on '+esc(qn(id))+'.</div>')+facts(item(id))+'<button class="btn wide" id="next">Next place</button>';
-    $('#next').onclick=whereAsk;$('#next').scrollIntoView({block:'nearest'})});
+function qtest(q){EXQ=q;quiz((qItems()[q]||[]).slice().sort(()=>Math.random()-.5).slice(0,15),'Test: '+qn(q),-1,null,true)}
+function examEnd(){
+  const n=sess.total,r=sess.right,need=Math.ceil(.9*n),q=EXQ,pass=r>=need;
+  if(pass){DAYS.s=DAYS.s||{};if(!DAYS.s[q]){DAYS.s[q]=Date.now();saveDays();stamp(seal(qn(q)[0],'#9e2b25',true),qn(q)+' sealed')}}
+  render('<h2>'+(pass?esc(qn(q))+' is sealed':'Not this time')+'</h2><p>'+r+' of '+n+' right'+(pass?'.':'. You need '+need+'.')+'</p>'+
+   (sess.wrong.size?'<p class="mute small">Missed: '+[...sess.wrong].map(i=>esc(qn(i))).join(', ')+'. They come back in Practice.</p>':'')+
+   '<div class="row"><button class="btn" id="qta">'+(pass?'Other quartiers':'Try again')+'</button><button class="btn alt" id="hm">Home</button></div>');
+  $('#qta').onclick=pass?qtests:()=>qtest(q);$('#hm').onclick=goHome;frame(sess.bounds,{pitch:45});
 }
 
-// ---------- Where does it lead? Follow a street to one end and name the road it turns into
-let LD=null;
-const leads=i=>{const it=item(i);return it&&it.t==='s'&&it.e&&it.e.some(e=>e[3]&&item(e[3]))};
-function leadStart(){
-  stopWalk();const started=M.lessons.filter(L=>L.items.some(seen));
-  let pool=(started.length?started:M.lessons.filter(L=>!L.auto&&!L.lm).slice(0,2)).flatMap(L=>L.items).filter(leads);
-  if(pool.length<4)pool=[...CORE].filter(leads);
-  LD={pool,n:0,right:0,last:-1};leadAsk();
+// read what Google Maps' Share > Copy gives: a full link (name and position inside), or text with a name, an address and a short link
+async function gmapsParse(txt){
+  txt=(txt||'').trim();if(!txt)return null;
+  const url=(txt.match(/https?:\/\/\S+/)||[''])[0],lines=txt.split(/\n+/).map(x=>x.trim()).filter(x=>x&&!/^https?:/.test(x));
+  let n=null,p=null;
+  const pl=url.match(/\/place\/([^/@?]+)/);if(pl)n=decodeURIComponent(pl[1].replace(/\+/g,' '));
+  const d=url.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||url.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||url.match(/[?&](?:q|query|ll)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+  if(d)p=[+d[2],+d[1]];
+  if(!n&&lines.length)n=lines[0].replace(/^["“]|["”]$/g,'');
+  const inNice=q=>q&&q[0]>CITYB[0]-.05&&q[0]<CITYB[2]+.05&&q[1]>CITYB[1]-.05&&q[1]<CITYB[3]+.05;
+  if(p&&inNice(p))return{n,p};
+  // an address line (has a postcode or says Nice), else the name in Nice
+  const addr=lines.find(x=>/\b06\d{3}\b|\bnice\b/i.test(x)&&x!==n)||(lines.length===1&&/\d/.test(lines[0])?lines[0]:null);
+  const look=async(q,poi)=>{const r=await fetch('https://data.geopf.fr/geocodage/search?limit=1&lat=43.70&lon=7.26&index='+(poi?'poi':'address')+'&q='+encodeURIComponent(q));const j=await r.json();const f=j.features&&j.features[0];if(!f||!inNice(f.geometry.coordinates))return null;
+    // a place name must share a word with what was asked (the service otherwise returns the nearest anything)
+    if(poi){const w=x=>new Set(x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z0-9]+/).filter(t=>t.length>3&&t!=='nice'));const A=w(q),B=w([].concat(f.properties.name||[]).join(' '));if(![...A].some(t=>B.has(t)))return null}
+    return{p:f.geometry.coordinates,a:f.properties.label||[].concat(f.properties.name||[])[0]}};
+  let g=addr?await look(/nice/i.test(addr)?addr:addr+' Nice'):null;
+  if(!g&&n)g=await look(n+' Nice',true)||await look(n+' Nice');
+  if(g){if(lines.length===1&&addr===lines[0])n=null;return{n:n||g.a.split(' 06')[0],p:g.p,addr:g.a}}
+  return{n,short:/goo\.gl|g\.co/.test(url)&&!lines.length}
 }
-function leadAsk(){
-  screen='lead';answered=false;clearHL();
-  let id;do{id=LD.pool[Math.floor(Math.random()*LD.pool.length)]}while(LD.pool.length>1&&id===LD.last);LD.last=id;
-  const it=item(id),ends=it.e.map((e,k)=>[e,k]).filter(([e])=>e[3]&&item(e[3])),[e,k]=ends[Math.floor(Math.random()*ends.length)],ans=e[3];
-  hideId=ans;Qcur={id:ans,kind:'lead'};
-  view({labels:'none',qlab:false,pins:'nolabel',quiz:true});hl(id,false);
-  endsData([{type:'Feature',properties:{lab:'?'},geometry:{type:'Point',coordinates:[e[0],e[1]]}}]);
-  // wrong answers: other streets around that end, so the choice is about this junction
-  const skip=new Set([id,ans,e[5]]);
-  let near=[...new Set([...(e[4]||[]),...(item(ans).a||[]),...(it.a||[])])].filter(x=>item(x)&&item(x).t==='s'&&!skip.has(x)&&!item(x).sq);
-  near.sort((a,b)=>distM(nearestOn(a,e),e)-distM(nearestOn(b,e),e));near=near.slice(0,6).sort(()=>Math.random()-.5).slice(0,3);
-  if(near.length<3)near=near.concat(choicesFor(ans).filter(x=>x!==ans&&!skip.has(x)&&!near.includes(x))).slice(0,3);
-  const opts=[ans,...near].sort(()=>Math.random()-.5);
-  const b=it.b;frame([Math.min(b[0],e[0]),Math.min(b[1],e[1]),Math.max(b[2],e[0]),Math.max(b[3],e[1])],{pitch:35,maxZoom:16.2});
-  render('<p class="mute">Where does it lead? · '+LD.n+' done, '+LD.right+' right</p><div class="row" style="flex-wrap:nowrap;margin:4px 0 6px">'+sign(it.n)+'</div><p class="ask">Follow it to its '+esc(e[2])+' end (the ? on the map). What is the road called after that?</p><div class="choices">'+opts.map(o=>'<button data-ld="'+o+'">'+esc(qn(o))+'</button>').join('')+'</div><div id="out"></div><button class="btn alt wide" id="hm" style="margin-top:8px">Stop</button>');
+// ---------- tram lines L1-L3 in their own colours (app/data/trams.json, OpenStreetMap), over the one-colour base line
+function tramLines(){fetch('data/trams.json'+DV).then(r=>r.ok?r.json():null).then(j=>{if(!j||map.getSource('tramc'))return;
+  const fs=j.lines.filter(l=>/^L/.test(l.ref)).map(l=>({type:'Feature',properties:{ref:l.ref,col:l.colour||'#9e2b25'},geometry:{type:'MultiLineString',coordinates:l.c}}));
+  map.addSource('tramc',{type:'geojson',data:{type:'FeatureCollection',features:fs}});
+  // where lines share track, each is drawn a little to one side so all colours show
+  map.addLayer({id:'tramc',type:'line',source:'tramc',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','col'],'line-opacity':.85,'line-width':['interpolate',['linear'],['zoom'],11,1.2,16,3.2],'line-offset':['interpolate',['linear'],['zoom'],11,['match',['get','ref'],'L2',1.2,'L3',-1.2,0],16,['match',['get','ref'],'L2',3.2,'L3',-3.2,0]]}},map.getLayer('tram')?'tram':undefined);
+  if(map.getLayer('tram'))map.setLayoutProperty('tram','visibility','none')}).catch(()=>{})}
+
+// ---------- my places: up to 8 named pins (no GPS); shown on the map, and the lost tourist may start from one
+const pinsGeo=()=>({type:'FeatureCollection',features:(DAYS.p||[]).map(x=>({type:'Feature',properties:{n:x.n},geometry:{type:'Point',coordinates:x.p}}))});
+const pinsDraw=()=>{const s=map.getSource('mypins');if(s)s.setData(pinsGeo())};
+// the book street nearest a point, within 250 m
+function nearStreet(p){let best=null,bd=250;for(const i of book()){const it=item(i);if(it.t!=='s'||!it.b)continue;if(p[0]<it.b[0]-.004||p[0]>it.b[2]+.004||p[1]<it.b[1]-.003||p[1]>it.b[3]+.003)continue;const d=distM(p,nearestOn(i,p));if(d<bd){bd=d;best=i}}return best}
+function visCenter(){const r=document.getElementById('home').getBoundingClientRect(),cv=map.getCanvas().getBoundingClientRect();
+  const st=Math.min(cv.bottom,document.getElementById('sheet').getBoundingClientRect().top),top=Math.max(cv.top,r.bottom);
+  return [cv.left+cv.width/2,st>top+40?(top+st)/2:cv.top+cv.height/2]}
+function pinsScreen(){
+  hideId=-1;screen='pins';clearHL();view({labels:'all',qlab:true,pins:'label'});document.querySelectorAll('.cross').forEach(e=>e.remove());
+  const P=DAYS.p||[];
+  render('<h2>My places</h2><p class="mute small">Pin up to 8 places you know: home, work, your café. They show on the map, and the lost tourist sometimes asks you the way from one of them.</p>'+
+   (P.length?'<ul class="pinl">'+P.map((x,k)=>{const s=nearStreet(x.p);return '<li><div><b>'+esc(x.n)+'</b><span class="mute small">'+(s!=null?esc(qn(s)):'Outside the book’s streets')+'</span></div><button class="btn alt sm" data-pv="'+k+'">Show</button><button class="btn alt sm" data-pd="'+k+'">Remove</button></li>'}).join('')+'</ul>':'')+
+   '<div id="padd">'+(P.length<8?'<button class="btn wide" id="add">Add a place</button>':'')+'</div><button class="btn alt wide" id="hm" style="margin-top:10px">Home</button>');
   $('#hm').onclick=goHome;
-  body.querySelectorAll('[data-ld]').forEach(bt=>bt.onclick=()=>{if(answered)return;answered=true;const ok=+bt.dataset.ld===ans;bt.classList.add(ok?'ok':'bad');if(!ok)body.querySelector('[data-ld="'+ans+'"]').classList.add('ok');
-    grade(ans,ok);LD.n++;if(ok)LD.right++;hideId=-1;setLabels('all');hl(id,true);
-    $('#out').innerHTML=(ok?'<div class="fb ok">Right: '+esc(it.n)+' becomes '+esc(qn(ans))+'.</div>':'<div class="fb bad">It becomes '+esc(qn(ans))+'.</div>')+'<ul class="facts"><li><span class="mute">'+esc(it.n)+'</span><br>Starts ('+esc(it.e[0][2])+' end): '+endText(it.e[0],0)+'<br>Ends ('+esc(it.e[1][2])+' end): '+endText(it.e[1],1)+'</li></ul><button class="btn wide" id="next">Next</button>';
-    $('#next').onclick=leadAsk;$('#next').scrollIntoView({block:'nearest'})});
+  body.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>map.flyTo({center:P[+b.dataset.pv].p,zoom:16.5,duration:1000,padding:pad()}));
+  body.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sure?';return}P.splice(+b.dataset.pd,1);DAYS.p=P;DAYS.pt=Date.now();saveDays();pinsDraw();pinsScreen()});
+  const save=(n,pt)=>{P.push({n,p:[+pt[0].toFixed(6),+pt[1].toFixed(6)]});DAYS.p=P;DAYS.pt=Date.now();saveDays();pinsDraw();pinsScreen()};
+  // by hand: move the map under a cross
+  const byHand=(name)=>{
+    $('#sheet').classList.remove('tall');
+    const cr=document.createElement('div');cr.className='cross';document.body.appendChild(cr);
+    const place=()=>{const [x,y]=visCenter();cr.style.left=x+'px';cr.style.top=y+'px'};place();setTimeout(place,700);
+    if(map.getZoom()<15)map.flyTo({zoom:15.5,duration:800});
+    $('#padd').innerHTML='<p class="ask">Move the map until the place is under the cross, then name it.</p><input type="text" id="pn" placeholder="Name, e.g. Home" maxlength="40" autocomplete="off" value="'+esc(name||'')+'"><div class="row" style="margin-top:8px"><button class="btn" id="pok" style="flex:1">Pin it here</button><button class="btn alt" id="pcx">Cancel</button></div><div id="pout"></div>';
+    $('#pcx').onclick=pinsScreen;
+    $('#pok').onclick=()=>{const n=$('#pn').value.trim();if(!n){$('#pout').innerHTML='<div class="fb bad">Give it a name first.</div>';return}
+      const [x,y]=visCenter(),cv=map.getCanvas().getBoundingClientRect(),c=map.unproject([x-cv.left,y-cv.top]);save(n,[c.lng,c.lat])};
+  };
+  // from Google Maps: Share > Copy, then paste. Full links carry the name and position; otherwise the address
+  // (or the name) is looked up with IGN's French address service (data.geopf.fr), from this phone only.
+  if($('#add'))$('#add').onclick=()=>{
+    $('#padd').innerHTML='<p class="ask">In Google Maps, open the place, tap Share, then Copy, and paste here. An address works too.</p><textarea id="gl" rows="3" placeholder="Paste from Google Maps"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="gfind" style="flex:1">Find it</button><button class="btn alt" id="pcx">Cancel</button></div><div id="pout"></div><button class="btn alt wide" id="hand" style="margin-top:8px">Place it on the map instead</button>';
+    $('#pcx').onclick=pinsScreen;$('#hand').onclick=()=>byHand('');
+    if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(t=>{if(t&&/google|goo\.gl|\d{5}/i.test(t)&&!$('#gl').value)$('#gl').value=t}).catch(()=>{});
+    $('#gfind').onclick=async()=>{
+      const out=$('#pout');out.innerHTML='<p class="mute small">Looking it up…</p>';
+      let r=null;try{r=await gmapsParse($('#gl').value)}catch(e){}
+      if(!r||!r.p){out.innerHTML='<div class="fb bad">'+(r&&r.short?'That’s a short Google link, which can’t be read here. Copy the address instead (in Google Maps, tap the address to copy it), or place it on the map.':'I couldn’t find that in Nice. Try the address, or place it on the map.')+'</div>';return}
+      map.flyTo({center:r.p,zoom:17,duration:1000,padding:pad()});
+      const s0=nearStreet(r.p);
+      out.innerHTML='<div class="fb ok">Found'+(r.addr?': '+esc(r.addr):'')+(s0!=null?' (on '+esc(qn(s0))+')':'')+'.</div><label class="small mute">Name</label><input type="text" id="pn" maxlength="40" autocomplete="off" value="'+esc(r.n||'')+'"><div class="row" style="margin-top:8px"><button class="btn" id="pok" style="flex:1">Pin it</button><button class="btn alt" id="pmv">Not quite there</button></div>';
+      $('#pok').onclick=()=>{const n=$('#pn').value.trim()||r.n||'My place';save(n,r.p)};
+      $('#pmv').onclick=()=>{const n=$('#pn').value.trim();map.jumpTo({center:r.p});byHand(n)};
+    };
+  };
+  const b=P.length?P.reduce((b,x)=>[Math.min(b[0],x.p[0]),Math.min(b[1],x.p[1]),Math.max(b[2],x.p[0]),Math.max(b[3],x.p[1])],[180,90,-180,-90]):CORE_B;
+  frame([b[0]-.004,b[1]-.003,b[2]+.004,b[3]+.003],{pitch:30,maxZoom:15.5});
 }
 
 // ---------- map events
@@ -1269,7 +1320,7 @@ Promise.all(['meta','roads','quartiers','qlabels','city','landmarks'].map(n=>fet
   if(!ok){$('#nogl').style.display='grid';return}
   const proto=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',proto.tile);
   try{map=new maplibregl.Map({container:'map',style:style(),bounds:[[7.2,43.66],[7.33,43.75]],pitch:45,bearing:-10,maxPitch:70,minZoom:10.5,maxBounds:[[7.0,43.55],[7.5,43.88]],attributionControl:{compact:true},maxTileCacheZoomLevels:3,fadeDuration:150,pixelRatio:Math.min(devicePixelRatio||1,2)});window.__map=map}catch(e){$('#nogl').style.display='grid';return}
-  map.on('load',async()=>{await loadPins();addLayers();endLayers();refreshInk();window.BOOKQ=book().filter(i=>item(i).t==='q');if(window.applyLook)await applyLook(map,KIND,ICON);setTerrain();setup();goHome();syncInit();map.on('moveend',qchip);addBiz();fetch('data/photos.json'+DV).then(r=>r.ok?r.json():{}).then(j=>{PHOTOS=j||{}}).catch(()=>{})});
+  map.on('load',async()=>{await loadPins();addLayers();endLayers();refreshInk();window.BOOKQ=book().filter(i=>item(i).t==='q');if(window.applyLook)await applyLook(map,KIND,ICON);const pp=new URLSearchParams(location.search).get('paper');if(pp)await new Promise(res=>{const sc=document.createElement('script');sc.src='paper.js'+DV;sc.onload=()=>{try{applyPaper(map,pp.split(','))}catch(e){console.warn(e)}res()};sc.onerror=res;document.head.appendChild(sc)});setTerrain();setup();goHome();syncInit();map.on('moveend',qchip);addBiz();tramLines();fetch('data/photos.json'+DV).then(r=>r.ok?r.json():{}).then(j=>{PHOTOS=j||{}}).catch(()=>{})});
   map.on('error',e=>{console.error('map',e&&e.error&&e.error.message)});
 }).catch(err=>{body.innerHTML='<p>The map data did not load ('+esc(err.message)+'). Reopen the page to try again.</p>'});
 }

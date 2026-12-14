@@ -51,7 +51,7 @@ h2{font-size:27px}
 .btn{background:${L.ink};color:${L.paper};border-radius:4px;font-weight:600;letter-spacing:.02em}
 .btn.alt{background:transparent;color:${L.ink};box-shadow:inset 0 0 0 1.2px ${L.ink}99}
 .mode,.choices button,.badge,.seg button{background:transparent;border:1px solid ${L.ink2}77;border-radius:4px}
-input[type=search],#sync input,textarea,select{background:${L.ink2}12;border:1px solid ${L.ink2}77;border-radius:4px;color:${L.ink}}input::placeholder{color:${L.ink2}}
+input[type=search],input[type=text],#sync input,textarea,select{background:${L.ink2}12;border:1px solid ${L.ink2}77;border-radius:4px;color:${L.ink}}input::placeholder{color:${L.ink2}}
 .mode b{font-family:'IM Fell English',serif;font-weight:400;font-size:18px}
 .kpi,.goal{background:${L.ink}0d;border-radius:4px;box-shadow:inset 0 0 0 1px ${L.ink2}44}
 .kpi b{font-family:'IM Fell English',serif;font-weight:400;font-size:30px}
@@ -194,10 +194,10 @@ window.applyLook=async function(map,kind,icon){KIND=kind;ICON=icon;
   try{map.setSky({'sky-color':mix(L.paper,'#c9d6d6',.25),'horizon-color':L.paper,'fog-color':L.paper,'sky-horizon-blend':.7,'horizon-fog-blend':.7,'fog-ground-blend':.3,'atmosphere-blend':['interpolate',['linear'],['zoom'],10,.8,14,.5,17,.2]})}catch(e){}
   // labels: book type, dark ink, paper halo
   const halo=mix(L.paper,'#ffffff',.25);
-  [['rlab',L.font,L.ink],['hllab',L.font,L.red],['contlab',L.fontI,L.blue],['endlab',L.font,L.red],['stnlab',L.fontI,L.ink2],['rivlab',L.fontI,mix(L.sea,L.ink,.6)],['lm1',L.font,L.ink],['lm2',L.font,L.ink],['lm3',L.font,L.ink],['lmhot',L.font,L.red]].forEach(([id,f,c])=>{Y(id,'text-font',[f]);P(id,'text-color',c);P(id,'text-halo-color',halo);P(id,'text-halo-width',1.6)});
+  [['rlab',L.font,L.ink],['hllab',L.font,L.red],['contlab',L.fontI,L.blue],['endlab',L.font,L.red],['stnlab',L.fontI,L.ink2],['rivlab',L.fontI,mix(L.sea,L.ink,.6)],['lm1',L.font,L.ink],['lm2',L.font,L.ink],['lm3',L.font,L.ink],['lm9',L.font,L.ink],['lmhot',L.font,L.red]].forEach(([id,f,c])=>{Y(id,'text-font',[f]);P(id,'text-color',c);P(id,'text-halo-color',halo);P(id,'text-halo-width',1.6)});
   Y('qlab','text-font',[L.fontI]);P('qlab','text-color',BQ?['case',inb,L.ink2,L.ink2+'80']:L.ink2);P('qlab','text-halo-color',halo);
   Y('qlab','text-letter-spacing',.18);Y('qlab','text-transform','uppercase');Y('qlab','text-size',['interpolate',['linear'],['zoom'],11,10,15,15]);
-  if(L.caps){['rlab','lm1','lm2','lm3'].forEach(id=>{Y(id,'text-transform','uppercase');Y(id,'text-letter-spacing',.08)})}
+  if(L.caps){['rlab','lm1','lm2','lm3','lm9'].forEach(id=>{Y(id,'text-transform','uppercase');Y(id,'text-letter-spacing',.08)})}
   ['rlab','hllab'].forEach(id=>Y(id,'text-size',['interpolate',['linear'],['zoom'],13,13,17,17]));
 };
 })();

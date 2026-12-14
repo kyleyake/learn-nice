@@ -32,7 +32,11 @@
     const da = a.d || {}, db = b.d || {}, c = {};
     for (const src of [da.c || {}, db.c || {}]) for (const [k, n] of Object.entries(src)) c[k] = Math.max(c[k] || 0, n);
     const later = (da.gt || 0) >= (db.gt || 0) ? da : db;
-    const d = { goal: later.goal || da.goal || db.goal || 20, gt: later.gt || 0, c };
+    // quartier seals: kept from either device (earliest date); my places: the later edit wins
+    const sl = {};
+    for (const src of [da.s || {}, db.s || {}]) for (const [k, t] of Object.entries(src)) sl[k] = Math.min(sl[k] || t, t);
+    const pl = (da.pt || 0) >= (db.pt || 0) ? da : db;
+    const d = { goal: later.goal || da.goal || db.goal || 20, gt: later.gt || 0, c, s: sl, p: pl.p || [], pt: pl.pt || 0 };
     const ba = a.b, bb = b.b;
     const bm = !ba ? bb || null : !bb ? ba : ((ba.t || 0) >= (bb.t || 0) ? ba : bb);
     return { m, d, b: bm, r };
