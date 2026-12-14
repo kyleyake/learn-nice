@@ -3,7 +3,9 @@
 // cut a little unevenly and laid a layer proud of what is under it.
 import * as THREE from './three.module.min.js';
 export { THREE };
-export const T = .035;
+// ?pop: full colour, white cut edges, neutral tone mapping, a sky (the toy-diorama trial); ?pop=soft: the softer version Kyle is shaping
+export const POP = new URLSearchParams(location.search).has('pop'), SOFT = POP && new URLSearchParams(location.search).get('pop') === 'soft';
+export const T = SOFT ? .06 : .035;                // soft: chunkier card (Kyle, 2026-12-14: layering, chunkiness, imperfection)
 let seed = 7; export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; export const jit = a => (rnd() - .5) * 2 * a;
 
 function fibreTex() {
@@ -16,20 +18,19 @@ function fibreTex() {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(.6, .6); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 let FIB; const mats = {};
-// ?pop: full colour, white cut edges, neutral tone mapping, a sky (the toy-diorama trial)
-export const POP = new URLSearchParams(location.search).has('pop'), SOFT = POP && new URLSearchParams(location.search).get('pop') === 'soft';
 export const tone = col => new THREE.Color(col).lerp(new THREE.Color('#efe3cc'), SOFT ? .07 : POP ? 0 : .12).offsetHSL(0, SOFT ? -.06 : 0, 0);
 export const face = (col, extra = {}) => mats[col + Object.keys(extra)] ||= new THREE.MeshStandardMaterial({ color: tone(col), ...(SOFT ? {} : { map: FIB ||= fibreTex(), bumpMap: FIB, bumpScale: 1.6 }), roughness: .95, metalness: 0, ...extra });
 export const edge = col => { const c = new THREE.Color(col).lerp(new THREE.Color(POP && !SOFT ? '#ffffff' : '#fbf5e8'), POP && !SOFT ? .9 : .7); return face('#' + c.getHexString()) };
 
+const WB = SOFT ? .022 : .014;                     // how unevenly each card is cut
 export function card(shape, col, depth = T, wobble = 1) {
   const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 10 });
   g.translate(0, 0, -depth);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i);
-    p.setXYZ(i, x + Math.sin(y * 9.1 + x * 2.3) * .014 * wobble, y + Math.sin(x * 8.3 - y * 1.7) * .014 * wobble, p.getZ(i) + Math.sin(x * .9 + 1) * Math.sin(y * .6) * .03 * wobble) }
+    p.setXYZ(i, x + Math.sin(y * 9.1 + x * 2.3) * WB * wobble, y + Math.sin(x * 8.3 - y * 1.7) * WB * wobble, p.getZ(i) + Math.sin(x * .9 + 1) * Math.sin(y * .6) * .03 * wobble) }
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, [face(col), edge(col)]); m.castShadow = m.receiveShadow = true; m.rotation.z = jit(.006 * wobble); return m;
+  const m = new THREE.Mesh(g, [face(col), edge(col)]); m.castShadow = m.receiveShadow = true; m.rotation.z = jit((SOFT ? .014 : .006) * wobble); return m;
 }
 export const rect = (x, y, w, h) => { const s = new THREE.Shape(); s.moveTo(x, y); s.lineTo(x + w, y); s.lineTo(x + w, y + h); s.lineTo(x, y + h); s.closePath(); return s };
 export const hole = (x, y, w, h) => { const p = new THREE.Path(); p.moveTo(x, y); p.lineTo(x, y + h); p.lineTo(x + w, y + h); p.lineTo(x + w, y); p.closePath(); return p };
@@ -49,7 +50,7 @@ export function balustrade(L, h) {
   for (let i = 0; i < n; i++) { const x = .14 + i * (L - .28) / n; s.holes.push(hole(x + .04, .12, .14, h - .26)) }
   return s;
 }
-export const put = (parent, m, x = 0, y = 0, z = 0) => { m.position.set(x + jit(.02), y + jit(.02), z); parent.add(m); return m };
+export const put = (parent, m, x = 0, y = 0, z = 0) => { m.position.set(x + jit(SOFT ? .03 : .02), y + jit(SOFT ? .03 : .02), z); parent.add(m); return m };
 
 // a standard scene: renderer with soft shadows, warm key light from the upper left, sky fill
 export function stage({ bg = '#efe6d6', shadowSize = 60 } = {}) {
@@ -63,7 +64,7 @@ export function stage({ bg = '#efe6d6', shadowSize = 60 } = {}) {
   scene.add(SOFT ? new THREE.HemisphereLight('#cfe0f5', '#d6c09c', .55) : new THREE.HemisphereLight('#dfe9f2', '#c7ae8c', POP ? .8 : .5));
   const key = new THREE.DirectionalLight(SOFT ? '#fff4ea' : '#ffe2bd', SOFT ? 3.1 : POP ? 2.8 : 3.6); key.castShadow = true;
   Object.assign(key.shadow.camera, { left: -shadowSize, right: shadowSize, top: shadowSize, bottom: -shadowSize, near: 1, far: shadowSize * 6 });
-  key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -.0003; key.shadow.normalBias = .03; key.shadow.radius = 4;
+  key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -.0003; key.shadow.normalBias = .03; key.shadow.radius = SOFT ? 2.5 : 4;
   scene.add(key, key.target);
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) });
   return { renderer, scene, camera, key };
@@ -77,8 +78,9 @@ export async function polish(renderer, scene, camera) {
     import('./addons/environments/RoomEnvironment.js'), import('./addons/postprocessing/EffectComposer.js'), import('./addons/postprocessing/RenderPass.js'),
     import('./addons/postprocessing/GTAOPass.js'), import('./addons/postprocessing/OutputPass.js')]);
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .35;
-  const comp = new EffectComposer(renderer); comp.addPass(new RenderPass(scene, camera));
-  const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.5, thickness: 1.5, scale: 1.3, samples: 12 }); ao.updatePdMaterial({ radius: 6, rings: 2, samples: 12 }); ao.blendIntensity = 1;
+  const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio(), { samples: 4, type: THREE.HalfFloatType }));   // keep antialiasing through the passes
+  comp.addPass(new RenderPass(scene, camera));
+  const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.5, thickness: 1.5, scale: 1.3, samples: 12 }); ao.updatePdMaterial({ radius: 6, rings: 2, samples: 12 }); ao.blendIntensity = 1.25;
   comp.addPass(ao); comp.addPass(new OutputPass());
   addEventListener('resize', () => comp.setSize(innerWidth, innerHeight));
   return () => comp.render();

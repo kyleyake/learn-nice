@@ -271,6 +271,14 @@ function plan(w, d, R) {
 }
 function slabFromPlan(shape, h, col) { const g = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false, curveSegments: 8 }); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, face(col)); m.castShadow = m.receiveShadow = true; return m }
 // a dome as a paper globe: gores, each a column of tile rows following the curve; a lantern and a finial on top
+function pavilion(par, x, y, h, W, s) {                          // the square tower a dome stands on, rising through the mansard
+  const g = new THREE.Group(); g.position.set(x, y, 0); par.add(g);
+  const core = new THREE.Mesh(new THREE.BoxGeometry(W - .2, h, W - .2), face(s.wall)); core.position.y = h / 2; core.castShadow = core.receiveShadow = true; g.add(core);
+  for (let k = 0; k < 4; k++) { const f = new THREE.Group(); f.rotation.y = k * Math.PI / 2; g.add(f); const fr = new THREE.Group(); fr.position.z = W / 2; f.add(fr);
+    const sh = rect(-W / 2, 0, W, h); sh.holes.push(archHole(-.55, .5, 1.1, 1.8)); put(fr, card(sh, s.wall));
+    put(fr, card(archShape(-.55, .5, 1.1, 1.8), '#4b423b', .02), 0, 0, -.2); put(fr, card(ringS(-.55, .5, 1.1, 1.8, .14, true), s.trim, .08), 0, 0, T + .08);
+    put(fr, card(rect(-W / 2 - .15, h - .35, W + .3, .35), s.trim, .25), 0, 0, .3); [-1, 1].forEach(sd => put(fr, card(rect(sd * W / 2 - (sd > 0 ? .4 : 0), 0, .4, h - .35), s.trim, .12), 0, 0, T + .12)) }
+}
 function dome(par, x, y, z, R, h, c = {}) {
   const dm = new THREE.Group(); dm.position.set(x, y, z); par.add(dm); const N = c.n || 10, K = 5;
   const drum = new THREE.Mesh(new THREE.CylinderGeometry(R + .1, R + .1, c.drum ?? .6, 16), face(c.drumC || '#f6f1e6')); drum.position.y = (c.drum ?? .6) / 2; drum.castShadow = drum.receiveShadow = true; dm.add(drum);
@@ -307,7 +315,7 @@ export function building(s) {
     const N = s.cornerN || 3, da = Math.PI / 2 / N, fw = 2 * R * Math.sin(da / 2) + .02, ap = R * Math.cos(da / 2);
     for (let i = 0; i < N; i++) { const phi = (i + .5) * da, g = facade(fw, { ...s, bw: null, skip: null, long: (s.long || []).filter(k => s.cornerLong) }, { bays: 1, front: false, gk: s.cornerGround || 'win', noQuoins: true });
       g.position.set(w / 2 - R + ap * Math.cos(phi), 0, d / 2 - R + ap * Math.sin(phi)); g.rotation.y = Math.atan2(Math.cos(phi), Math.sin(phi)); B.add(g) }
-    if (s.cornerDome) dome(B, w / 2 - R * .72, H + (s.parapet ? .9 : .3), d / 2 - R * .72, R * .9, R * 1.05, s.cornerDome);
+    if (s.cornerDome) dome(B, w / 2 - R * .72, H, d / 2 - R * .72, R * .9, R * 1.05, { ...s.cornerDome, drum: (s.parapet ? .9 : .3) + 1.1, drumC: s.trim });
   }
   if (s.roof === 'gable') gable(B, w, d, H, s);
   if (ridgeZ) gable(B, w, d, H, s, 'z');
@@ -329,13 +337,16 @@ export function palm(par, x, z, h) {               // a Canary palm in card: a r
   for (let k = 0; k < segs; k++) { const t = k / segs, r = .32 - t * .1, y = k * h / segs, c = k % 2 ? '#8b6a47' : '#7a5c3d';     // stacked rings, a scale for each leaf scar
     const m = new THREE.Mesh(new THREE.CylinderGeometry(r * .92, r, h / segs * 1.05, 9), face(c)); m.position.set(lean * t * t * h * .15, y + h / segs / 2, 0); m.castShadow = m.receiveShadow = true; p.add(m) }
   const top = new THREE.Vector3(lean * h * .15, h, 0), N = 13;
-  const frond = (len, droop) => { const sh = new THREE.Shape(), n = 12, pts = [];
-    for (let i = 0; i <= n; i++) { const t = i / n; pts.push([t * len, Math.sin(t * Math.PI * .8) * len * .22 - t * t * droop]) }
-    sh.moveTo(0, .05); pts.forEach(([px, py], i) => { if (i) { const w = .55 * Math.sin(i / n * Math.PI) + .08; sh.lineTo(px - .15, py + w); sh.lineTo(px, py + .05) } });   // leaflets on top,
-    for (let i = n; i >= 0; i--) { const [px, py] = pts[i], w = .45 * Math.sin(i / n * Math.PI) + .06; sh.lineTo(px, py - .05); if (i) sh.lineTo(px - .15, py - w) }           // and below
+  const frond = (len, droop, wd) => { const sh = new THREE.Shape(), n = 9, pts = [];             // a feather of soft, rounded leaflets
+    for (let i = 0; i <= n; i++) { const t = i / n; pts.push([t * len, Math.sin(t * Math.PI * .8) * len * .2 - t * t * droop]) }
+    sh.moveTo(0, .04);
+    for (let i = 1; i <= n; i++) { const [px, py] = pts[i], [qx, qy] = pts[i - 1], w = wd * Math.sin(i / n * Math.PI * .95) + .06; sh.quadraticCurveTo((px + qx) / 2 - .1, (py + qy) / 2 + w * 1.15, px, py + .04) }
+    for (let i = n; i >= 1; i--) { const [px, py] = pts[i - 1], [qx, qy] = pts[i], w = wd * .85 * Math.sin(i / n * Math.PI * .95) + .05; sh.quadraticCurveTo((px + qx) / 2 - .1, (py + qy) / 2 - w * 1.15, px, py - .04) }
     sh.closePath(); return sh };
   for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2 + jit(.2), up = i % 3 === 0, g = new THREE.Group(); g.position.copy(top); g.rotation.y = a; p.add(g);
-    const m = card(frond(2.6 + rnd() * .8, up ? .6 : 1.8), ['#5f9a4c', '#6fab56', '#4f8a42'][i % 3], .035, .4); m.rotation.z = up ? .5 : .05; g.add(m) }
+    const len = 2.6 + rnd() * .8, dr = up ? .6 : 1.8;
+    const m = card(frond(len, dr, .55), ['#4f8a42', '#5a9449', '#477f3c'][i % 3], .05, .5); m.rotation.z = up ? .5 : .05; g.add(m);          // a darker underlayer,
+    const m2 = card(frond(len * .9, dr * .9, .36), ['#6fab56', '#7cb862', '#66a350'][i % 3], .04, .5); m2.rotation.z = m.rotation.z; m2.position.set(.08, .04, .07); g.add(m2) }   // a lighter one on top
   const crown = new THREE.Mesh(new THREE.SphereGeometry(.42, 10, 8), face('#6d8a3f')); crown.position.copy(top); p.add(crown);
   for (let k = 0; k < 3; k++) { const d = new THREE.Mesh(new THREE.SphereGeometry(.16, 6, 5), face('#d98a2b')); d.position.set(top.x + jit(.3), h - .35 - rnd() * .2, jit(.3)); p.add(d) }   // dates
 }
@@ -431,7 +442,7 @@ H4('corner', { w: 12, d: 12, corner: 4, cornerN: 3, G: 4, F: 3, n: 5, bays: 3, s
 ], { gap: 4, label: 'Rounded-corner block', street: 'BOULEVARD VICTOR HUGO', where: 'corners on Jean Médecin, Victor Hugo, Gambetta, Dubouchage' });
 // the palace hotels of the Promenade: long white fronts, glazed arches, a long balcony, a mansard with two domes, palms
 H4('palace', { w: 22, d: 12, G: 5, F: 3.2, n: 5, bays: 7, sbays: 4, ww: 1.1, wh: 2.1, surround: 'stone', ground: 'arches', gw: 2, doorC: '#4a5560', long: [0], longDepth: 1, iron: [1, 2, 3], cornice: true, quoins: true, roof: 'mansard', mh: 3.2, ...SLATE,
-  after: (B, H, s) => { [-1, 1].forEach(sd => dome(B, sd * (s.w / 2 - 2.6), H + 3.1, 0, 2.2, 2.6, s.domeC)); const mq = card(rect(-2.5, 0, 5, 2.2), IRON, .1); mq.rotation.x = -Math.PI / 2 + .1; mq.position.set(0, 4.6, s.d / 2 + 2.3); B.add(mq); [-8, 0, 8].forEach((x, i) => palm(B, x + 3, s.d / 2 + 3.5, 8 + i)) } }, [
+  after: (B, H, s) => { [-1, 1].forEach(sd => { pavilion(B, sd * (s.w / 2 - 2.6), H, 3.1, 5.4, s); dome(B, sd * (s.w / 2 - 2.6), H + 3.1, 0, 2.2, 2.6, s.domeC) }); const mq = card(rect(-2.5, 0, 5, 2.2), IRON, .1); mq.rotation.x = -Math.PI / 2 + .1; mq.position.set(0, 4.6, s.d / 2 + 2.3); B.add(mq); [-8, 0, 8].forEach((x, i) => palm(B, x + 3, s.d / 2 + 3.5, 8 + i)) } }, [
   { wall: '#f7f5ef', trim: '#ffffff', domeC: { a: '#8f979e', b: '#7f878e' } },
   { wall: '#f1e7d2', trim: '#fbf6ea', roofC: '#eda89a', roof2: '#e39a8b', domeC: { a: '#eda89a', b: '#e39a8b' } },
   { wall: '#f0d2c4', trim: '#fbf0ea', domeC: { a: '#5fae9c', b: '#4f9a89' } },
