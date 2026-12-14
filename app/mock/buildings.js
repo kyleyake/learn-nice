@@ -5,7 +5,8 @@
 import { THREE, T, rnd, jit, card, rect, hole, archHole, archShape, disc, scallops, balustrade, put, face, edge } from './kit.js';
 export { THREE };
 
-const GLASS = '#3e4650', FRAME = '#f6f1e6', IRON = '#2f2b27', STONE = '#b9a68a', DARK = '#2a2624';
+// ?glass=soft: paler glass, so the window grid is quieter from afar
+const GLASS = new URLSearchParams(location.search).get('glass') === 'soft' ? '#8d9aa3' : '#3e4650', FRAME = '#f6f1e6', IRON = '#2f2b27', STONE = '#b9a68a', DARK = '#2a2624';
 const mix = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
 const ringS = (x, y, w, h, b, arch) => { const s = (arch ? archShape : rect)(x - b, y - b, w + 2 * b, h + 2 * b); s.holes.push((arch ? archHole : hole)(x, y, w, h)); return s };
 

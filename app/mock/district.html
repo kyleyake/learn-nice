@@ -41,7 +41,7 @@ function pavement(cx, cz, w, d) {
 
 // ---------- trees: a plane tree is two crossed cards, a trunk and a lumpy crown
 function tree(par, x, z, h = 7, r = 2.6, cols = ['#6f9a52', '#5f8a47']) {
-  if (POP) return popTree(par, x, z, h, r, cols);
+  if (POP && Q.get('pop') !== 'soft') return popTree(par, x, z, h, r, cols);
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rnd() * 3; par.add(g);
   const crown = new THREE.Shape(), n = 14; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, rr = r * (.85 + .15 * Math.sin(i * 2.7 + x)); i ? crown.lineTo(Math.cos(a) * rr, h - r * .9 + Math.sin(a) * rr * .85) : crown.moveTo(Math.cos(a) * rr, h - r * .9 + Math.sin(a) * rr * .85) }
   const trunk = new THREE.Shape(); trunk.moveTo(-.18, 0); trunk.lineTo(.18, 0); trunk.lineTo(.12, h - r); trunk.lineTo(.5, h - r * .6); trunk.lineTo(-.5, h - r * .6); trunk.lineTo(-.12, h - r); trunk.closePath();
@@ -130,7 +130,7 @@ flat(city, -130, z0 + 26.2, 260, 18, '#ddd6ca', .04, .06);                      
 for (let i = 0; i < 400; i++) { const p = card(disc(.15 + rnd() * .2), ['#cfc7b9', '#e8e2d7', '#bdb5a7'][i % 3], .03, .1); p.rotation.x = -Math.PI / 2; p.position.set(-128 + rnd() * 256, .1, z0 + 27 + rnd() * 16); city.add(p) }
 flat(city, -130, z0 + 44, 260, 120, '#3f8cc4', .02, .05);                                                    // the sea
 for (let k = 0; k < 5; k++) { const L = 260, sc = card(scallops(L, .6, .9), ['#e9f3f8', '#9fcbe6', '#7fb6dc', '#5fa2d2', '#4f97c9'][k], .02, .3); sc.rotation.x = -Math.PI / 2; sc.position.set(-130, .04 + k * .005, z0 + 44.4 + k * 2.2); city.add(sc) }
-const board = new THREE.Mesh(new THREE.BoxGeometry(600, .1, 600), face(POP ? '#8fc867' : '#ebe2d1')); board.position.y = -.08; board.receiveShadow = true; scene.add(board);
+const board = new THREE.Mesh(new THREE.BoxGeometry(600, .1, 600), face(Q.get('pop') === 'soft' ? '#b4c99a' : POP ? '#8fc867' : '#ebe2d1')); board.position.y = -.08; board.receiveShadow = true; scene.add(board);
 
 // ---------- light and view
 const bounce = new THREE.DirectionalLight('#ffd7a8', .35); bounce.position.set(60, 20, 80); scene.add(bounce);
