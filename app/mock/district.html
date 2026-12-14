@@ -37,10 +37,10 @@ const Q = new URLSearchParams(location.search), t0 = performance.now();
 let stepN = 0; const tick = async () => { stepN++; document.querySelector('#bar i').style.width = Math.min(100, stepN / (Q.has('dio') ? 24 : 18) * 100) + '%'; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))) };   // the loading bar, and a breath between steps so the phone can tidy memory
 const { renderer, scene, camera, key } = stage({ shadowSize: 170 });
 // a big flat card whose corners have lifted a little as it dried (Kyle, 2026-12-14): the same card, made of a finer grid so it can bend
-function curl(m, w, d, t, L = .5) {
-  const g = new THREE.BoxGeometry(w, d, t, 24, 24, 1); g.translate(w / 2, d / 2, -t / 2); const p = g.attributes.position, R = Math.min(4, w / 3, d / 3);
+function curl(m, w, d, t, L = .12) {   // just the tips (Kyle: too curled, it lifted what stands on the lawns)
+  const g = new THREE.BoxGeometry(w, d, t, 24, 24, 1); g.translate(w / 2, d / 2, -t / 2); const p = g.attributes.position, R = Math.min(1.4, w / 3, d / 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), sx = Math.max(0, 1 - Math.min(x, w - x) / R) ** 2, sy = Math.max(0, 1 - Math.min(y, d - y) / R) ** 2;
-    p.setZ(i, p.getZ(i) + L * (sx * sy + .15 * (sx * sx + sy * sy))) }
+    p.setZ(i, p.getZ(i) + L * sx * sy) }
   g.groups.forEach((gr, i) => gr.materialIndex = i >= 4 ? 0 : 1); g.computeVertexNormals(); m.geometry.dispose(); m.geometry = g; return m;
 }
 const flat = (par, x, z, w, d, col, y, t = .06, wob = .2) => { const m = card(rect(0, 0, w, d), col, t, wob); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z + d); par.add(m); return m };

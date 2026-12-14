@@ -53,7 +53,7 @@ export function applySurface(root, name, amount, { scale = .3, strength = .65, m
           vec2 sQ = sB.y > .5 ? vSWP.xz : (sB.x > sB.z ? vSWP.zy : vSWP.xy);   // the face's own plane
           float sG = dot(diffuseColor.rgb, vec3(.3, .59, .11)), sFelt = uFelt * float(diffuseColor.g > diffuseColor.r * 1.12 && diffuseColor.g > diffuseColor.b * 1.12) * uSurfK;
           { // watercolour wash: the colour laid on unevenly in soft blooms, a little darker where it pooled and dried (tide lines)
-            float n = sNoise(sQ * .09 + 3.1) * .65 + sNoise(sQ * .31 + 7.7) * .35, w = fwidth(n);
+            float n = sNoise(sQ * .022 + 3.1) * .6 + sNoise(sQ * .07 + 7.7) * .3 + sNoise(sQ * .2) * .1, w = fwidth(n);
             float tide = 1. - smoothstep(0., .015 + w, abs(n - .56));
             diffuseColor.rgb *= 1. + uWash * uSurfK * ((n - .5) * .32 - tide * .09 * (1. - smoothstep(.02, .06, w)));
             diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.03, 1., .95), uWash * uSurfK * smoothstep(.35, .7, n)); }
@@ -64,9 +64,13 @@ export function applySurface(root, name, amount, { scale = .3, strength = .65, m
                 float cov = (1. - smoothstep(r - fw, r + fw, d)) * smoothstep(3. * r, r, fw);
                 diffuseColor.rgb = mix(diffuseColor.rgb, h > .95 ? diffuseColor.rgb * 1.25 + .06 : diffuseColor.rgb * .55, cov * .7 * uFleck * uSurfK * (1. - sFelt)); } } }
           if (sFelt > 0.) { // felt (flock) on the lawns and trees: soft clumpy colour, velvet that brightens at a glancing view
-            float c = sNoise(sQ * .9) * .5 + sNoise(sQ * 3.1) * .3 + sNoise(sQ * 9.) * .2;
+            // like static grass and foam on a model railway: yellow-green and dark-green tufts mixed, clumps big enough to see from afar
+            float c = sNoise(sQ * .35) * .45 + sNoise(sQ * 1.3) * .35 + sNoise(sQ * 4.) * .2, fw = fwidth(sQ.x * 4.);
+            float speck = mix(sHash(floor(sQ * 9.)), .5, smoothstep(.3, 1., fw * 2.25));   // fine tufts, evened out when smaller than a pixel
+            vec3 tuft = mix(diffuseColor.rgb * vec3(.62, .72, .55), diffuseColor.rgb * vec3(1.25, 1.18, .7), smoothstep(.25, .75, c));
+            tuft *= .85 + speck * .3;
             vec3 gN = normalize(mat3(viewMatrix) * sN); float rim = pow(1. - abs(dot(gN, normalize(vViewPosition))), 2.);
-            diffuseColor.rgb *= mix(1., (.8 + c * .4) * (.9 + rim * .45), sFelt); }`)
+            diffuseColor.rgb = mix(diffuseColor.rgb, tuft * (.95 + rim * .5), sFelt); }`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(clamp(roughnessFactor + (sM - .5) * .25 * uSurfK, .05, 1.), 1., sFelt);')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           if (sAmt > .001) { float k = uSurfStr * sAmt * (1. - .7 * sFelt);
