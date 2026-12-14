@@ -40,9 +40,9 @@ function win(f, cx, y, w, h, s, o = {}) {
   if (!o.noBars) { put(f, card(rect(cx - .035, y, .07, h - (arch ? w / 2 : 0)), BAR), 0, 0, -.08); put(f, card(rect(x, y + h * .62, w, .06), BAR), 0, 0, -.08) }
   const k = s.win;
   if (k === 'frame') {                                   // trompe-l'oeil frame painted round the window, a painted lintel and ears
-    const fr = (arch ? archShape : rect)(x - .26, y - .26, w + .52, h + .52); fr.holes.push((arch ? archHole : hole)(x, y, w, h)); put(f, card(fr, s.trim), 0, 0, T);
-    if (!arch) { const tri = new THREE.Shape(); tri.moveTo(x - .4, y + h + .3); tri.lineTo(x + w + .4, y + h + .3); tri.lineTo(cx, y + h + .3 + .45); tri.closePath(); put(f, card(tri, s.trim), 0, 0, T) }
-    put(f, card(rect(x - .3, y - .32, w + .6, .1), s.trim, .1), 0, 0, T + .1);
+    const fb = s.fb ?? .26, fr = (arch ? archShape : rect)(x - fb, y - fb, w + 2 * fb, h + 2 * fb); fr.holes.push((arch ? archHole : hole)(x, y, w, h)); put(f, card(fr, s.trim), 0, 0, T);
+    if (!arch) { const tri = new THREE.Shape(); tri.moveTo(x - fb - .14, y + h + fb + .04); tri.lineTo(x + w + fb + .14, y + h + fb + .04); tri.lineTo(cx, y + h + fb + .04 + .45 * (s.chunk || 1)); tri.closePath(); put(f, card(tri, s.trim), 0, 0, T) }
+    put(f, card(rect(x - fb - .04, y - fb - .06, w + 2 * fb + .08, .1 * (s.chunk || 1)), s.trim, .1 * (s.chunk || 1)), 0, 0, T + .1 * (s.chunk || 1));
   } else if (k === 'stone') {                            // moulded surround, cornice and sill
     const sur = (arch ? archShape : rect)(x - .18, y - .18, w + .36, h + .36); sur.holes.push((arch ? archHole : hole)(x, y, w, h)); put(f, card(sur, s.trim), 0, 0, T);
     if (!arch) { put(f, card(rect(x - .32, y + h + .22, w + .64, .14), s.trim, .14), 0, 0, 2 * T + .14); if (o.cart) put(f, card(disc(.22), s.trim, .1), cx, y + h + .55, T + .1) }
@@ -53,7 +53,7 @@ function win(f, cx, y, w, h, s, o = {}) {
   if (s.shutter && !o.noShut) {
     const lw = w / 2 + .04, closed = rnd() < (s.closed ?? .25);
     if (closed) { const a = shutterLeaf(lw, h - (arch ? w / 2 : 0), s.shutter); put(f, a, x - .04, y, -.06); put(f, shutterLeaf(lw, h - (arch ? w / 2 : 0), s.shutter), cx, y, -.06) }
-    else { put(f, shutterLeaf(lw, h - (arch ? w / 2 : 0), s.shutter), x - lw - (k === 'frame' ? .28 : .2), y, 2 * T + .02); put(f, shutterLeaf(lw, h - (arch ? w / 2 : 0), s.shutter), x + w + (k === 'frame' ? .28 : .2), y, 2 * T + .02) }
+    else { put(f, shutterLeaf(lw, h - (arch ? w / 2 : 0), s.shutter), x - lw - (k === 'frame' ? (s.fb ?? .26) + .02 : .2), y, 2 * T + .02); put(f, shutterLeaf(lw, h - (arch ? w / 2 : 0), s.shutter), x + w + (k === 'frame' ? (s.fb ?? .26) + .02 : .2), y, 2 * T + .02) }
   }
   if (o.iron) {                                          // iron balconette
     const r = rect(x - .2, y, w + .4, .85), n = Math.round((w + .4) / .13);
@@ -117,7 +117,7 @@ function facade(L, bays, s, front) {
   // pilasters (painted or raised)
   if (s.pil) for (let k = 0; k <= bays; k++) { const px = Math.min(L - .35, Math.max(.35, k * sp)); put(f, card(rect(px - .35, s.pil0 ? .6 : s.G, .7, s.n * s.F - .4 + (s.pil0 ? s.G - .6 : 0)), s.trim, s.pilDepth ?? T), 0, 0, (s.pilDepth ?? T) + T) }
   // cornice
-  if (s.cornice === 'genoise') [[.18, .3], [.42, .55], [.68, .8]].forEach(([y, d], k) => put(f, card(scallops(L + .4 + k * .3, .22, .12), k === 2 ? s.roofC : lighter(s.roofC, .15), d), -.2 - k * .15, top - .7 + y, d));
+  if (s.cornice === 'genoise') [[.18, .3], [.42, .55], [.68, .8]].map(([y, d]) => [y * Math.min(1.4, s.chunk || 1), d * Math.min(1.4, s.chunk || 1)]).forEach(([y, d], k) => put(f, card(scallops(L + .4 + k * .3, .22 * Math.min(1.4, s.chunk || 1), .12 * Math.min(1.4, s.chunk || 1)), k === 2 ? s.roofC : lighter(s.roofC, .15), d), -.2 - k * .15, top - .7 + y, d));
   else if (s.cornice === 'stone') [.2, .42, .66].forEach((d, k) => put(f, card(rect(-.15 - k * .1, top - .55 + k * .2, L + .3 + k * .2, .22), s.trim, d), 0, 0, d));
   else if (s.cornice === 'slab') put(f, card(rect(-.2, top - .3, L + .4, .3), s.trim, .5), 0, 0, .5);
   if (s.brackets) for (let x = .4; x < L; x += 1.1) put(f, card(rect(x, top - .55, .18, .5), s.trim, .55), 0, 0, .55);
@@ -281,13 +281,36 @@ function palm(par, x, z, h) {
 }
 
 // ---------- lay out: each type as a little street of its three colourings
-const Q = new URLSearchParams(location.search), only = Q.get('t');
+const Q = new URLSearchParams(location.search), only = Q.get('t'), CAR = Q.get('c');
+// caricature trials (Kyle, 2026-12-14: "more cartoony or caricatured"): big = few, huge windows, chunky trim, eaves and roofs;
+// bend = big, the house bent into a curved lean and narrowing toward the top; toy = big, squat and bulging, round-topped windows
+function caric(s0) {
+  if (!CAR) return s0; const s = { ...s0 };
+  s.ww = (s.ww ?? 1.2) * 1.75; s.wh = Math.min(.82, (s.wh ?? .62) * 1.25); s.bays = Math.max(1, Math.round(s.bays * .5)); if (s.sbays) s.sbays = Math.max(1, Math.round(s.sbays * .5));
+  s.fb = .5; s.chunk = 2.3; s.over = (s.over ?? .6) * 2.6; s.pitch = Math.min(.95, (s.pitch ?? .42) * 1.6); s.irreg = (s.irreg || 0) * 2; s.mh = (s.mh ?? 3.4) * 1.5;
+  if (CAR === 'toy') { s.arch = () => true; s.n = Math.max(1, s.n - 1); s.F *= 1.15; s.w *= 1.15 }
+  return s;
+}
+// bake every piece into the building's own space, then bend its vertices: lean along a curve, taper, bulge
+function warp(B, fn) {
+  B.updateMatrixWorld(true); const inv = B.matrixWorld.clone().invert(), ms = [];
+  B.traverse(o => { if (o.isMesh) ms.push(o) });
+  const box = new THREE.Box3().setFromObject(B), H = box.max.y;
+  ms.forEach(m => { const g = m.geometry.clone(); g.applyMatrix4(inv.clone().multiply(m.matrixWorld)); const p = g.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); fn(v, v.y / H, H); p.setXYZ(i, v.x, v.y, v.z) }
+    g.computeVertexNormals(); m.geometry = g; m.removeFromParent(); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1); B.add(m) });
+  B.children.filter(c => !c.isMesh).forEach(c => B.remove(c));
+}
+function pose(b, s, i) {
+  if (CAR === 'bend') { const k = [1, -.8, .6][i % 3]; warp(b, (v, t, H) => { const sc = 1 - .14 * t; v.x = v.x * sc + k * .09 * H * t * t; v.z *= sc; v.y *= 1.1 }) }
+  if (CAR === 'toy') warp(b, (v, t) => { const sc = 1 + .1 * Math.sin(Math.PI * Math.min(1, t * 1.15)); v.x *= sc; v.z *= sc; v.y *= .92 });
+}
 const names = only ? [only] : Object.keys(TYPES);
 let zrow = 0, maxX = 0; const centres = {};
 names.forEach(n => {
   const ty = TYPES[n]; let x = 0; const row = new THREE.Group(); scene.add(row);
   const depth = Math.max(...ty.vars.map(s => s.d));
-  ty.vars.forEach(s => { const b = building(s); b.position.set(x + s.w / 2, 0, -s.d / 2); row.add(b); x += s.w + ty.gap });
+  ty.vars.map(caric).forEach((s, i) => { const b = building(s); b.position.set(x + s.w / 2, 0, -s.d / 2); pose(b, s, i); row.add(b); x += s.w + ty.gap });
   x -= ty.gap; row.position.set(-x / 2, 0, zrow); centres[n] = [0, zrow - depth / 2]; maxX = Math.max(maxX, x);
   zrow -= depth + 26;
 });
@@ -299,7 +322,7 @@ names.forEach(n => sheet(-maxX / 2 - 20, centres[n][1] + (TYPES[n].vars[0].d / 2
 key.position.set(-50, 80, 70); key.color.set('#fff3e2'); scene.children.find(o => o.isHemisphereLight).color.set('#e8f0f8');
 const controls = new OrbitControls(camera, renderer.domElement);
 const c0 = centres[names[0]], X = Math.max(maxX, 26), H0 = Math.max(...TYPES[names[0]].vars.map(s => s.G + s.n * s.F)) / 2;
-const v = (Q.get('v') || (only ? (() => { const hf = 2 * Math.atan(Math.tan(19 * Math.PI / 180) * innerWidth / innerHeight), D = (X / 2 + 4) / Math.tan(hf / 2), dir = new THREE.Vector3(-.32, .3, 1).normalize(); return `${dir.x * D},${H0 + dir.y * D},${c0[1] + dir.z * D}` })() : `-40,160,180`)).split(',').map(Number), tg = (Q.get('tg') || (only ? `0,${H0},${c0[1]}` : `0,0,${zrow / 2}`)).split(',').map(Number);
+const v = (Q.get('v') || (only ? (() => { const hf = 2 * Math.atan(Math.tan(19 * Math.PI / 180) * innerWidth / innerHeight), D = (X / 2 + 4) / Math.tan(hf / 2) * (CAR ? 1.25 : 1), dir = new THREE.Vector3(-.32, .3, 1).normalize(); return `${dir.x * D},${H0 + dir.y * D},${c0[1] + dir.z * D}` })() : `-40,160,180`)).split(',').map(Number), tg = (Q.get('tg') || (only ? `0,${H0},${c0[1]}` : `0,0,${zrow / 2}`)).split(',').map(Number);
 key.target.position.set(tg[0], 0, tg[2]); key.position.set(tg[0] - 50, 80, tg[2] + 70);
 if (!only) { const sz = Math.max(maxX, -zrow) * .75; Object.assign(key.shadow.camera, { left: -sz, right: sz, top: sz, bottom: -sz, far: 600 }); key.shadow.camera.updateProjectionMatrix() }
 controls.target.set(...tg); controls.enableDamping = true; controls.maxPolarAngle = 1.52; controls.minDistance = 6; controls.maxDistance = 500;
