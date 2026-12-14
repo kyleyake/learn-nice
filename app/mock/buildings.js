@@ -2,7 +2,7 @@
 // house, style E; "categorize the types of buildings in Nice, make a type of catalog with variant colors").
 // building(spec) returns a THREE.Group centred on its footprint, front facing +z, in metres. TYPES[key] = { label, where,
 // street, gap, vars: [spec...] } with four colourings each. Used by types.html (the catalog) and later by the map.
-import { THREE, T, rnd, jit, card, rect, hole, archHole, archShape, disc, scallops, balustrade, put, face, edge } from './kit.js';
+import { THREE, T, rnd, jit, card, rect, hole, archHole, archShape, disc, scallops, balustrade, put, face, edge, tone } from './kit.js';
 export { THREE };
 
 // ?glass=soft: paler glass, so the window grid is quieter from afar
@@ -345,6 +345,19 @@ function dome(par, x, y, z, R, h, c = {}) {
   const fin = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), face('#c9a54a')); fin.position.y = top + R * .85; dm.add(fin);
   return dm;
 }
+// what each part of a building is, from its colour, so each can carry its own paper or paint (Kyle, 2026-12-14):
+// walls painted, the ground floor like stone, trim crisp card, shutters and woodwork brushed, roofs rough
+const ROLE_KEYS = [['trim', ['trim', 'surround', 'pilD', 'eaveC', 'dormArch']], ['shut', ['shut', 'wood', 'shopC']], ['roof', ['roofC', 'roof2', 'ridgeC', 'terrace']], ['wall', ['wall', 'side']]];
+function tagRoles(B, s) {
+  const by = new Map(); ROLE_KEYS.forEach(([role, keys]) => keys.forEach(k => { if (typeof s[k] === 'string' && s[k][0] === '#') by.set(tone(s[k]).getHex(), role) }));
+  if (s.terrace === undefined) by.set(tone('#d8cdb8').getHex(), 'roof');
+  B.updateMatrixWorld(true); const v = new THREE.Vector3();
+  B.traverse(o => { if (!o.isMesh) return; const m0 = Array.isArray(o.material) ? o.material[0] : o.material; if (!m0?.color) return; let r = by.get(m0.color.getHex());
+    if (!r) { let best = .03; by.forEach((role, hex) => { const c = new THREE.Color(hex), d = (c.r - m0.color.r) ** 2 + (c.g - m0.color.g) ** 2 + (c.b - m0.color.b) ** 2; if (d < best) { best = d; r = role } }) }   // shades of a colour (stone courses, panels) count as it
+    if (!r) return;
+    if (r === 'wall') { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); g.boundingBox.getCenter(v); v.applyMatrix4(o.matrixWorld); if (v.y < s.G) r = 'ground' }
+    o.userData.role = r });
+}
 export function building(s) {
   const B = new THREE.Group(), { w, d } = s, H = s.G + s.n * s.F, sb = s.sbays ?? Math.max(1, Math.round(s.bays * d / w));
   const R = s.corner || 0;
@@ -383,6 +396,7 @@ export function building(s) {
   if (s.roof === 'flat' && V2) roofDeck(B, w, d, H, s.terrace || '#d8cdb8', R, s);
   (s.chimneys || []).forEach(([x, z, y = 0]) => chimney(B, x * w / 2, H + y, z * d / 2, s));
   if (s.after) s.after(B, H, s);
+  tagRoles(B, s);
   return B;
 }
 
@@ -577,17 +591,17 @@ export function bake(root) {                                     // merge every 
   root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), m4 = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3(), items = [], size = new Map();
   root.traverse(o => { if (!o.isMesh) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, mats = Array.isArray(o.material) ? o.material : [o.material];
     const groups = g.groups.length ? g.groups : [{ start: 0, count: g.attributes.position.count, materialIndex: 0 }];
-    groups.forEach(gr => { const mat = mats[gr.materialIndex] || mats[0]; size.set(mat, (size.get(mat) || 0) + gr.count); items.push([o, g, gr, mat]) }) });
-  const buf = new Map(); size.forEach((n, mat) => buf.set(mat, { p: new Float32Array(n * 3), n: new Float32Array(n * 3), u: mat.map ? new Float32Array(n * 2) : null, k: 0 }));
-  items.forEach(([o, g, gr, mat]) => { m4.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m4); const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, b = buf.get(mat);
+    groups.forEach(gr => { const mat = mats[gr.materialIndex] || mats[0], key = mat.uuid + '|' + (o.userData.role || ''); if (!size.has(key)) size.set(key, { mat, role: o.userData.role || '', n: 0 }); size.get(key).n += gr.count; items.push([o, g, gr, key]) }) });   // one mesh per material and role (wall, trim, roof...)
+  const buf = new Map(); size.forEach(({ mat, role, n }, key) => buf.set(key, { mat, role, p: new Float32Array(n * 3), n: new Float32Array(n * 3), u: mat.map ? new Float32Array(n * 2) : null, k: 0 }));
+  items.forEach(([o, g, gr, key]) => { m4.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m4); const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, b = buf.get(key);
     if (N && !P.isInterleavedBufferAttribute && !N.isInterleavedBufferAttribute) { xform(P.array.subarray(gr.start * 3), N.array.subarray(gr.start * 3), m4, nm, b.p, b.n, b.k, gr.count);
       if (b.u && U) b.u.set(U.array.subarray(gr.start * 2, (gr.start + gr.count) * 2), b.k * 2); b.k += gr.count; return }
     for (let i = gr.start; i < gr.start + gr.count; i++, b.k++) { v.fromBufferAttribute(P, i).applyMatrix4(m4); b.p.set([v.x, v.y, v.z], b.k * 3);
       if (N) { v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); b.n.set([v.x, v.y, v.z], b.k * 3) } else b.n[b.k * 3 + 1] = 1;
       if (b.u && U) { b.u[b.k * 2] = U.getX(i); b.u[b.k * 2 + 1] = U.getY(i) } } });
   const out = new THREE.Group();
-  buf.forEach((b, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(b.n, 3)); if (b.u) g.setAttribute('uv', new THREE.BufferAttribute(b.u, 2));
-    const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; out.add(m) });
+  buf.forEach(b => { const mat = b.mat, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(b.n, 3)); if (b.u) g.setAttribute('uv', new THREE.BufferAttribute(b.u, 2));
+    const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; if (b.role) m.userData.role = b.role; out.add(m) });
   return out;
 }
 
@@ -602,7 +616,7 @@ export function mergeAll(root, cell = 60) {
   const groups = new Map(), keep = [];
   root.traverse(o => { if (!o.isMesh) return; const g = o.geometry; if (!o.visible || o.userData.table || g.index || Array.isArray(o.material) || !g.attributes.normal) { keep.push(o); return }
     if (!g.boundingSphere) g.computeBoundingSphere(); v0.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);   // and by block of the city, so what's off screen (or outside a shadow) is skipped
-    const k = key(o.material) + (g.attributes.uv ? '|uv' : '') + '|' + Math.floor(v0.x / cell) + ',' + Math.floor(v0.z / cell); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o) });
+    const k = key(o.material) + '|' + (o.userData.role || '') + (g.attributes.uv ? '|uv' : '') + '|' + Math.floor(v0.x / cell) + ',' + Math.floor(v0.z / cell); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o) });
   const out = new THREE.Group(), v = new THREE.Vector3(), nm = new THREE.Matrix3();
   groups.forEach(list => {
     if (list.length === 1) { keep.push(list[0]); return }
@@ -616,7 +630,7 @@ export function mergeAll(root, cell = 60) {
       k += p.count;
       g.dispose(); o.parent && o.parent.remove(o) });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    let mat = list[0].material; if (C) { g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); mat = mat.clone(); mat.vertexColors = true; mat.color.set(1, 1, 1) }
-    g.computeBoundingSphere(); const mesh = new THREE.Mesh(g, mat); mesh.castShadow = list.some(o => o.castShadow); mesh.receiveShadow = list.some(o => o.receiveShadow); out.add(mesh) });
+    let mat = list[0].material.clone(); if (C) { g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); mat.vertexColors = true; mat.color.set(1, 1, 1) }
+    g.computeBoundingSphere(); const mesh = new THREE.Mesh(g, mat); if (list[0].userData.role) mesh.userData.role = list[0].userData.role; mesh.castShadow = list.some(o => o.castShadow); mesh.receiveShadow = list.some(o => o.receiveShadow); out.add(mesh) });
   return { merged: out, kept: keep.length };
 }

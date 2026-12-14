@@ -280,8 +280,10 @@ if (LAMP && DIO) {
 // has moved enough to need a new box: turning the model costs no shadow work
 renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; let sbox = null;
 // ?tex=paper,paint,wood (Kyle, 2026-12-14): surface texture on the cards and real grain on the table; tries before the whole district
-const WALL = Q.get('wall')?.replace(/ /g, '+') || (LAMP && !TEX.has('none') ? 'cold' : ''), TOP = Q.get('top')?.replace(/ /g, '+') || (WALL ? 'hot' : '');   // ?wall=rag+wash&top=hot ...
-if (WALL) applySurface(scene, surfaceTexture(WALL), surfaceTexture(TOP), { scale: +(Q.get('ts') || .3), strength: +(Q.get('tstr') || 1), mottle: +(Q.get('tmot') || .1) });
+// surfaces by role (Kyle, 2026-12-14): ?wall=cold+wash  ?ground= ?trim= ?shut= ?roof= ?other=  (each 'sides' or 'sides/tops'); ?tex=none for smooth
+const SURF = { wall: 'cold+wash/hot', ground: 'cold+sponge', trim: 'hot', shut: 'hot+acrylic', roof: 'rough', other: 'cold' };
+if (LAMP && !TEX.has('none')) applySurface(scene, Object.fromEntries(Object.entries(SURF).map(([r, d]) => [r, (Q.get(r)?.replace(/ /g, '+') || d).split('/')])),
+  { scale: +(Q.get('ts') || .3), strength: +(Q.get('tstr') || 1), mottle: +(Q.get('tmot') || .25) });
 function sun() {
   const r0 = Math.max(25, Math.min(170, camera.position.distanceTo(controls.target) * .9)), t = controls.target;
   if (sbox && Math.abs(Math.log(r0 * 1.1 / sbox.r)) < .18 && Math.hypot(t.x - sbox.x, t.z - sbox.z) < sbox.r * .2 && Math.abs(t.y - sbox.y) < sbox.r * .2) return;

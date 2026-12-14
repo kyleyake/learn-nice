@@ -13,10 +13,17 @@ export function surfaceTexture(name) {
 
 // patch every material under root: triplanar normal from the texture, colour mottle, a touch of roughness change
 // walls (the two side projections) and tops (roofs, streets, the ground: the top projection) can carry different surfaces
-export function applySurface(root, wallTex, topTex, { scale = .3, strength = 1, mottle = .1 } = {}) {
-  const U = { tSurf: { value: wallTex }, tTop: { value: topTex || wallTex }, uSurfScale: { value: scale }, uSurfStr: { value: strength }, uSurfMot: { value: mottle } }, done = new Set();
-  window.__surf = { U, load: surfaceTexture };   // lets a test swap surfaces without reloading
-  root.traverse(o => { if (!o.isMesh || o.userData.table || done.has(o.material) || !o.material.isMeshStandardMaterial) return; const m = o.material; done.add(m);
+// each part of a building has a role (buildings.js tagRoles): wall, ground (floor), trim, shut (shutters, woodwork), roof;
+// everything else (streets, ground, trees) is 'other'. roles = { wall: ['cold+wash', 'hot'], ... }: [sides, tops]
+export function applySurface(root, roles, { scale = .3, strength = 1, mottle = .1 } = {}) {
+  const cache = {}, tex = n => cache[n] ||= surfaceTexture(n), G = { uSurfScale: { value: scale }, uSurfStr: { value: strength }, uSurfMot: { value: mottle } };
+  const R = {}; Object.entries(roles).forEach(([r, [w, t]]) => R[r] = { tSurf: { value: tex(w) }, tTop: { value: tex(t || w) } });
+  window.__surf = { R, G, load: tex };   // lets a test swap surfaces without reloading
+  const owner = new Map();
+  root.traverse(o => { if (!o.isMesh || o.userData.table || !o.material.isMeshStandardMaterial) return;
+    const role = R[o.userData.role] ? o.userData.role : 'other'; if (!R[role]) return;
+    if (owner.has(o.material)) { if (owner.get(o.material) === role) return; o.material = o.material.clone() }   // a material shared by two roles: split it
+    const m = o.material; owner.set(m, role); const U = { ...G, ...R[role] };
     m.customProgramCacheKey = () => 'surf';
     m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
       sh.vertexShader = 'varying vec3 vSWP; varying vec3 vSWN;\n' + sh.vertexShader.replace('#include <project_vertex>',
