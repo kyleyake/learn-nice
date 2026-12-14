@@ -256,10 +256,10 @@ if (LAMP && DIO) {
   top.position.set(0, -5.32 - 3, (ZN + ZEND) / 2 + 40); top.receiveShadow = true; scene.add(top);
   const loader = new THREE.TextureLoader(), wall = (file, w, h, x, y, z, ry, dim) => { const t = loader.load('bg/' + file); t.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(dim, dim, dim * .9), fog: false })); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m) };
-  wall('back.jpg', 1500, 1000, 0, 240, ZN - 520, 0, .42);                    // the wall behind the bench: tools, shelves
-  wall('left.jpg', 1400, 930, -XA - 620, 220, 0, Math.PI / 2, .3);            // and the room either side
-  wall('right.jpg', 1400, 930, XA + 620, 220, 60, -Math.PI / 2, .3);
-  wall('front.jpg', 1600, 1000, 0, 240, ZEND + 640, Math.PI, .25);            // behind you, seen when you turn the model round
+  wall('back.jpg', 1500, 1000, 0, 240, ZN - 520, 0, .8);                    // the wall behind the bench: tools, shelves
+  wall('left.jpg', 1400, 930, -XA - 620, 220, 0, Math.PI / 2, .6);            // and the room either side
+  wall('right.jpg', 1400, 930, XA + 620, 220, 60, -Math.PI / 2, .6);
+  wall('front.jpg', 1600, 1000, 0, 240, ZEND + 640, Math.PI, .5);            // behind you, seen when you turn the model round
 }
 function sun() { if (LAMP) return;                                                      // the sun's shadow box follows the view, so close views get crisp shadows
   const r = Math.max(25, Math.min(170, camera.position.distanceTo(controls.target) * .9)), sc = key.shadow.camera;
@@ -272,7 +272,7 @@ const VIEWS = { 'Whole': [[70, 190, 250], [0, 0, 10]], 'Street': [[-27, 5.5, 40]
 if (DIO) { const vw = document.getElementById('views'); vw.hidden = false;
   Object.entries(VIEWS).forEach(([n, [p, t]]) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { fly = { t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(), p: new THREE.Vector3(...p), q: new THREE.Vector3(...t) } }; vw.append(b) });
   const h = document.createElement('button'); h.textContent = 'Hide'; h.onclick = () => document.body.classList.add('clean'); vw.append(h);
-  document.getElementById('note').textContent = 'One finger turns, two fingers zoom and move. Hide clears the screen for a screenshot; the faint Show button in the corner brings the buttons back.' }
+  document.getElementById('note').textContent = 'One finger turns, two fingers zoom and move. Hide clears the screen for a screenshot; the faint Show button in the corner brings the buttons back.' + (LAMP ? ' Workshop photos: Forest and Kim Starr (CC BY 3.0), Dolly442, DylanJC88, Terasaface (CC BY-SA 4.0), Wikimedia Commons.' : '') }
 renderer.setAnimationLoop(() => {
   if (fly) { const k = Math.min(1, (performance.now() - fly.t0) / 1400), e = k * k * (3 - 2 * k); camera.position.lerpVectors(fly.p0, fly.p, e); controls.target.lerpVectors(fly.q0, fly.q, e); if (k === 1) fly = null }
   controls.update(); sun(); draw(controls.target) });
