@@ -906,7 +906,8 @@ function syncInit(){
 }
 
 // ----- route builder
-function bfs(from){const d={};d[from]=0;const q=[from];while(q.length){const x=q.shift();(item(x).a||[]).forEach(y=>{if(d[y]===undefined&&item(y)){d[y]=d[x]+1;q.push(y)}})}return d}
+// over the book's streets only: the tourist's route keeps to central Nice, never private lanes in the hills
+function bfs(from,inb){const d={};d[from]=0;const q=[from];while(q.length){const x=q.shift();(item(x).a||[]).forEach(y=>{if(d[y]===undefined&&item(y)&&(!inb||inb.has(y))){d[y]=d[x]+1;q.push(y)}})}return d}
 let RT=null;
 // Route, the lost tourist: someone on street A asks the way to B. Give the whole route in one go
 // (tap the streets in order), then Check: any route where each street meets the next counts.
@@ -918,11 +919,11 @@ function routeStart(){
   const ok=i=>item(i).t==='s'&&(item(i).a||[]).length&&(item(i).len||0)<=1500;
   let pool=(started.length?started:M.lessons.slice(0,1)).flatMap(L=>L.items).filter(ok);
   if(pool.length<2)pool=M.lessons.slice(0,6).flatMap(L=>L.items).filter(ok);
-  let a,b,tries=0;
-  do{a=pool[Math.floor(Math.random()*pool.length)];const d=bfs(a);const c=pool.filter(x=>d[x]>=2&&d[x]<=4);b=c.length?c[Math.floor(Math.random()*c.length)]:null;tries++}while(b==null&&tries<80);
+  const inb=new Set(book());let a,b,tries=0;
+  do{a=pool[Math.floor(Math.random()*pool.length)];const d=bfs(a,inb);const c=pool.filter(x=>d[x]>=2&&d[x]<=4);b=c.length?c[Math.floor(Math.random()*c.length)]:null;tries++}while(b==null&&tries<80);
   if(b==null){render('<p>Not enough connected streets yet. Learn another chapter first.</p><button class="btn" id="hm">Home</button>');$('#hm').onclick=goHome;return}
-  const db=bfs(b),best=[a];while(best[best.length-1]!==b){const c=best[best.length-1];best.push((item(c).a||[]).find(y=>db[y]===db[c]-1))}
-  const near=new Set();best.forEach(i=>(item(i).a||[]).forEach(y=>{if(item(y)&&item(y).t==='s')near.add(y)}));best.forEach(i=>near.delete(i));
+  const db=bfs(b,inb),best=[a];while(best[best.length-1]!==b){const c=best[best.length-1];best.push((item(c).a||[]).find(y=>db[y]===db[c]-1))}
+  const near=new Set();best.forEach(i=>(item(i).a||[]).forEach(y=>{if(item(y)&&item(y).t==='s'&&inb.has(y))near.add(y)}));best.forEach(i=>near.delete(i));
   const extra=[...near].sort(()=>Math.random()-.5).slice(0,Math.max(3,8-best.length));
   RT={a,b,best,seq:[],opts:[...best.slice(1),...extra].sort((x,y)=>qn(x).localeCompare(qn(y))),ask:ASKS[Math.floor(Math.random()*ASKS.length)]};
   frame(boundsOf(best),{pitch:40,maxZoom:16});routeDraw();routeStep();
