@@ -68,7 +68,7 @@ key.target.position.set(tg[0], 0, tg[2]); key.position.set(tg[0] - 30, 46, tg[2]
 controls.target.set(...tg); controls.enableDamping = true; controls.maxPolarAngle = 1.52; controls.minDistance = 4; controls.maxDistance = 500;
 camera.position.set(...v); controls.update();
 renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera) });
-window.__ready = true;
+window.__ready = true; window.__scene = scene;
 </script>
 </body>
 </html>

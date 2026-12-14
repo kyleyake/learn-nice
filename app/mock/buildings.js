@@ -33,6 +33,7 @@ function blankDecor(g, L, H, s) {                                   // an expose
   if (rnd() < .35) { const pw = Math.min(L * .5, 6), ph = 2.4, py = H * .5;            // a faded painted sign
     put(g, card(rect(-pw / 2, py, pw, ph), tint(c, -.08), .02), 0, 0, T + .03); put(g, card(ringS(-pw / 2 + .2, py + .2, pw - .4, ph - .4, .12), tint(c, .08), .02), 0, 0, T + .05) }
 }
+const GLOW = {}, glow = c => GLOW[c.getHexString()] ||= face('#' + c.getHexString(), { emissive: c.clone(), emissiveIntensity: .45 });
 const tint = (c, k) => '#' + new THREE.Color(c).offsetHSL(0, 0, k).getHexString();
 function flowers(f, x, y, w, z) {                                  // a box of geraniums on a sill
   put(f, card(rect(x, y, w, .26), '#8a5a3c', .2), 0, 0, z);
@@ -53,9 +54,10 @@ function win(f, s, cx, y, w, h, o = {}) {
     if (lit) f.children.at(-1).material[0] = face(LIT, { emissive: new THREE.Color(LIT), emissiveIntensity: .5 });
     [[x, 0], [x + w, 0]].forEach(([px]) => { const m = card(rect(0, y, D, A ? h - w / 2 : h), rv, .02); m.rotation.y = Math.PI / 2; m.position.set(px, 0, 0); f.add(m) });
     if (!A) { const t = card(rect(x, -D, w, D), tint(s.wall || '#d9c7a5', -.3), .02); t.rotation.x = Math.PI / 2; t.position.set(0, y + h, 0); f.add(t) }
-    if (!s.shut && !lit) { const k = rnd();                       // curtains or a blind, so windows without shutters are not all dark holes
+    if (!s.shut && !lit) { const k = rnd(), n0 = f.children.length;                       // curtains or a blind, so windows without shutters are not all dark holes
       if (k < .45) { const c = CURTAIN[Math.floor(rnd() * CURTAIN.length)]; put(f, card(rect(x, y + .05, w * (.25 + rnd() * .15), h - .1), c, .02), 0, 0, -D + .04); put(f, card(rect(x + w * (.62 + rnd() * .12), y + .05, w * .38, h - .1), c, .02), 0, 0, -D + .04) }
-      else if (k < .7) put(f, card(rect(x, y + h * (.35 + rnd() * .5), w, h * .7), BLIND[Math.floor(rnd() * BLIND.length)], .02), 0, 0, -D + .05) }
+      else if (k < .7) put(f, card(rect(x, y + h * (.35 + rnd() * .5), w, h * .7), BLIND[Math.floor(rnd() * BLIND.length)], .02), 0, 0, -D + .05);
+      f.children.slice(n0).forEach(m => { const c = m.material[0].color; m.material = [glow(c), m.material[1]] }) }   // lit from inside, so they stay pale in the opening's shade
   } else
   put(f, card((A ? archShape : rect)(x, y, w, h), GLASS), 0, 0, -.09);
   if (s.bars !== false && !V2) {                                                       // glazing bars
