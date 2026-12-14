@@ -91,7 +91,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 #bizpop a{display:flex;align-items:center;min-height:44px;color:var(--deep);white-space:nowrap}
 #bizpop button{width:44px;height:44px;border:0;background:none;font-size:24px;color:var(--mute)}
 #wgo{position:fixed;left:50%;transform:translateX(-50%);z-index:4;box-shadow:0 4px 16px rgba(60,40,15,.25)}
-#wmini{position:fixed;right:10px;top:70px;z-index:3;width:112px;height:112px;border-radius:12px;background:var(--card);box-shadow:0 4px 16px rgba(60,40,15,.18);pointer-events:none}
 @media(min-width:900px){#whud{left:432px;right:auto;width:380px;bottom:16px}}
 @media(min-width:900px){#sheet{left:16px;right:auto;bottom:16px;top:84px;width:400px;max-height:none;border-radius:22px}#sheet.min,#sheet.tall{max-height:none}}
 #grab{border:0;background:none;width:100%;height:22px;flex:none;display:grid;place-items:center}
@@ -1025,18 +1024,7 @@ function walkGuide(id,p,cum){
   return{cross,lms,biz};
 }
 function rel(target,heading){const d=((target-heading+540)%360)-180,a=Math.abs(d);return a<25?'ahead':a>155?'behind':a<70?(d>0?'ahead-right':'ahead-left'):a<115?(d>0?'right':'left'):(d>0?'behind-right':'behind-left')}
-function hudOff(){['whud','wmini'].forEach(i=>{const e=document.getElementById(i);if(e)e.remove()})}
-function miniMap(p){
-  const g=CITY.geometry,polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;const b=[7.18,43.645,7.325,43.765],k=Math.cos(43.7*Math.PI/180);
-  const sc=Math.min(104/((b[2]-b[0])*k),104/(b[3]-b[1])),X=x=>4+(x-b[0])*k*sc,Y=y=>108-(y-b[1])*sc;
-  const path=r=>r.map((c,i)=>(i?'L':'M')+X(c[0]).toFixed(1)+' '+Y(c[1]).toFixed(1)).join('')+'Z';
-  const el=document.createElement('div');el.id='wmini';
-  el.innerHTML='<svg viewBox="0 0 112 112" width="112" height="112" aria-hidden="true"><rect width="112" height="112" rx="12" fill="#cfe0e6"/><path d="'+polys.map(P=>path(P[0])).join('')+'" fill="'+(getComputedStyle(document.body).getPropertyValue('--card')||'#fff')+'" stroke="#8a7a62" stroke-width=".8"/>'+
-    '<path d="'+p.map((c,i)=>(i?'L':'M')+X(c[0]).toFixed(1)+' '+Y(c[1]).toFixed(1)).join('')+'" fill="none" stroke="'+THEME.red+'" stroke-width="2.2" stroke-linecap="round"/>'+
-    '<circle cx="'+X(CHATEAU[0])+'" cy="'+Y(CHATEAU[1])+'" r="2.6" fill="#6b5a3e"/><text x="'+(X(CHATEAU[0])+4)+'" y="'+(Y(CHATEAU[1])+3)+'" font-size="7" fill="#6b5a3e">Château</text>'+
-    '<text x="56" y="105" font-size="7" fill="#3d6f86" text-anchor="middle" font-style="italic">Mer</text><g id="wme"><path d="M0 -7 L4 4 L0 2 L-4 4Z" fill="'+THEME.ink+'" stroke="#fff" stroke-width="1"/></g></svg>';
-  document.body.appendChild(el);return(pt,br)=>{const m=el.querySelector('#wme');if(m)m.setAttribute('transform','translate('+X(pt[0]).toFixed(1)+' '+Y(pt[1]).toFixed(1)+') rotate('+br.toFixed(0)+')')};
-}
+function hudOff(){['whud'].forEach(i=>{const e=document.getElementById(i);if(e)e.remove()})}
 function walk(id,back){
   if(item(id).sq)return orbit(id,back);
   const p=walkPath(id);if(!p||p.length<2)return;
@@ -1044,7 +1032,7 @@ function walk(id,back){
   const it=item(id);screen='walk';clearHL();hideId=-1;view({labels:'all',qlab:false,pins:'label'});hl(id,true);
   render('<p class="mute">Walking</p><div class="row" style="flex-wrap:nowrap;margin:4px 0 8px">'+sign(it.n)+'</div><p class="mute">'+km(L)+' · watch which streets cross it.</p><div class="row"><button class="btn" id="wstop">Stop</button><button class="btn alt" id="wagain">Again</button></div>');
   $('#sheet').classList.add('min');
-  hudOff();const G=walkGuide(id,p,cum),hud=document.createElement('div');hud.id='whud';document.body.appendChild(hud);const mini=miniMap(p);let lastH='',lastQ=-1,qid=null;
+  hudOff();const G=walkGuide(id,p,cum),hud=document.createElement('div');hud.id='whud';document.body.appendChild(hud);let lastH='',lastQ=-1,qid=null;
   const speed=Math.min(110,Math.max(25,L/60));let start=performance.now()+1600;let br=bearingOf(p[0],along(p,cum,Math.min(L,40)));
   map.flyTo({center:p[0],zoom:17.3,pitch:66,bearing:br,duration:1500,essential:true});
   // touching the map pauses the walk; Continue flies back to the street and carries on
@@ -1068,7 +1056,7 @@ function walk(id,back){
         ls.map(x=>'<div><span class="k">'+(x.d<d-8?'Behind':'Coming up')+'</span><span class="lm">'+esc(qn(x.id))+'</span> · '+(x.side?'on your '+x.side:'right here')+'</div>').join('')+
         (()=>{const bz=G.biz.filter(x=>x.d>d-10&&x.d<d+90).sort((x,y)=>(y.r-x.r)||(x.d-y.d))[0];return bz?'<div><span class="k">Passing</span><span class="lm">'+esc(bz.n)+'</span> · on your '+bz.side+'</div>':''})()+
         (()=>{const sea=seaAt(c);return '<div><span class="k">Sea</span>'+rel(sea.b,br)+(sea.d>150?', '+(sea.d<1000?Math.round(sea.d/50)*50+' m':(sea.d/1000).toFixed(1)+' km'):'')+'</div>'})()+'<div><span class="k">Château</span>'+rel(bearingOf(c,CHATEAU),br)+', '+(ch<1000?Math.round(ch/50)*50+' m':(ch/1000).toFixed(1)+' km')+'</div>';
-      if(h!==lastH){hud.innerHTML=h;lastH=h}mini(c,br)}
+      if(h!==lastH){hud.innerHTML=h;lastH=h}}
     if(d<L)WALK.raf=requestAnimationFrame(step);else{stopWalk();$('#sheet').classList.remove('min')}};
   WALK={raf:requestAnimationFrame(step),off:()=>{evs.forEach(ev=>map.off(ev,pause));if(go)go.remove()}};
   $('#wstop').onclick=()=>{stopWalk();back&&back()};$('#wagain').onclick=()=>walk(id,back);
