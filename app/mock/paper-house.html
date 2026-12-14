@@ -21,7 +21,7 @@ import * as THREE from 'three';
 import { OrbitControls } from './OrbitControls.js';
 
 const Q = new URLSearchParams(location.search), STYLE = Q.get('s') || 'crisp';
-const HAND = STYLE === 'hand', MARIO = STYLE === 'mario', POP = STYLE === 'popup';
+const SAT = Q.has('sat'), VAL = Q.has('val'), HAND = STYLE === 'hand', MARIO = STYLE === 'mario', POP = STYLE === 'popup';
 // crisp: clean model card. hand: softer colours, warped sheets, uneven scissor cuts, pieces a little off.
 // mario: thick flat cut-outs, bright toon colours, a white paper border round each piece, fewer bigger parts, hard shadows.
 // popup: the house rising out of an open book, with scenery flats behind and in front.
@@ -49,7 +49,7 @@ function fibreTex() {
 const FIB = fibreTex();
 const mats = {};
 const TOON = (() => { const d = new Uint8Array([90, 170, 255]), t = new THREE.DataTexture(d, 3, 1, THREE.RedFormat); t.needsUpdate = true; return t })();
-const tone = col => { const c = new THREE.Color(col); if (HAND) c.lerp(new THREE.Color('#efe3cc'), .22); if (MARIO) c.offsetHSL(0, .18, .03); return c };
+const tone = col => { const c = new THREE.Color(col); if (HAND && SAT) c.offsetHSL(0, .14, -.02); else if (HAND) c.lerp(new THREE.Color('#efe3cc'), .22); if (MARIO) c.offsetHSL(0, .18, .03); return c };
 const face = (col, extra = {}) => mats[col + JSON.stringify(Object.keys(extra))] ||= MARIO
   ? new THREE.MeshToonMaterial({ color: tone(col), gradientMap: TOON, ...extra })
   : new THREE.MeshStandardMaterial({ color: tone(col), map: FIB, bumpMap: FIB, bumpScale: HAND ? 1.6 : .6, roughness: .95, metalness: 0, ...extra });
@@ -217,10 +217,10 @@ if (!POP) for (let r = 0; r < 6; r++) for (let i = 0; i < 26; i++) { const w = .
 const kerb = card(rect(-W / 2 - .9, 0, W + 2.2, .14), '#e4dccd', .14); kerb.position.set(0, .02, D / 2 + .92); scene.add(kerb);
 
 // ---- light: warm key from the upper left and in front, soft sky fill; never grey shadows
-scene.add(new THREE.HemisphereLight('#dfe9f2', '#c7ae8c', HAND ? 1.4 : MARIO ? 1.6 : 1.1));
-const key = new THREE.DirectionalLight('#ffe2bd', 2.6); key.position.set(-9, 14, 10); key.castShadow = true;
+scene.add(new THREE.HemisphereLight('#dfe9f2', '#c7ae8c', VAL ? .5 : HAND ? 1.4 : MARIO ? 1.6 : 1.1));
+const key = new THREE.DirectionalLight('#ffe2bd', VAL ? 3.6 : 2.6); key.position.set(-9, 14, 10); key.castShadow = true;
 Object.assign(key.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 50 });
-key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -.0003; key.shadow.normalBias = .02; key.shadow.radius = HAND ? 7 : 3; scene.add(key);
+key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -.0003; key.shadow.normalBias = .02; key.shadow.radius = VAL ? 4 : HAND ? 7 : 3; scene.add(key);
 const bounce = new THREE.DirectionalLight('#ffd7a8', .35); bounce.position.set(8, 2, 6); scene.add(bounce);
 
 if (POP) {
