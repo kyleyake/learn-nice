@@ -30,8 +30,6 @@ body.clean #show{display:block}
 import { THREE, T, rnd, jit, card, rect, hole, disc, scallops, put, face, edge, stage, POP, SOFT, polish } from './kit.js';
 import { building, TYPES, bake, palm } from './buildings.js';
 import { OrbitControls } from './OrbitControls.js';
-import { sketchBuilding, kraftTex, torn, cutout } from './sketch.js';
-const SK = new URLSearchParams(location.search).has('sketch');   // ?sketch: card boxes with drawn details, kraft board, torn paper, cut-outs
 
 const Q = new URLSearchParams(location.search), t0 = performance.now();
 const { renderer, scene, camera, key } = stage({ shadowSize: 170 });
@@ -46,16 +44,12 @@ const B = 44, ST = DIO ? 13 : 17, SW = DIO ? 2.6 : 4, P = B + ST, RH = ST / 2 - 
 const z0 = P + B / 2 + 4, XA = DIO ? 2 * P + B / 2 + ST / 2 : 140, ZN = DIO ? -2 * P - B / 2 - ST / 2 : -175, XP = DIO ? XA : 130, ZEND = DIO ? z0 + 84 : z0 + 164;
 const city = new THREE.Group(); scene.add(city);
 const nearX = v => { const m = (((v - P / 2) % P) + P) % P; return Math.min(m, P - m) };   // distance from the nearest street centre line
-{ const a = flat(city, -XA, ZN, 2 * XA, (DIO ? z0 + 14 : 105) - ZN, '#7f8189', 0, .05, .1); if (SK) { const km = new THREE.MeshStandardMaterial({ map: kraftTex([1 / 14, 1 / 14]), roughness: 1 }); a.material = [km, km] } }                               // asphalt, a little blue so the buildings stand out
+flat(city, -XA, ZN, 2 * XA, (DIO ? z0 + 14 : 105) - ZN, '#7f8189', 0, .05, .1);                               // asphalt, a little blue so the buildings stand out
 // lane markings: dashed centre lines and zebra crossings
 (DIO ? [-1.5 * P, -P / 2, P / 2, 1.5 * P] : [-P / 2, P / 2]).forEach(c => { for (let s = ZN + 8; s < (DIO ? z0 + 12 : 95); s += 6) { if (nearX(s + 3) < RH + 4) continue; flat(city, c - .1, s, .2, 3, '#f4f1ea', .07, .01); if (!(DIO && c > P) && Math.abs(s) < XA - 3) flat(city, s, c - .1, 3, .2, '#f4f1ea', .07, .01) } });
 (DIO ? [-1.5 * P, -P / 2, P / 2, 1.5 * P] : [-P / 2, P / 2]).forEach(cx => (DIO ? [-1.5 * P, -P / 2, P / 2] : [-P / 2, P / 2]).forEach(cz => [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(([dx, dz]) => {
   for (let i = -6; i <= 6; i++) { const ox = cx + dx * (RH + (DIO ? 1.4 : 1.8)), oz = cz + dz * (RH + (DIO ? 1.4 : 1.8)); if (dx) flat(city, ox - 1.2, oz + i * 1.1 - .3, 2.4, .55, '#f4f1ea', .07, .01); else flat(city, ox + i * 1.1 - .3, oz - 1.2, .55, 2.4, '#f4f1ea', .07, .01) } })));
 function pavement(cx, cz, w, d) {
-  if (SK) { const m = card(torn(w + 2 * SW, d + 2 * SW), '#f3eee4', .16, .2); m.rotation.x = -Math.PI / 2; m.position.set(cx - w / 2 - SW, .16, cz + d / 2 + SW); city.add(m);
-    for (let k = 0; k < (w + d) / 3; k++) { const e = rnd() * 4 | 0, t = (rnd() - .5) * (e < 2 ? w : d), o = (e < 2 ? d : w) / 2 + SW * (.3 + rnd() * .5) * 1;
-      cutout(city, cx + (e < 2 ? t : (e === 2 ? o : -o)), cz + (e < 2 ? (e ? o : -o) : t), 'person', 1.8) }
-    return }
   flat(city, cx - w / 2 - SW, cz - d / 2 - SW, w + 2 * SW, d + 2 * SW, '#d9c4a6', .16, .16);
   if (Q.get('face') === 'v2') {                                    // the sidewalk laid in slabs of card, a row at a time, a little proud
     const g = new THREE.Group(), T3 = ['#ead9bd', '#e3d0b2', '#efe0c6'];
@@ -90,7 +84,6 @@ if (Q.get('face') === 'v2') { const g = new THREE.Group();
 
 // ---------- trees: a plane tree is two crossed cards, a trunk and a lumpy crown
 function tree(par, x, z, h = 7, r = 2.6, cols = ['#6f9a52', '#5f8a47']) {
-  if (SK) return cutout(par, x, z, 'tree', h);
   if (POP && Q.get('pop') !== 'soft') return popTree(par, x, z, h, r, cols);
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rnd() * 3; par.add(g);
   const crown = new THREE.Shape(), n = 14; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, rr = r * (.85 + .15 * Math.sin(i * 2.7 + x)); i ? crown.lineTo(Math.cos(a) * rr, h - r * .9 + Math.sin(a) * rr * .85) : crown.moveTo(Math.cos(a) * rr, h - r * .9 + Math.sin(a) * rr * .85) }
@@ -135,7 +128,7 @@ function vary(spec, t) {                                  // ?dio: a storey more
 function fit(spec, w, d, sides) { spec = chunk(spec); const per = spec.w / spec.bays; return { ...spec, w, d, bays: Math.max(1, Math.round(w / per)), sbays: Math.max(1, Math.round(d / per)), sides, after: spec.palmless ? null : spec.after } }
 function row(par, L, ry, list, D = 11) {                // list: [type, variant, width]; laid from left to right along the edge
   const g = new THREE.Group(); g.rotation.y = ry; par.add(g); let x = -L / 2;
-  list.forEach(([t, v, w], i) => { const s = fit(vary(pick(t, v), t), w, D, [1, i === list.length - 1 ? 1 : 0, 0, i === 0 ? 1 : 0]); const b = (SK ? sketchBuilding : building)(s); b.position.set(x + w / 2, 0, B / 2 - D / 2); g.add(b); x += w });
+  list.forEach(([t, v, w], i) => { const s = fit(vary(pick(t, v), t), w, D, [1, i === list.length - 1 ? 1 : 0, 0, i === 0 ? 1 : 0]); const b = building(s); b.position.set(x + w / 2, 0, B / 2 - D / 2); g.add(b); x += w });
 }
 function block(cx, cz, sides) {                          // sides: south, east, north, west lists
   pavement(cx, cz, B, B);
@@ -208,7 +201,9 @@ if (DIO) {                                                              // the p
     const land = new THREE.Mesh(BOXG, face(c)); land.scale.set(2 * XA - 2 * ins, h, top - ZN - ins); land.position.set(0, y - h / 2, ZN + ins + (top - ZN - ins) / 2); land.castShadow = land.receiveShadow = true; scene.add(land);
     const sw = new THREE.Mesh(BOXG, face(sea[k])); sw.scale.set(2 * XA - 2 * ins, h, ZEND - top - ins); sw.position.set(0, y - h / 2, top + (ZEND - top - ins) / 2); sw.castShadow = sw.receiveShadow = true; scene.add(sw);
     y -= h });
-  const table = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), face('#d9d2c6')); table.rotation.x = -Math.PI / 2; table.position.y = y; table.receiveShadow = true; scene.add(table);
+  const tbl = new THREE.Mesh(BOXG, face(Q.has('lamp') ? '#4a3626' : '#b89a78')); tbl.scale.set(2 * XA + 1, 3, ZEND - ZN + 1); tbl.position.set(0, y - 1.5, (ZN + ZEND) / 2); tbl.castShadow = tbl.receiveShadow = true; scene.add(tbl);   // the table: the model's edges are its edges
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const l = new THREE.Mesh(BOXG, face(Q.has('lamp') ? '#3a2a1e' : '#a88a68')); l.scale.set(6, 160, 6); l.position.set(sx * (XA - 8), y - 83, sz > 0 ? ZEND - 8 : ZN + 8); l.castShadow = true; scene.add(l) });
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), face(Q.has('lamp') ? '#1a1410' : '#cfc6b8')); table.rotation.x = -Math.PI / 2; table.position.y = y - 163; table.receiveShadow = true; scene.add(table);
   scene.background = new THREE.Color('#dde5e8'); scene.fog = new THREE.Fog('#dde5e8', 500, 1600);
 } else {
 const board = new THREE.Mesh(new THREE.BoxGeometry(600, .1, 600), face(Q.get('pop') === 'soft' ? '#b4c99a' : POP ? '#8fc867' : '#ebe2d1')); board.position.y = -.08; board.receiveShadow = true; scene.add(board);
@@ -216,7 +211,7 @@ const board = new THREE.Mesh(new THREE.BoxGeometry(600, .1, 600), face(Q.get('po
 
 // ---------- light and view
 const bounce = new THREE.DirectionalLight('#ffd7a8', .35); bounce.position.set(60, 20, 80); scene.add(bounce);
-key.position.set(...(DIO ? [-150, 92, 140] : SOFT ? [-150, 115, 140] : [-110, 170, 120])); if (DIO) { renderer.toneMappingExposure = .9; key.intensity = 3 }   // ?dio: a lower sun, long shadows across the streets; less washed out key.target.position.set(0, 0, 10); key.shadow.camera.far = 600; key.shadow.camera.updateProjectionMatrix();
+key.position.set(...(DIO ? [-150, 92, 140] : SOFT ? [-150, 115, 140] : [-110, 170, 120])); if (DIO) { renderer.toneMappingExposure = .95; key.intensity = 2.3; renderer.shadowMap.type = THREE.PCFShadowMap; key.shadow.radius = 6; key.shadow.blurSamples = 16; scene.children.filter(o => o.isHemisphereLight).forEach(h => h.intensity = 1) }   // softer shadows (Kyle: too harsh)   // ?dio: a lower sun, long shadows across the streets; less washed out key.target.position.set(0, 0, 10); key.shadow.camera.far = 600; key.shadow.camera.updateProjectionMatrix();
 const controls = new OrbitControls(camera, renderer.domElement);
 const v = (Q.get('v') || '70,210,250').split(',').map(Number), tg = (Q.get('tg') || '0,0,15').split(',').map(Number);
 camera.far = 3000; camera.updateProjectionMatrix();
@@ -229,12 +224,12 @@ const kOff = key.position.clone().sub(key.target.position).normalize();
 // ?lamp (Kyle, 2026-12-14): the model on a table in a dark room, lit by one lamp above it
 const LAMP = Q.has('lamp');
 if (LAMP) {
-  key.intensity = 0; key.castShadow = false; bounce.intensity = 0; scene.environmentIntensity = .06;
-  scene.children.filter(o => o.isHemisphereLight).forEach(h => h.intensity = .12);
+  key.intensity = 0; key.castShadow = false; bounce.intensity = 0; scene.environmentIntensity = .18;
+  scene.children.filter(o => o.isHemisphereLight).forEach(h => h.intensity = .35);
   scene.background = new THREE.Color('#0d0b09'); scene.fog = new THREE.Fog('#0d0b09', 450, 1100);
-  scene.traverse(o => { if (o.isMesh && o.geometry?.type === 'PlaneGeometry' && o.geometry.parameters.width === 3000) o.material = face('#3a2c20') });
+  scene.traverse(o => { if (o.isMesh && o.geometry?.type === 'PlaneGeometry' && o.geometry.parameters.width === 4000) o.material = face('#3a2c20') });
   const lamp = new THREE.SpotLight('#fff3e2', 5.5, 0, .5, .75, 0); lamp.position.set(30, 290, 215); lamp.target.position.set(0, 0, 5); lamp.castShadow = true;
-  lamp.shadow.mapSize.set(4096, 4096); lamp.shadow.bias = -.0004; lamp.shadow.normalBias = .09; lamp.shadow.radius = 3; lamp.shadow.camera.near = 150; lamp.shadow.camera.far = 650;
+  lamp.shadow.mapSize.set(4096, 4096); lamp.shadow.bias = -.0004; lamp.shadow.normalBias = .09; lamp.shadow.radius = 7; lamp.shadow.blurSamples = 16; lamp.shadow.camera.near = 150; lamp.shadow.camera.far = 650;
   scene.add(lamp, lamp.target); renderer.toneMappingExposure = 1;
   const v = document.createElement('div'); v.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 45%,rgba(0,0,0,.55) 100%)'; document.body.append(v);
   document.getElementById('note').style.color = '#d9cbb4'; document.getElementById('note').style.textShadow = '0 0 6px #000';
