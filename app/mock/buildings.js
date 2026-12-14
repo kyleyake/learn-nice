@@ -46,11 +46,11 @@ function free(L, rs, y0, y1) {                                     // the parts 
 function layers(f, L, H, s, o, xs, open, w, h, wy, wall) {
   const rs = open.map(([a, b]) => [a, b, 0, s.G - .1]), sk = s.surround || 'paint';
   xs.forEach((cx, j) => { for (let i = 0; i < s.n; i++) if (!s.skip?.(j, i, o.front)) rs.push([cx - w / 2 - .3, cx + w / 2 + .3, wy(i) - .65, wy(i) + h + .5]) });
-  const tones = [tint(wall, .03), tint(wall, -.015), tint(wall, -.04)];
-  if (sk === 'stone' || s.quoins && sk !== 'paint') {               // dressed stone: deep rusticated courses on the ground floor, then fine ashlar
-    for (let y = .5, k = 0; y < H - .4; k++) { const ground = y < s.G, ch = ground ? .55 : .5, y1 = Math.min(y + ch, H - .2);
-      free(L, rs, y, y1).forEach(([u, v]) => { let x = u + (k % 2 ? 0 : -.6);
-        while (x < v) { const len = ground ? 1.1 + rnd() * .4 : 1.6 + rnd() * 1.4, a = Math.max(x, u), b = Math.min(x + len, v); if (b - a > .2) blk(f, a + .03, b - .03, y + .03, y1 - .03, ground ? .09 : .045, tones[Math.floor(rnd() * 3)]); x += len } });
+  const tones = [tint(wall, .02), tint(wall, -.005), tint(wall, -.025)];
+  if (sk === 'stone' || s.quoins && sk !== 'paint') {               // dressed stone: courses of blocks that butt end to end, each a touch
+    for (let y = .5, k = 0; y < H - .4; k++) { const ground = y < s.G, ch = ground ? .55 : .62, y1 = Math.min(y + ch, H - .2);   // proud of the next,
+      free(L, rs, y, y1).forEach(([u, v]) => { let x = u + (k % 2 ? 0 : -.7), q = 0;                                         // a shallow joint between courses
+        while (x < v) { const len = ground ? 1.2 + rnd() * .4 : 1.8 + rnd() * 1.2, a = Math.max(x, u), b = Math.min(x + len, v); if (b - a > .2) blk(f, a, b, y + .04, y1 - .04, ground ? (q % 2 ? .08 : .1) : (q % 2 ? .035 : .05), tones[Math.floor(rnd() * 3)]); x += len; q++ } });
       y = y1 }
   } else if (sk === 'paint' && s.shut) {                             // painted render: a few patches fallen away, brick showing
     const n = Math.round(L * H / 40 * rnd());
@@ -60,8 +60,33 @@ function layers(f, L, H, s, o, xs, open, w, h, wy, wall) {
       for (let yy = -R; yy < R; yy += .2) { const half = Math.sqrt(Math.max(0, R * R - yy * yy)) * (.75 + rnd() * .3), row = Math.round(yy / .2);
         for (let xx = -half + (row % 2) * .14; xx < half - .1; xx += .3) blk(f, px + xx, px + Math.min(xx + .26, half), py + yy, py + yy + .16, .035, brick[Math.floor(rnd() * 3)]) } }
   }
+  if (L > 4 && !o.noQuoins && !s.quoins) [-1, 1].forEach(sd => blk(f, sd > 0 ? L / 2 - .42 : -L / 2, sd > 0 ? L / 2 : -L / 2 + .42, .5, H, .12, tint(wall, .03)));   // a plain pilaster at each end hides the seam with the neighbour
+  if (sk === 'none') {                                               // modern fronts: deep fins between the bays and a proud spandrel panel
+    const sp = L / xs.length;                                        // under each row of windows, so the tower reads in layers too
+    for (let j = 1; j < xs.length; j++) blk(f, -L / 2 + j * sp - .14, -L / 2 + j * sp + .14, s.G, H - .1, .45, tint(s.trim, -.02));
+    for (let i = 0; i < s.n; i++) { const y0 = i ? wy(i - 1) + h + .08 : s.G + .05, y1 = wy(i) - .08; if (y1 - y0 > .3) free(L, [], y0, y1).forEach(([u, v]) => blk(f, u, v, y0, y1, .16, i % 2 ? tint(wall, .03) : tint(wall, .015))) }
+    if (H - (wy(s.n - 1) + h) > .4) blk(f, -L / 2 + .05, L / 2 - .05, wy(s.n - 1) + h + .08, H - .05, .16, tint(wall, .03));
+  }
 }
+
 const tint = (c, k) => '#' + new THREE.Color(c).offsetHSL(0, 0, k).getHexString();
+// ?face=v2 railings (Kyle, 2026-12-14: bars "look like prison bars"): wrought iron cut as one card of frame, rings and scrolls
+// (Belle Époque), or lozenges and fans (Art Deco, on deco fronts)
+function band2(cx, cy, r, t, a0, a1) { const s = new THREE.Shape(); s.absarc(cx, cy, r, a0, a1, false); s.absarc(cx, cy, r - t, a1, a0, true); s.closePath(); return s }
+function lozenge(cx, cy, hw, hh, t) { const s = new THREE.Shape(); s.moveTo(cx - hw, cy); s.lineTo(cx, cy + hh); s.lineTo(cx + hw, cy); s.lineTo(cx, cy - hh); s.closePath();
+  const p = new THREE.Path(), k = t * 1.5; p.moveTo(cx - hw + k, cy); p.lineTo(cx, cy - hh + k); p.lineTo(cx + hw - k, cy); p.lineTo(cx, cy + hh - k); p.closePath(); s.holes.push(p); return s }
+function railing(x0, y, L, h, deco) {
+  const t = .045, sh = [rect(x0, y, L, .07), rect(x0, y + h - .08, L, .08), rect(x0, y + .07, .06, h - .15), rect(x0 + L - .06, y + .07, .06, h - .15)];
+  const n = Math.max(1, Math.round(L / (deco ? .62 : .5))), m = L / n;
+  for (let i = 0; i < n; i++) { const a = x0 + i * m, c = a + m / 2;
+    if (i) sh.push(rect(a - .025, y + .07, .05, h - .15));
+    if (deco) { sh.push(lozenge(c, y + h * .5, m / 2 - .04, h / 2 - .1, t)); sh.push(rect(c - .02, y + .07, .04, h - .15));
+      sh.push(band2(c, y + .07, m * .28, t, 0, Math.PI)) }
+    else { const r = Math.min(m * .26, h * .2); sh.push(band2(c, y + h * .66, r, t, 0, Math.PI * 2));
+      [-1, 1].forEach(sd => { sh.push(band2(c + sd * m * .2, y + h * .3, m * .2, t, sd > 0 ? Math.PI * .5 : -Math.PI * .5, sd > 0 ? Math.PI * 1.5 : Math.PI * .5)) });   // a pair of C-scrolls back to back
+      sh.push(rect(c - .02, y + h * .66 + r - .01, .04, h * .34 - r - .07)); sh.push(rect(c - .02, y + .07, .04, h * .66 - r - .06)) } }
+  return sh;
+}
 function flowers(f, x, y, w, z) {                                  // a box of geraniums on a sill
   put(f, card(rect(x, y, w, .26), '#8a5a3c', .2), 0, 0, z);
   const fc = FLOWERS[Math.floor(rnd() * FLOWERS.length)];
@@ -120,7 +145,7 @@ function win(f, s, cx, y, w, h, o = {}) {
   if (V2 && !o.balc && !o.iron && rnd() < .22) flowers(f, x - .1, y - .16, w + .2, 2 * T + .2);
   if (V2 && o.balc && rnd() < .5) for (let k = 0; k < 2; k++) { put(f, card(rect(-.16, 0, .32, .3), '#b0603e', .25), cx - w / 2 + .1 + k * (w - .2) + jit(.1), y + .1, .45); put(f, card(disc(.26), '#5b8a46', .1), cx - w / 2 + .1 + k * (w - .2), y + .55, .5) }
   if (o.balc) balcony(f, s, cx, y + .02, w + .4, .55);
-  else if (o.iron) { const r = rect(x - .12, y, w + .24, .72), n = Math.round((w + .24) / .14); for (let i = 0; i < n - 1; i++) r.holes.push(hole(x - .07 + i * (w + .14) / (n - 1), y + .07, (w + .14) / (n - 1) - .05, .56)); put(f, card(r, IRON), 0, 0, .3); put(f, card(rect(x - .2, y - .08, w + .4, .08), s.trim, .34), 0, 0, .34) }
+  else if (o.iron) { if (V2) put(f, card(railing(x - .12, y, w + .24, .78, sk === 'deco'), IRON, .05, .3), 0, 0, .3); else { const r = rect(x - .12, y, w + .24, .72), n = Math.round((w + .24) / .14); for (let i = 0; i < n - 1; i++) r.holes.push(hole(x - .07 + i * (w + .14) / (n - 1), y + .07, (w + .14) / (n - 1) - .05, .56)); put(f, card(r, IRON), 0, 0, .3) } put(f, card(rect(x - .2, y - .08, w + .4, .08), s.trim, .34), 0, 0, .34) }
 }
 function balcony(f, s, cx, y, w, dp, solid) {
   if (V2 && dp >= .5 && !solid) for (let k = 0, n = Math.max(2, Math.round(w / 1.8) + 1); k < n; k++) {   // stone brackets under the slab
@@ -128,8 +153,9 @@ function balcony(f, s, cx, y, w, dp, solid) {
     const c = card(b, s.trim, .14); c.rotation.y = -Math.PI / 2; put(f, c, cx - w / 2 + .15 + k * (w - .3) / (n - 1) - .07, y - .1, 0) }
   put(f, card(rect(cx - w / 2, y - .1, w, .1), s.trim, dp), 0, 0, dp);                                      // slab
   if (solid) put(f, card(rect(cx - w / 2, y, w, .95), solid, .06), 0, 0, dp - .02);
+  else if (V2) put(f, card(railing(cx - w / 2, y, w, .85, s.surround === 'deco'), IRON, .05, .3), 0, 0, dp - .03);
   else { const r = rect(cx - w / 2, y, w, .78), n = Math.round(w / .16); for (let i = 0; i < n - 1; i++) r.holes.push(hole(cx - w / 2 + .06 + i * (w - .06) / (n - 1), y + .08, (w - .06) / (n - 1) - .06, .6)); put(f, card(r, IRON), 0, 0, dp - .03) }
-  [-1, 1].forEach(sd => { const c = card(rect(0, y, dp - .05, solid ? .95 : .78), solid || IRON); c.rotation.y = Math.PI / 2; put(f, c, cx + sd * (w / 2 - .02), 0, dp - .03) });
+  [-1, 1].forEach(sd => { const c = !solid && V2 ? card(railing(0, y, dp - .05, .85, s.surround === 'deco'), IRON, .05, .3) : card(rect(0, y, dp - .05, solid ? .95 : .78), solid || IRON); c.rotation.y = Math.PI / 2; put(f, c, cx + sd * (w / 2 - .02), 0, dp - .03) });
 }
 function band(f, s, x0, L, y, deep = .12) {
   put(f, card(rect(x0 - .08, y, L + .16, .13), s.trim, deep), 0, 0, deep + T);
@@ -257,6 +283,26 @@ function mansard(B, w, d, H, s, bays) {
     put(side, card(rect(-Ls / 2 + back, -.12, Ls - 2 * back, .24), s.ridgeC || s.roof2, .1), 0, H + mh + .15, Lp / 2 - back);
   });
   const lid = card(rect(-w / 2 + back, -d / 2 + back, w - 2 * back, d - 2 * back), s.roof2, .1); lid.rotation.x = -Math.PI / 2; lid.position.set(0, H + mh + .1, 0); g.add(lid);
+  if (V2) zinc(g, -w / 2 + back, -d / 2 + back, w - 2 * back, d - 2 * back, H + mh + .1, s.roof2);
+}
+// ?face=v2 roofs that are not tile (Kyle, 2026-12-14: "push the layering on all the roofs that don't have tile"): flat roofs are
+// paved in two tones of slab with a raised walkway, vents and a stair hut; mansard tops are zinc with standing seams and a skylight
+function bx(par, x, y, z, sx, sy, sz, col) { const m = new THREE.Mesh(BOX, face(col)); m.scale.set(sx, sy, sz); m.position.set(x + jit(.02), y + sy / 2, z + jit(.02)); m.castShadow = m.receiveShadow = true; par.add(m); return m }
+function roofDeck(B, w, d, H, col, R, s) {
+  const P = 1.5, y = H + .03, a = tint(col, .03), b = tint(col, -.035);
+  for (let x = -w / 2 + .45; x < w / 2 - .5; x += P) for (let z = -d / 2 + .45; z < d / 2 - .5; z += P) {
+    const sx = Math.min(P - .12, w / 2 - .45 - x), sz = Math.min(P - .12, d / 2 - .45 - z); if (sx < .3 || sz < .3) continue;
+    if (R && x + sx > w / 2 - R && z + sz > d / 2 - R && Math.hypot(x + sx - (w / 2 - R), z + sz - (d / 2 - R)) > R - .5) continue;
+    bx(B, x + sx / 2, y, z + sz / 2, sx, .07 + rnd() * .03, sz, (Math.round(x / P) + Math.round(z / P)) % 2 ? a : b) }
+  if (w * d > 50) { const hx = -w / 2 + 2.2, hz = -d / 2 + 2;                                   // the stair hut: walls, a proud cap, a door
+    bx(B, hx, y, hz, 2.6, 2.3, 2.4, s.trim || '#efe9dd'); bx(B, hx, y + 2.3, hz, 3, .18, 2.8, tint(s.trim || '#efe9dd', -.06)); bx(B, hx + .3, y, hz + 1.21, .9, 1.9, .06, '#6b6159') }
+  for (let k = 0, n = Math.round(w * d / 40); k < n; k++) { const vx = jit(w / 2 - 1.5), vz = jit(d / 2 - 1.5);   // vents and boxes
+    if (rnd() < .5) { bx(B, vx, y, vz, .9, .5, .7, '#d9d5cd'); bx(B, vx, y + .5, vz, 1, .07, .8, '#c4bfb6') } else { bx(B, vx, y, vz, .4, .7, .4, '#b8b2a8'); bx(B, vx, y + .7, vz, .6, .08, .6, '#cfc9bf') } }
+}
+function zinc(B, x0, z0, W, D, y, col) {                           // a zinc deck: a pale sheet, standing seams, an edge roll and a skylight
+  for (let x = x0 + .3; x < x0 + W - .2; x += .55) bx(B, x, y, z0 + D / 2, .06, .09, D - .2, tint(col, .07));
+  [z0 + .05, z0 + D - .05].forEach(z => bx(B, x0 + W / 2, y, z, W, .14, .14, tint(col, -.06)));
+  if (W > 4 && D > 3) { bx(B, x0 + W * .3, y, z0 + D / 2, 1.8, .35, 1.2, tint(col, .1)); bx(B, x0 + W * .3, y + .35, z0 + D / 2, 1.5, .06, .9, GLASS) }
 }
 function chimney(B, x, y, z, s, h = 1.9) {
   const c = new THREE.Mesh(new THREE.BoxGeometry(.6, h, .6), face(s.side || s.wall)); c.castShadow = c.receiveShadow = true; c.position.set(x, y + h / 2, z); B.add(c);
@@ -322,6 +368,7 @@ export function building(s) {
   if (s.roof === 'hip') hip(B, w, d, H, s);
   if (s.roof === 'mansard') mansard(B, w, d, H, s, [s.bays, sb]);
   if (s.roof === 'flat') { const r = card(R ? plan(w, d, R) : rect(-w / 2, -d / 2, w, d), s.terrace || '#d8cdb8', .1); r.rotation.x = -Math.PI / 2; r.position.set(0, H + .02, 0); B.add(r) }
+  if (s.roof === 'flat' && V2) roofDeck(B, w, d, H, s.terrace || '#d8cdb8', R, s);
   (s.chimneys || []).forEach(([x, z, y = 0]) => chimney(B, x * w / 2, H + y, z * d / 2, s));
   if (s.after) s.after(B, H, s);
   return B;
@@ -450,7 +497,8 @@ H4('palace', { w: 22, d: 12, G: 5, F: 3.2, n: 5, bays: 7, sbays: 4, ww: 1.1, wh:
 ], { gap: 4, label: 'Palace hotel (Promenade)', street: 'PROMENADE DES ANGLAIS', where: 'the Promenade des Anglais, Cimiez (the old palaces)' });
 // taller blocks and offices: ribbons of windows, white bands, a plant room on the roof
 H4('tower', { w: 14, d: 12, G: 4.2, F: 3, n: 11, bays: 5, sbays: 4, ww: 2.2, wh: 1.8, surround: 'none', ground: 'glass', gw: 2.3, roof: 'flat', parapet: 'plain', plinth: '#a9a39a',
-  after: (B, H, s) => { const h = new THREE.Mesh(new THREE.BoxGeometry(5, 2.6, 4), face(s.trim)); h.position.set(-2, H + 1.3, -2); h.castShadow = h.receiveShadow = true; B.add(h) } }, [
+  after: (B, H, s) => { const h = new THREE.Mesh(new THREE.BoxGeometry(5, 2.6, 4), face(s.trim)); h.position.set(-2, H + 1.3, -2); h.castShadow = h.receiveShadow = true; B.add(h);
+    if (V2) { bx(B, -2, H + 2.6, -2, 5.6, .22, 4.6, tint(s.trim, -.07)); for (let k = 0; k < 5; k++) bx(B, -3.6 + k * .8, H + .9, .03, .5, 1.1, .08, tint(s.trim, -.18)) } } }, [
   { wall: '#e6e4df', trim: '#f7f6f2', terrace: '#cfc8bc' },
   { wall: '#c9d2d6', trim: '#eef1f2', terrace: '#c8c9c6' },
   { wall: '#e3d6bf', trim: '#f5eee0', terrace: '#d2c8b6' },

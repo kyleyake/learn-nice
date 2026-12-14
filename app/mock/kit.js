@@ -64,7 +64,7 @@ export function stage({ bg = '#efe6d6', shadowSize = 60 } = {}) {
   scene.add(SOFT ? new THREE.HemisphereLight('#cfe0f5', '#d6c09c', .55) : new THREE.HemisphereLight('#dfe9f2', '#c7ae8c', POP ? .8 : .5));
   const key = new THREE.DirectionalLight(SOFT ? '#fff4ea' : '#ffe2bd', SOFT ? 3.1 : POP ? 2.8 : 3.6); key.castShadow = true;
   Object.assign(key.shadow.camera, { left: -shadowSize, right: shadowSize, top: shadowSize, bottom: -shadowSize, near: 1, far: shadowSize * 6 });
-  key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -.0003; key.shadow.normalBias = .03; key.shadow.radius = SOFT ? 2.5 : 4;
+  key.shadow.mapSize.set(4096, 4096); key.shadow.bias = SOFT ? -.0006 : -.0003; key.shadow.normalBias = SOFT ? .09 : .03;   // soft: no striped acne on the ground and thin layers key.shadow.radius = SOFT ? 2.5 : 4;
   scene.add(key, key.target);
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) });
   return { renderer, scene, camera, key };
@@ -80,7 +80,7 @@ export async function polish(renderer, scene, camera) {
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .35;
   const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio(), { samples: 4, type: THREE.HalfFloatType }));   // keep antialiasing through the passes
   comp.addPass(new RenderPass(scene, camera));
-  const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.5, thickness: 1.5, scale: 1.3, samples: 12 }); ao.updatePdMaterial({ radius: 6, rings: 2, samples: 12 }); ao.blendIntensity = 1.25;
+  const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: .9, distanceExponent: 1.5, thickness: 1.2, scale: 1, samples: 16 }); ao.updatePdMaterial({ radius: 8, rings: 3, samples: 16 }); ao.blendIntensity = .85;   // gentler, smoother: no speckled black lines in thin joints
   comp.addPass(ao); comp.addPass(new OutputPass());
   addEventListener('resize', () => comp.setSize(innerWidth, innerHeight));
   return () => comp.render();
