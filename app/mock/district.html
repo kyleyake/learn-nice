@@ -266,9 +266,9 @@ if (LAMP) {
   lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.bias = -.005; lamp.shadow.normalBias = .15;   /* the lamp's wide soft shadow drew triangle-shaped stripes on flat faces (Kyle) with less */ lamp.shadow.radius = 12; lamp.shadow.blurSamples = 16; lamp.shadow.camera.near = 60; lamp.shadow.camera.far = 600;
   const rim = new THREE.DirectionalLight('#b9c8de', 1.1); rim.position.set(160, 120, -220); rim.target.position.set(0, 0, 0);
   rim.castShadow = true; rim.shadow.mapSize.set(PHONE ? 1024 : 2048, PHONE ? 1024 : 2048); rim.shadow.radius = 5; rim.shadow.blurSamples = 12; rim.shadow.bias = -.0006; rim.shadow.normalBias = .08;
-  window.__rim = rim;   // faces turned from the lamp get this cool light, with its own shadows, so they show their fins and balconies too
+  window.__rim = rim; window.__L = { lamp, rim, key, hemi: scene.children.find(o => o.isHemisphereLight) };   // faces turned from the lamp get this cool light, with its own shadows, so they show their fins and balconies too
   const side = new THREE.DirectionalLight('#ffd9b0', .75); side.position.set(200, 70, 160);   // a little warm light off the far wall, so the shaded side isn't flat
-  scene.add(lamp, lamp.target, rim, rim.target, side, side.target);
+  scene.add(lamp, lamp.target, rim, rim.target, side, side.target); window.__L.side = side;
   // soft shadows by blurring the shadow map (VSM): the filtered shadows (PCF with a wide radius) laid a grid of shifted copies
   // of each shadow edge, the blotchy repeated pattern on roads and roofs (Kyle, 2026-12-14)
   renderer.shadowMap.type = THREE.VSMShadowMap;
@@ -318,22 +318,37 @@ const VIEWS = { 'Whole': [[70, 190, 250], [0, 0, 10]], 'Street': [[-27, 5.5, 40]
 if (DIO) { const vw = document.getElementById('views'); vw.hidden = false;
   Object.entries(VIEWS).forEach(([n, [p, t]]) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { fly = { t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(), p: new THREE.Vector3(...p), q: new THREE.Vector3(...t) } }; vw.append(b) });
   const h = document.createElement('button'); h.textContent = 'Hide'; h.onclick = () => document.body.classList.add('clean'); vw.append(h);
-  if (window.__surf) {   // Surface: how much paper texture shows, live (Kyle, 2026-12-14)
-    const sb = document.createElement('button'); sb.textContent = 'Surface'; vw.append(sb);
+  if (window.__surf && window.__grade && window.__L) {   // Settings: every look setting as a slider, live (Kyle, 2026-12-14: "to test everything")
+    const sb = document.createElement('button'); sb.textContent = 'Settings'; vw.append(sb);
     const pn = document.createElement('div'); pn.id = 'surfp'; pn.hidden = true; document.body.append(pn);
-    const S = window.__surf, base = { str: S.G.uSurfStr.value, mot: S.G.uSurfMot.value };
-    const row = (title, items, pick) => { const r = document.createElement('div'); r.className = 'row'; const t = document.createElement('b'); t.textContent = title; r.append(t);
-      items.forEach(([n, v], i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { r.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); pick(v) }; r.append(b) }); pn.append(r); return r };
-    const kr = row('Paper', [['Off', 0], ['Faint', .5], ['Normal', 1], ['Strong', 2.5]], k => { S.G.uSurfStr.value = base.str * k; S.G.uSurfMot.value = base.mot * k; frames = 0 }); kr.querySelectorAll('button')[2].classList.add('on');
-    [['Watercolour wash', 'uWash'], ['Flecks', 'uFleck'], ['Felt grass', 'uFelt']].forEach(([n, u]) => { const r = row(n, [['Off', 0], ['On', 1]], v => { S.G[u].value = v; frames = 0 }); r.querySelectorAll('button')[1].classList.add('on') });
-    { const r = document.createElement('div'); r.className = 'row'; const t = document.createElement('b'); const sl = document.createElement('input');   // brightness (Kyle: to say what he likes)
-      sl.type = 'range'; sl.min = 20; sl.max = 140; sl.value = Math.round(renderer.toneMappingExposure * 100);
-      const show = () => t.textContent = 'Brightness ' + sl.value; show(); sl.oninput = () => { renderer.toneMappingExposure = sl.value / 100; show(); frames = 0 }; r.append(t, sl); pn.append(r) }
+    const S = window.__surf.G, Gr = window.__grade, L = window.__L, ao = window.__ao, po = window.__polish, base = { lamp: L.lamp.intensity };
+    const shadows = () => renderer.shadowMap.needsUpdate = true;
+    const U = (o, k = 'value') => [() => o[k], v => o[k] = v];
+    const SETS = [['Picture'],
+      ['Brightness', .1, 1.4, .01, ...U(renderer, 'toneMappingExposure')], ['Contrast', .5, 1.8, .01, ...U(Gr.uCon)], ['Soft contrast (S-curve)', 0, 1, .01, ...U(Gr.uS)],
+      ['Saturation', 0, 2, .01, ...U(Gr.uSat)], ['Warm / cool', -1.5, 1.5, .01, ...U(Gr.uWarm)], ['Green / magenta', -1.5, 1.5, .01, ...U(Gr.uTint)],
+      ['Lift the blacks', 0, .3, .005, ...U(Gr.uLift)], ['Dark corners', 0, 1, .01, ...U(Gr.uVig)], ['Blur (depth of field)', 0, .2, .002, ...U(po, 'dof')],
+      ['Light'],
+      ['Lamp', 0, 3, .01, () => L.lamp.intensity / base.lamp, v => L.lamp.intensity = v * base.lamp], ['Sharp light (long shadows)', 0, 6, .05, ...U(L.key, 'intensity')],
+      ['Back light (cool)', 0, 4, .05, ...U(L.rim, 'intensity')], ['Side fill (warm)', 0, 3, .05, ...U(L.side, 'intensity')], ['Room light', 0, 1.5, .01, ...U(L.hemi, 'intensity')],
+      ['Shade in corners', 0, 1.5, .01, ...U(ao, 'blendIntensity')],
+      ['Shadow softness', 0, 24, .5, () => L.key.shadow.radius, v => { L.key.shadow.radius = v; L.rim.shadow.radius = v * 1.25; L.lamp.shadow.radius = v * 3; shadows() }],
+      ['Paper'],
+      ['Paper relief', 0, 3, .01, ...U(S.uSurfStr)], ['Paper colour spots', 0, .5, .005, ...U(S.uSurfMot)], ['Watercolour wash', 0, 3, .01, ...U(S.uWash)],
+      ['Flecks', 0, 3, .01, ...U(S.uFleck)], ['Felt grass', 0, 1.5, .01, ...U(S.uFelt)]];
+    const all = [];
+    SETS.forEach(([n, lo, hi, st, get, set]) => { if (lo === undefined) { const h = document.createElement('h4'); h.textContent = n; pn.append(h); return }
+      const r = document.createElement('label'); r.className = 'sl'; const t = document.createElement('span'), sl = document.createElement('input'), d = get();
+      sl.type = 'range'; sl.min = lo; sl.max = hi; sl.step = st; sl.value = d;
+      const show = () => t.textContent = n + '  ' + (+sl.value).toFixed(st < .01 ? 3 : 2); show();
+      sl.oninput = () => { set(+sl.value); show(); frames = 0 }; r.append(t, sl); pn.append(r); all.push(() => { sl.value = d; set(d); show() }) });
+    const rs = document.createElement('button'); rs.textContent = 'Reset all'; rs.onclick = () => { all.forEach(f => f()); frames = 0 }; pn.append(rs);
     sb.onclick = () => { pn.hidden = !pn.hidden; document.getElementById('note').hidden = !pn.hidden };
-    const st2 = document.createElement('style'); st2.textContent = `#surfp{position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));background:#1c1814e6;border:1px solid #4a3f33;border-radius:16px;padding:8px;color:#e6dccb;font:13px Georgia,serif;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-      #surfp .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0} #surfp b{width:100%;font-weight:normal;opacity:.7} #surfp .row:has(button:nth-child(4)) b, #surfp .row:has(input) b{width:100%} #surfp .row:not(:has(button:nth-child(4))):not(:has(input)) b{width:auto;flex:1}
-      #surfp button{font:13px Georgia,serif;color:#e6dccb;background:#2a241e;border:1px solid #4a3f33;border-radius:20px;min-height:44px;padding:0 12px} #surfp button.on{background:#e6dccb;color:#1c1814}
-      #surfp input{flex:1;height:44px;accent-color:#e6dccb} body.clean #surfp{display:none}`; document.head.append(st2);
+    const st2 = document.createElement('style'); st2.textContent = `#surfp{position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));max-height:48vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#1c1814e6;border:1px solid #4a3f33;border-radius:16px;padding:4px 12px 10px;color:#e6dccb;font:13px Georgia,serif;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+      #surfp h4{margin:10px 0 0;font:600 12px Georgia,serif;letter-spacing:.08em;text-transform:uppercase;opacity:.55}
+      #surfp .sl{display:block;margin:2px 0} #surfp .sl span{display:block;opacity:.85;white-space:pre} #surfp input{width:100%;height:36px;margin:0;accent-color:#e6dccb}
+      #surfp button{font:13px Georgia,serif;color:#e6dccb;background:#2a241e;border:1px solid #4a3f33;border-radius:20px;min-height:44px;padding:0 16px;margin-top:8px}
+      body.clean #surfp{display:none}`; document.head.append(st2);
   }
   document.getElementById('note').textContent = 'One finger turns, two fingers zoom and move. Hide clears the screen for a screenshot; the faint Show button in the corner brings the buttons back.' }
 let frames = 0; addEventListener('resize', () => frames = 0); window.__redraw = () => frames = 0;

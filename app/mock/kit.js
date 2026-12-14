@@ -83,7 +83,7 @@ export async function polish(renderer, scene, camera, opt = {}) {
   const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio(), { samples: 4, type: THREE.HalfFloatType }));   // keep antialiasing through the passes
   comp.addPass(new RenderPass(scene, camera));
   const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: .9, distanceExponent: 1.5, thickness: 1.2, scale: 1, samples: 16 }); ao.updatePdMaterial({ radius: 8, rings: 3, samples: 16 }); ao.blendIntensity = .85; if (opt.grade) { ao.updateGtaoMaterial({ radius: 1.8, distanceExponent: 1.5, thickness: 2, scale: 1.2, samples: 16 }); ao.updatePdMaterial({ radius: 14, rings: 4, samples: 24, lumaPhi: 10, depthPhi: 2, normalPhi: 3 }); ao.blendIntensity = .9 }   /* smoothed wider: its speckle crawled along the creases as the view moved */   /* lamp: deeper darkening in recesses and corners, so faces in shade still show their shape */   // gentler, smoother: no speckled black lines in thin joints
-  window.__ao = ao;
+  window.__ao = ao; window.__polish = opt;   // the Settings sliders change the shading and the blur (opt.dof) live
   if (PHONE) { const ss = ao.setSize.bind(ao); ao.setSize = (w, h) => ss(Math.ceil(w / 2), Math.ceil(h / 2)) }   // half-size shading pass on the phone (it's soft anyway)
   comp.addPass(ao);
   let bokeh = null;                                                // ?dio: depth of field focused on what you look at, like a macro photo of a model
@@ -106,11 +106,16 @@ export async function polish(renderer, scene, camera, opt = {}) {
   comp.addPass(new OutputPass());
   if (opt.grade) {                                                 // ?lamp: a model photographed under one lamp: warm, a little muted, contrast, the corners falling to black
     const { ShaderPass } = await import('./addons/postprocessing/ShaderPass.js');
-    comp.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+    // every setting is a uniform, so the Settings sliders can change it live (Kyle, 2026-12-14)
+    const gp = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uSat: { value: 1.08 }, uCon: { value: 1 }, uS: { value: .3 }, uWarm: { value: 0 }, uTint: { value: 0 }, uVig: { value: .55 }, uLift: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform sampler2D tDiffuse; uniform float uSat, uCon, uS, uWarm, uTint, uVig, uLift; varying vec2 vUv;
         void main() { vec3 c = texture2D(tDiffuse, vUv).rgb; float l = dot(c, vec3(.299, .587, .114));
-          c = mix(vec3(l), c, 1.08) * vec3(1.04, 1.0, .92); c = mix(c, c * c * (3. - 2. * c), .3);   /* a gentle S: deeper shade, no clipped highlights */
-          vec2 d = (vUv - vec2(.5, .52)) * vec2(1., 1.25); c *= mix(.45, 1., smoothstep(.95, .3, length(d))); gl_FragColor = vec4(c, 1.); }` }));
+          c = mix(vec3(l), c, uSat) * vec3(1.04 + uWarm * .12, 1. + uTint * .08, .92 - uWarm * .16);   /* warm: more red, less blue; tint: green or magenta */
+          c = mix(c, c * c * (3. - 2. * c), uS);                                                     /* a gentle S: deeper shade, no clipped highlights */
+          c = clamp((c - .5) * uCon + .5, 0., 1.); c = c + uLift * (1. - c);                         /* contrast round the middle; lift the blacks */
+          vec2 d = (vUv - vec2(.5, .52)) * vec2(1., 1.25); c *= mix(1. - uVig, 1., smoothstep(.95, .3, length(d))); gl_FragColor = vec4(c, 1.); }` });
+    comp.addPass(gp); window.__grade = gp.uniforms;
   }
   addEventListener('resize', () => comp.setSize(innerWidth, innerHeight));
   return (target) => { if (opt.grade && ao && target) ao.updateGtaoMaterial({ radius: Math.min(6, Math.max(1.8, camera.position.distanceTo(target) * .02)) });   /* lamp: the darkening between buildings grows as you pull back, so it still shows from afar */
