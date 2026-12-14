@@ -18,10 +18,31 @@ function leaf(f, s, lx, y, w, h, mode) {            // one louvred shutter leaf:
   for (let k = 0, NS = Math.round(h / .15); k < NS; k++) { const sl = card(rect(0, 0, lw - .2, .11), s.shut); sl.rotation.x = -.55; put(g, sl, .1, .12 + k * (h - .3) / NS, 2 * T + .03) }
   g.position.set(lx, y, mode ? 2 * T : 3 * T); f.add(g); return g;
 }
+// ?face=v2 (Kyle's pick, 2026-12-14): shutters carry the colour (mostly closed or half-closed, three tints per building),
+// openings set deep with shaded reveals, and life on the façades: flower boxes, pots on balconies, laundry, the odd lit room
+export const V2 = new URLSearchParams(location.search).get('face') === 'v2';
+const ROOM = '#4b423b', LIT = '#ffd98a', FLOWERS = ['#d8453b', '#e8739a', '#f2f0e6', '#e0a03a'];
+const tint = (c, k) => '#' + new THREE.Color(c).offsetHSL(0, 0, k).getHexString();
+function flowers(f, x, y, w, z) {                                  // a box of geraniums on a sill
+  put(f, card(rect(x, y, w, .26), '#8a5a3c', .2), 0, 0, z);
+  const fc = FLOWERS[Math.floor(rnd() * FLOWERS.length)];
+  for (let k = 0, n = Math.max(2, Math.round(w / .3)); k < n; k++) { put(f, card(disc(.16 + rnd() * .06), '#4f7d3f', .05), x + (k + .5) * w / n + jit(.05), y + .34, z + .2); put(f, card(disc(.08 + rnd() * .04), fc, .05), x + (k + .5) * w / n + jit(.08), y + .42 + jit(.05), z + .26) }
+}
+function laundry(f, x0, x1, y, z) {                               // a line across the façade with a few things drying
+  put(f, card(rect(x0, y, x1 - x0, .025), '#e8e2d6', .02), 0, 0, z);
+  for (let x = x0 + .3 + rnd() * .3; x < x1 - .4; x += .45 + rnd() * .5) { const c = ['#f4f1ea', '#8fb3d9', '#e7b9b0', '#f1d98a', '#ffffff'][Math.floor(rnd() * 5)]; put(f, card(rect(x, y - .35 - rnd() * .25, .3 + rnd() * .2, .4 + rnd() * .2), c, .02), 0, 0, z + .02) }
+}
 function win(f, s, cx, y, w, h, o = {}) {
   const x = cx - w / 2, A = o.arch, sk = s.surround || 'paint';
+  if (V2) {                                                        // deep opening: shaded reveals and a dark room behind
+    const D = .24, lit = rnd() < .05, rv = tint(s.wall || '#d9c7a5', -.22);
+    put(f, card((A ? archShape : rect)(x, y, w, h), lit ? LIT : ROOM, .02), 0, 0, -D);
+    if (lit) f.children.at(-1).material[0] = face(LIT, { emissive: new THREE.Color(LIT), emissiveIntensity: .5 });
+    [[x, 0], [x + w, 0]].forEach(([px]) => { const m = card(rect(0, y, D, A ? h - w / 2 : h), rv, .02); m.rotation.y = Math.PI / 2; m.position.set(px, 0, 0); f.add(m) });
+    if (!A) { const t = card(rect(x, -D, w, D), tint(s.wall || '#d9c7a5', -.3), .02); t.rotation.x = Math.PI / 2; t.position.set(0, y + h, 0); f.add(t) }
+  } else
   put(f, card((A ? archShape : rect)(x, y, w, h), GLASS), 0, 0, -.09);
-  if (s.bars !== false) {                                                       // glazing bars
+  if (s.bars !== false && !V2) {                                                       // glazing bars
     if (A) { put(f, card(rect(cx - .035, y, .07, h - w / 2 + .1), FRAME), 0, 0, -.045); [.33, .66].forEach(k => put(f, card(rect(x, y + (h - w / 2) * k, w, .07), FRAME), 0, 0, -.045)); put(f, card(ringS(x + .06, y + .06, w - .12, h - .12, .06, true), FRAME), 0, 0, -.045) }
     else { const m = rect(x, y, w, h), nx = w > 1.5 ? 3 : 2, ny = h > 1.4 ? 3 : 2;
       for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) m.holes.push(hole(x + .07 + i * (w - .07) / nx, y + .07 + j * (h - .07) / ny, (w - .07) / nx - .07, (h - .07) / ny - .07));
@@ -38,11 +59,15 @@ function win(f, s, cx, y, w, h, o = {}) {
   } else if (sk === 'deco') put(f, card(ringS(x, y, w, h, .1), s.trim, .12), 0, 0, .12);
   put(f, card(rect(x - .26, y - .26, w + .52, .1), s.trim, .16), 0, 0, 2 * T + .16);     // sill
   if (s.shut && !A && !o.noShut) {
-    const r = rnd(), m = o.mode || (r < .18 ? 'closed' : r < .32 ? 'ajar' : 'open');
-    if (m === 'closed') { leaf(f, s, x - .01, y, w, h, 0); leaf(f, s, cx + .01, y, w, h, 0) }
+    const r = rnd(), m = o.mode || (V2 ? (r < .4 ? 'closed' : r < .55 ? 'half' : r < .75 ? 'ajar' : 'open') : (r < .18 ? 'closed' : r < .32 ? 'ajar' : 'open'));
+    if (V2) { const k = rnd(); s = { ...s, shut: k < .2 ? tint(s.shut, .07) : k < .35 ? tint(s.shut, -.06) : s.shut } }
+    if (m === 'half') { leaf(f, s, x - .01, y, w, h, 0); const b = sk === 'paint' ? .16 : .2; leaf(f, s, x + w + b + .02, y, w, h, 1) }
+    else if (m === 'closed') { leaf(f, s, x - .01, y, w, h, 0); leaf(f, s, cx + .01, y, w, h, 0) }
     else if (m === 'ajar') { const a = leaf(f, s, x, y, w, h, 0); a.rotation.y = -1.15; const b = leaf(f, s, x + w, y, w, h, 0); b.rotation.y = Math.PI + 1.15; b.position.z += .02 }
     else { const b = sk === 'paint' ? .16 : .2; leaf(f, s, x - b - w / 2 - .04, y, w, h, 1); leaf(f, s, x + w + b + .02, y, w, h, 1) }
   }
+  if (V2 && !o.balc && !o.iron && rnd() < .22) flowers(f, x - .1, y - .16, w + .2, 2 * T + .2);
+  if (V2 && o.balc && rnd() < .5) for (let k = 0; k < 2; k++) { put(f, card(rect(-.16, 0, .32, .3), '#b0603e', .25), cx - w / 2 + .1 + k * (w - .2) + jit(.1), y + .1, .45); put(f, card(disc(.26), '#5b8a46', .1), cx - w / 2 + .1 + k * (w - .2), y + .55, .5) }
   if (o.balc) balcony(f, s, cx, y + .02, w + .4, .55);
   else if (o.iron) { const r = rect(x - .12, y, w + .24, .72), n = Math.round((w + .24) / .14); for (let i = 0; i < n - 1; i++) r.holes.push(hole(x - .07 + i * (w + .14) / (n - 1), y + .07, (w + .14) / (n - 1) - .05, .56)); put(f, card(r, IRON), 0, 0, .3); put(f, card(rect(x - .2, y - .08, w + .4, .08), s.trim, .34), 0, 0, .34) }
 }
@@ -108,6 +133,7 @@ function facade(L, s, o) {
     for (let i = 0; i < s.n; i++) if (!s.skip?.(j, i, o.front)) win(f, s, cx, wy(i), w, h, { arch: s.arch?.(i), ped: i === 0, balc: s.balc?.includes(i) && !s.long?.includes(i), iron: s.iron?.includes(i) });
   });
   (s.long || []).forEach(i => balcony(f, s, 0, wy(i) + .02, L - .4, s.longDepth || .7, s.solid));
+  if (V2 && (s.surround || 'paint') === 'paint' && s.shut && xs.length > 1 && s.n > 1 && rnd() < .35) { const j = Math.floor(rnd() * (xs.length - 1)), i = Math.floor(rnd() * (s.n - 1)); laundry(f, xs[j], xs[j + 1], wy(i + 1) - .25, .5) }
   if (s.bands !== false) { band(f, s, -L / 2, L, s.G - .02, .16); for (let i = 1; i < s.n; i++) band(f, s, -L / 2, L, s.G + i * s.F - .02, .08) }
   if (s.quoins && !o.noQuoins) { quoins(f, s, -L / 2, 1, H); quoins(f, s, L / 2, -1, H) }
   if (s.pil) for (let k = 0; k <= nb; k++) { const px = Math.min(L / 2 - .3, Math.max(-L / 2 + .3, -L / 2 + k * sp)); put(f, card(rect(px - .3, s.pil0 ? .5 : s.G, .6, H - (s.pil0 ? .5 : s.G) - .3), s.trim, s.pilD || T), 0, 0, (s.pilD || T) + T) }
