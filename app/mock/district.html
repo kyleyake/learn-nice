@@ -7,12 +7,21 @@
 <style>
 html,body{margin:0;height:100%;background:#efe6d6;overflow:hidden}
 canvas{display:block;touch-action:none}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:16px Georgia,serif;color:#5a4630;background:#efe6d6;z-index:2}
+#views{position:fixed;left:0;right:0;top:max(10px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:0 8px}
+#views button{font:14px Georgia,serif;color:#3d3024;background:#fbf6eccc;border:1px solid #cdbb9d;border-radius:22px;min-height:44px;padding:0 14px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+body.clean #views,body.clean #note{display:none}
+#show{display:none;position:fixed;right:10px;bottom:max(10px,env(safe-area-inset-bottom));min-width:44px;min-height:44px;opacity:.35;font:13px Georgia,serif;border:1px solid #cdbb9d;border-radius:22px;background:#fbf6ec}
+body.clean #show{display:block}
 #note{position:fixed;left:12px;right:12px;bottom:14px;font:13px/1.35 Georgia,serif;color:#5a4630;text-align:center;pointer-events:none;text-shadow:0 0 6px #efe6d6}
 </style>
 <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
 </head>
 <body>
 <div id="note">A made-up corner of Nice in card, to judge the whole look. Drag to turn, pinch to zoom.</div>
+<div id="load">Building the district, about half a minute</div>
+<div id="views" hidden></div>
+<button id="show" onclick="document.body.classList.remove('clean')">Show</button>
 <script type="module">
 // A made-up district of Nice at true scale, built from the catalog (buildings.js) with paper streets, trees, a park and
 // the Promenade, to judge how the buildings look together from the map's usual height (Kyle, 2026-12-14: "I can't tell
@@ -27,41 +36,45 @@ const { renderer, scene, camera, key } = stage({ shadowSize: 170 });
 const flat = (par, x, z, w, d, col, y, t = .06, wob = .2) => { const m = card(rect(0, 0, w, d), col, t, wob); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z + d); par.add(m); return m };
 
 // ---------- the ground: asphalt everywhere, blocks laid on it as pavements with kerbs
-const B = 44, ST = 17, P = B + ST, RH = ST / 2 - 4,   // RH: half the road (car lanes and the bike lanes at the kerbs)
-      cols = [-P, 0, P], rows = [-P, 0, P];
+// ?dio (Kyle, 2026-12-14: "make it look like a legit tiny diorama"): a denser district of narrower streets on a plinth of
+// stacked card, depth of field, a lower sun with long shadows, a little less exposure
+const DIO = Q.has('dio');
+const B = 44, ST = DIO ? 13 : 17, SW = DIO ? 2.6 : 4, P = B + ST, RH = ST / 2 - SW,   // RH: half the road, SW: the sidewalk
+      cols = DIO ? [-2 * P, -P, 0, P, 2 * P] : [-P, 0, P], rows = [-P, 0, P], C = DIO ? 1 : 0;
+const z0 = P + B / 2 + 4, XA = DIO ? 2 * P + B / 2 + ST / 2 : 140, ZN = DIO ? -2 * P - B / 2 - ST / 2 : -175, XP = DIO ? XA : 130, ZEND = DIO ? z0 + 84 : z0 + 164;
 const city = new THREE.Group(); scene.add(city);
 const nearX = v => { const m = (((v - P / 2) % P) + P) % P; return Math.min(m, P - m) };   // distance from the nearest street centre line
-flat(city, -140, -175, 280, 280, '#7f8189', 0, .05, .1);                               // asphalt, a little blue so the buildings stand out
+flat(city, -XA, ZN, 2 * XA, (DIO ? z0 + 14 : 105) - ZN, '#7f8189', 0, .05, .1);                               // asphalt, a little blue so the buildings stand out
 // lane markings: dashed centre lines and zebra crossings
-[-P / 2, P / 2].forEach(c => { for (let s = -165; s < 95; s += 6) { if (nearX(s + 3) < RH + 4) continue; flat(city, c - .1, s, .2, 3, '#f4f1ea', .07, .01); flat(city, s, c - .1, 3, .2, '#f4f1ea', .07, .01) } });
-[-P / 2, P / 2].forEach(cx => [-P / 2, P / 2].forEach(cz => [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(([dx, dz]) => {
-  for (let i = -6; i <= 6; i++) { const ox = cx + dx * (RH + 1.8), oz = cz + dz * (RH + 1.8); if (dx) flat(city, ox - 1.2, oz + i * 1.1 - .3, 2.4, .55, '#f4f1ea', .07, .01); else flat(city, ox + i * 1.1 - .3, oz - 1.2, .55, 2.4, '#f4f1ea', .07, .01) } })));
+(DIO ? [-1.5 * P, -P / 2, P / 2, 1.5 * P] : [-P / 2, P / 2]).forEach(c => { for (let s = ZN + 8; s < (DIO ? z0 + 12 : 95); s += 6) { if (nearX(s + 3) < RH + 4) continue; flat(city, c - .1, s, .2, 3, '#f4f1ea', .07, .01); if (!(DIO && c > P) && Math.abs(s) < XA - 3) flat(city, s, c - .1, 3, .2, '#f4f1ea', .07, .01) } });
+(DIO ? [-1.5 * P, -P / 2, P / 2, 1.5 * P] : [-P / 2, P / 2]).forEach(cx => (DIO ? [-1.5 * P, -P / 2, P / 2] : [-P / 2, P / 2]).forEach(cz => [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(([dx, dz]) => {
+  for (let i = -6; i <= 6; i++) { const ox = cx + dx * (RH + (DIO ? 1.4 : 1.8)), oz = cz + dz * (RH + (DIO ? 1.4 : 1.8)); if (dx) flat(city, ox - 1.2, oz + i * 1.1 - .3, 2.4, .55, '#f4f1ea', .07, .01); else flat(city, ox + i * 1.1 - .3, oz - 1.2, .55, 2.4, '#f4f1ea', .07, .01) } })));
 function pavement(cx, cz, w, d) {
-  flat(city, cx - w / 2 - 4, cz - d / 2 - 4, w + 8, d + 8, '#d9c4a6', .16, .16);
+  flat(city, cx - w / 2 - SW, cz - d / 2 - SW, w + 2 * SW, d + 2 * SW, '#d9c4a6', .16, .16);
   if (Q.get('face') === 'v2') {                                    // the sidewalk laid in slabs of card, a row at a time, a little proud
     const g = new THREE.Group(), T3 = ['#ead9bd', '#e3d0b2', '#efe0c6'];
-    for (let ring = 0; ring < 4; ring++) { const o = w / 2 + .5 + ring;   // four rows of slabs round the block
+    for (let ring = 0; ring < Math.floor(SW); ring++) { const o = w / 2 + .5 + ring;   // four rows of slabs round the block
       [[0, -1], [0, 1], [1, 0], [-1, 0]].forEach(([dx, dz]) => { const L = (dx ? d : w) + 2 * (ring + .5);
         for (let t = -L / 2; t < L / 2;) { const len = Math.min(.9 + rnd() * 1.1, L / 2 - t); if (len > .2) { const m = new THREE.Mesh(BOXG, face(T3[Math.floor(rnd() * 3)]));
             m.scale.set(dx ? .92 : len - .06, .05, dx ? len - .06 : .92); m.position.set(cx + (dx ? dx * o : t + len / 2), .2, cz + (dx ? t + len / 2 : dz * o)); m.receiveShadow = true; g.add(m) } t += len } }) }
     const b = bake(g); city.add(b);
   }
-  [[0, -1], [0, 1], [1, 0], [-1, 0]].forEach(([dx, dz]) => { const L = (dx ? d : w) + 8.3, k = card(rect(-L / 2, 0, L, .17), '#e9e1d2', .22); k.position.set(cx + dx * (w / 2 + 4.1), 0, cz + dz * (d / 2 + 4.1)); k.rotation.y = dx ? Math.PI / 2 : 0; city.add(k) });
+  [[0, -1], [0, 1], [1, 0], [-1, 0]].forEach(([dx, dz]) => { const L = (dx ? d : w) + 2 * SW + .3, k = card(rect(-L / 2, 0, L, .17), '#e9e1d2', .22); k.position.set(cx + dx * (w / 2 + SW + .1), 0, cz + dz * (d / 2 + SW + .1)); k.rotation.y = dx ? Math.PI / 2 : 0; city.add(k) });
 }
 
 const BOXG = new THREE.BoxGeometry(1, 1, 1);
 // bike lanes at both kerbs of every street: a green strip, a white edge line and a bike every 20 m; street lamps on the kerbs
 if (Q.get('face') === 'v2') { const g = new THREE.Group();
-  [-P / 2, P / 2].forEach(c => [-1, 1].forEach(sd => { const lo = c + sd * (RH - .75);
-    for (let s = -165; s < 95; s += 3) { if (nearX(s + 1.5) < RH + 5.5) continue;
+  (DIO ? [-1.5 * P, -P / 2, P / 2, 1.5 * P] : [-P / 2, P / 2]).forEach(c => [-1, 1].forEach(sd => { const lo = c + sd * (RH - .75);
+    if (!DIO) for (let s = -165; s < 95; s += 3) { if (nearX(s + 1.5) < RH + 5.5) continue;
       flat(g, lo - .75, s, 1.5, 3, '#8fae8c', .06, .01); flat(g, s, lo - .75, 3, 1.5, '#8fae8c', .06, .01);
       flat(g, c + sd * (RH - 1.55) - .06, s, .12, 3, '#f4f1ea', .075, .01); flat(g, s, c + sd * (RH - 1.55) - .06, 3, .12, '#f4f1ea', .075, .01) }
-    for (let s = -160; s < 90; s += 20) { if (nearX(s) < RH + 6) continue;
+    if (!DIO) for (let s = -160; s < 90; s += 20) { if (nearX(s) < RH + 6) continue;
       [[lo, s, 0], [s, lo, 1]].forEach(([x, z, rot]) => { const bk = new THREE.Group(); bk.position.set(x, .09, z); bk.rotation.y = rot ? Math.PI / 2 : 0; g.add(bk);
         [-.35, .35].forEach(o => { const wh = card((() => { const r = new THREE.Shape(); r.absarc(0, 0, .28, 0, Math.PI * 2); r.holes.push((() => { const h = new THREE.Path(); h.absarc(0, 0, .2, 0, Math.PI * 2, true); return h })()); return r })(), '#f4f1ea', .01, 0); wh.rotation.x = -Math.PI / 2; wh.position.set(0, 0, o); bk.add(wh) });
         const fr = card(rect(-.04, -.35, .08, .7), '#f4f1ea', .01, 0); fr.rotation.x = -Math.PI / 2; bk.add(fr) }) }
-    for (let s = -160; s < 90; s += 16) { if (nearX(s) < RH + 6) continue;      // lamps: a dark green post, a curved arm, a lantern
-      [[c + sd * (RH + .5), s], [s, c + sd * (RH + .5)]].forEach(([x, z]) => { const l = new THREE.Group(); l.position.set(x, .2, z); g.add(l);
+    for (let s = ZN + 15, se = DIO ? z0 + 8 : 90; s < se; s += 16) { if (nearX(s) < RH + 6 || Math.abs(s) > XA - 6 && DIO) continue;      // lamps: a dark green post, a curved arm, a lantern
+      [[c + sd * (RH + (DIO ? .3 : .5)), s], ...(DIO && c > P ? [] : [[s, c + sd * (RH + (DIO ? .3 : .5))]])].forEach(([x, z]) => { const l = new THREE.Group(); l.position.set(x, .2, z); g.add(l);
         const post = new THREE.Mesh(new THREE.CylinderGeometry(.07, .12, 4.6, 8), face('#2e4a3c')); post.position.y = 2.3; l.add(post);
         const lan = new THREE.Mesh(new THREE.CylinderGeometry(.22, .14, .5, 6), face('#f3e8c8', { emissive: new THREE.Color('#f3e2b0'), emissiveIntensity: .3 })); lan.position.y = 4.75; l.add(lan);
         const cap = new THREE.Mesh(new THREE.ConeGeometry(.3, .3, 6), face('#2e4a3c')); cap.position.y = 5.13; l.add(cap); l.traverse(m => { if (m.isMesh) m.castShadow = true }) }) }
@@ -105,10 +118,17 @@ const pick = (t, i) => TYPES[t].vars[i % TYPES[t].vars.length];
 // ?chunky=1.7: map-scale simplification, same building size but fewer, bigger bays and storeys
 const CH = +(Q.get('chunky') || 1);
 function chunk(s) { if (CH === 1) return s; const n = Math.max(1, Math.round(s.n / CH)); const fl = a => a && [...new Set(a.map(i => Math.min(n - 1, Math.round(i / CH))))]; return { ...s, n, F: s.F * s.n / n, w: s.w, balc: fl(s.balc), long: fl(s.long), iron: fl(s.iron), bays: Math.max(1, s.bays / CH), ww: s.ww * CH * .8, wh: s.wh * Math.min(CH, 1.5) * .9 } }
+const FIXED = ['palace', 'tower', 'chapel', 'villa', 'terrace', 'shed', 'public'];
+function vary(spec, t) {                                  // ?dio: a storey more or less here and there, tiles a little older or newer, so rows are not even from afar
+  if (!DIO) return spec; spec = { ...spec };
+  if (!FIXED.includes(t)) spec.n = Math.max(2, spec.n + [-1, 0, 0, 1, 1, 2][Math.floor(rnd() * 6)]);
+  if (spec.roofC && /^#c0|^#b0/.test(spec.roofC)) { const k = jit(.06), hh = jit(.02); spec.roofC = '#' + new THREE.Color(spec.roofC).offsetHSL(hh, 0, k).getHexString(); spec.roof2 = '#' + new THREE.Color(spec.roof2).offsetHSL(hh, 0, k).getHexString() }
+  return spec;
+}
 function fit(spec, w, d, sides) { spec = chunk(spec); const per = spec.w / spec.bays; return { ...spec, w, d, bays: Math.max(1, Math.round(w / per)), sbays: Math.max(1, Math.round(d / per)), sides, after: spec.palmless ? null : spec.after } }
 function row(par, L, ry, list, D = 11) {                // list: [type, variant, width]; laid from left to right along the edge
   const g = new THREE.Group(); g.rotation.y = ry; par.add(g); let x = -L / 2;
-  list.forEach(([t, v, w], i) => { const s = fit(pick(t, v), w, D, [1, i === list.length - 1 ? 1 : 0, 0, i === 0 ? 1 : 0]); const b = building(s); b.position.set(x + w / 2, 0, B / 2 - D / 2); g.add(b); x += w });
+  list.forEach(([t, v, w], i) => { const s = fit(vary(pick(t, v), t), w, D, [1, i === list.length - 1 ? 1 : 0, 0, i === 0 ? 1 : 0]); const b = building(s); b.position.set(x + w / 2, 0, B / 2 - D / 2); g.add(b); x += w });
 }
 function block(cx, cz, sides) {                          // sides: south, east, north, west lists
   pavement(cx, cz, B, B);
@@ -120,22 +140,28 @@ function block(cx, cz, sides) {                          // sides: south, east, 
 }
 const W7 = (t, v, n) => Array.from({ length: n }, (_, i) => [t, v + i, B / n]);
 // north-west: old town; north: Belle Époque; north-east: plain blocks and a chapel; west: arcades; east: Art Deco and modern
-block(cols[0], rows[0], [W7('vieux', 0, 6), [['vieux', 1, 8], ['popular', 0, 8], ['vieux', 2, 8]], W7('vieux', 2, 6), [['terrace', 0, 12], ['vieux', 3, 10]]]);
-block(cols[1], rows[0], [[['belle', 0, 14], ['belle', 1, 14], ['corner', 0, 16]], [['belle', 2, 22]], [['belle', 3, 15], ['belle', 0, 14], ['belle', 1, 15]], [['popular', 1, 22]]]);
-block(cols[2], rows[0], [[['popular', 2, 10], ['chapel', 0, 12], ['popular', 0, 11], ['popular', 3, 11]], [['popular', 1, 22]], W7('popular', 0, 4), [['shed', 1, 22]]]);
-block(cols[0], rows[1], [[['sarde', 3, 22], ['sarde', 3, 22]], [['sarde', 0, 22]], [['sarde', 1, 22], ['sarde', 2, 22]], [['public', 0, 22]]]);
-block(cols[2], rows[1], [[['deco', 0, 11], ['modern', 0, 22], ['deco', 2, 11]], [['deco', 1, 22]], [['modern', 1, 22], ['deco', 3, 22]], [['contemporary', 0, 22]]]);
+block(cols[C], rows[0], [W7('vieux', 0, 6), [['vieux', 1, 8], ['popular', 0, 8], ['vieux', 2, 8]], W7('vieux', 2, 6), [['terrace', 0, 12], ['vieux', 3, 10]]]);
+block(cols[C + 1], rows[0], [[['belle', 0, 14], ['belle', 1, 14], ['corner', 0, 16]], [['belle', 2, 22]], [['belle', 3, 15], ['belle', 0, 14], ['belle', 1, 15]], [['popular', 1, 22]]]);
+block(cols[C + 2], rows[0], [[['popular', 2, 10], ['chapel', 0, 12], ['popular', 0, 11], ['popular', 3, 11]], [['popular', 1, 22]], W7('popular', 0, 4), [['shed', 1, 22]]]);
+block(cols[C], rows[1], [[['sarde', 3, 22], ['sarde', 3, 22]], [['sarde', 0, 22]], [['sarde', 1, 22], ['sarde', 2, 22]], [['public', 0, 22]]]);
+block(cols[C + 2], rows[1], [[['deco', 0, 11], ['modern', 0, 22], ['deco', 2, 11]], [['deco', 1, 22]], [['modern', 1, 22], ['deco', 3, 22]], [['contemporary', 0, 22]]]);
 // a further row to the north, so the district does not end on bare board
-block(cols[0], -2 * P, [[['vieux', 2, 22], ['vieux', 1, 22]], [['vieux', 0, 22]], [['popular', 1, 22], ['vieux', 3, 22]], [['vieux', 2, 22]]]);
-block(cols[1], -2 * P, [[['belle', 3, 22], ['popular', 2, 22]], [['belle', 0, 22]], [['popular', 0, 22], ['belle', 2, 22]], [['sarde', 1, 22]]]);
-block(cols[2], -2 * P, [[['popular', 3, 22], ['modern', 0, 22]], [['popular', 2, 22]], [['villa', 0, 22], ['villa', 2, 22]], [['popular', 1, 22]]]);
+block(cols[C], -2 * P, [[['vieux', 2, 22], ['vieux', 1, 22]], [['vieux', 0, 22]], [['popular', 1, 22], ['vieux', 3, 22]], [['vieux', 2, 22]]]);
+block(cols[C + 1], -2 * P, [[['belle', 3, 22], ['popular', 2, 22]], [['belle', 0, 22]], [['popular', 0, 22], ['belle', 2, 22]], [['sarde', 1, 22]]]);
+block(cols[C + 2], -2 * P, [[['popular', 3, 22], ['modern', 0, 22]], [['popular', 2, 22]], [['villa', 0, 22], ['villa', 2, 22]], [['popular', 1, 22]]]);
 // the sea front: palace hotels, a rounded corner, an Art Deco block
-block(cols[0], rows[2], [[['palace', 0, 22], ['palace', 2, 22]], [['corner', 3, 22]], [['popular', 3, 22], ['vieux', 0, 22]], [['belle', 1, 22]]]);
-block(cols[1], rows[2], [[['palace', 1, 26], ['deco', 0, 18]], [['belle', 0, 22]], [['modern', 2, 22], ['popular', 2, 22]], [['tower', 1, 22]]]);
-block(cols[2], rows[2], [[['corner', 1, 14], ['palace', 3, 30]], [['modern', 3, 22]], [['contemporary', 2, 22], ['belle', 3, 22]], [['popular', 0, 22]]]);
+block(cols[C], rows[2], [[['palace', 0, 22], ['palace', 2, 22]], [['corner', 3, 22]], [['popular', 3, 22], ['vieux', 0, 22]], [['belle', 1, 22]]]);
+block(cols[C + 1], rows[2], [[['palace', 1, 26], ['deco', 0, 18]], [['belle', 0, 22]], [['modern', 2, 22], ['popular', 2, 22]], [['tower', 1, 22]]]);
+block(cols[C + 2], rows[2], [[['corner', 1, 14], ['palace', 3, 30]], [['modern', 3, 22]], [['contemporary', 2, 22], ['belle', 3, 22]], [['popular', 0, 22]]]);
 
+// ?dio: two more columns, so the district is dense to the plinth's edges
+const MIX = [['popular', 0], ['vieux', 1], ['belle', 2], ['popular', 3], ['sarde', 2], ['belle', 0], ['vieux', 3], ['popular', 1], ['deco', 1], ['modern', 3]];
+const side = (n, L = B) => Array.from({ length: n }, () => { const [t, v] = MIX[Math.floor(rnd() * MIX.length)]; return [t, v, L / n] });
+if (DIO) [cols[0], cols[4]].forEach((cx, k) => [-2 * P, ...rows].forEach((cz, j) => {
+  if (j === 3) block(cx, cz, [k ? [['palace', 2, 24], ['corner', 2, 20]] : [['deco', 2, 18], ['palace', 0, 26]], side(1, B - 22), side(2), side(1, B - 22)]);
+  else block(cx, cz, [side(2 + (j % 2)), side(1, B - 22), side(2 + (k + j) % 2), side(1, B - 22)]) }));
 // ---------- the park: lawns, gravel paths, a fountain, a bandstand, flower beds, benches, trees
-{ const cx = cols[1], cz = rows[1]; pavement(cx, cz, B, B); const g = new THREE.Group(); g.position.set(cx, .16, cz); city.add(g);
+{ const cx = cols[C + 1], cz = rows[1]; pavement(cx, cz, B, B); const g = new THREE.Group(); g.position.set(cx, .16, cz); city.add(g);
   flat(g, -B / 2, -B / 2, B, B, '#e6dcc6', 0, .04);                                                        // gravel
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const q = card(rect(0, 0, 17, 17), '#8fbf6a', .08); q.rotation.x = -Math.PI / 2; q.position.set(sx > 0 ? 3.5 : -20.5, .08, sz > 0 ? 20.5 : -3.5); g.add(q);
     const bed = card(disc(2.6), '#d9564a', .1); bed.rotation.x = -Math.PI / 2; bed.position.set(sx * 12, .16, sz * 12); g.add(bed); const bed2 = card(disc(1.6), '#f0c445', .1); bed2.rotation.x = -Math.PI / 2; bed2.position.set(sx * 12, .24, sz * 12); g.add(bed2);
@@ -149,27 +175,41 @@ block(cols[2], rows[2], [[['corner', 1, 14], ['palace', 3, 30]], [['modern', 3, 
   for (let i = 0; i < 8; i++) { const b = new THREE.Group(); const a = i / 8 * Math.PI * 2 + .4; b.position.set(Math.cos(a) * 8, 0, Math.sin(a) * 8); b.rotation.y = -a + Math.PI / 2; g.add(b); put(b, card(rect(-.9, .45, 1.8, .1), '#3f6b4a', .45), 0, 0, .3); put(b, card(rect(-.9, .6, 1.8, .45), '#3f6b4a', .05), 0, 0, -.1) }
 }
 // plane trees along the cross streets, cars parked and driving
+if (DIO) {                                                              // ?dio: plane trees in pits at the kerb of the north-south streets, so the sidewalk stays clear to walk
+  for (let z = ZN + 5; z < z0 - 2; z += 8) { if (nearX(z) < RH + SW + 2.5) continue; [-1.5 * P, -P / 2, P / 2, 1.5 * P].forEach(c => [-1, 1].forEach(sd => { const x = c + sd * (RH + .75);
+    flat(city, x - .6, z - .6, 1.2, 1.2, '#7a6a55', .22, .02); tree(city, x, z, 7.5, 2.3, (z / 8 | 0) % 2 ? ['#7aa35a', '#6a9150'] : ['#6f9a52', '#5f8a47']) })) }
+} else {
 for (let x = -136; x < 136; x += 9) { if (nearX(x) < RH + 6) continue; [-P / 2, P / 2].forEach(c => { tree(city, x, c - RH - 1.8, 7.5, 2.6); tree(city, x, c + RH + 1.8, 7.5, 2.6) }) }
 for (let z = -165; z < 90; z += 9) { if (nearX(z) < RH + 6) continue; [-P / 2, P / 2].forEach(c => { tree(city, c - RH - 1.8, z, 7, 2.4, ['#7aa35a', '#6a9150']); tree(city, c + RH + 1.8, z, 7, 2.4, ['#7aa35a', '#6a9150']) }) }
+}
 const CARS = ['#c8282e', '#f4f1ea', '#2f5d7c', '#e0a73a', '#3e4650', '#7fa6c4', '#f4f1ea'];
-for (let i = 0; i < 22; i++) { const vert = i % 2, lane = (rnd() < .5 ? -1 : 1) * 1.6, s = -150 + rnd() * 230, c = [-P / 2, P / 2][i % 4 < 2 ? 0 : 1]; if (vert) car(city, c + lane, s, lane > 0 ? 0 : Math.PI, CARS[i % CARS.length]); else car(city, s, c + lane, lane > 0 ? Math.PI / 2 : -Math.PI / 2, CARS[i % CARS.length]) }
+for (let i = 0, VC = DIO ? [-1.5 * P, -P / 2, P / 2, 1.5 * P] : [-P / 2, P / 2], HC = DIO ? [-1.5 * P, -P / 2, P / 2] : [-P / 2, P / 2]; i < (DIO ? 34 : 22); i++) { const vert = i % 2, lane = (rnd() < .5 ? -1 : 1) * (DIO ? 1.9 : 1.6), s = vert ? ZN + 10 + rnd() * (z0 - ZN - 20) : -XA + 10 + rnd() * (2 * XA - 20), c = (vert ? VC : HC)[Math.floor(rnd() * (vert ? VC : HC).length)]; if (vert) car(city, c + lane, s, lane > 0 ? 0 : Math.PI, CARS[i % CARS.length]); else car(city, s, c + lane, lane > 0 ? Math.PI / 2 : -Math.PI / 2, CARS[i % CARS.length]) }
 
 // ---------- the Promenade: road, a pink walk with white rail, palms and the blue chairs, the pebble beach, the sea
-const z0 = P + B / 2 + 4;
-flat(city, -130, z0 + 14, 260, 12, '#c9b3ab', .1, .1);                                                       // the walk
-put(city, card(rect(-130, 0, 260, .12), '#ffffff', .12), 0, .95, z0 + 26.1); for (let x = -129; x < 130; x += 2.5) put(city, card(rect(x, .1, .12, .9), '#ffffff', .12), 0, 0, z0 + 26.1);
-for (let x = -124; x < 128; x += 14) palm(city, x, z0 + 14.8, 8 + rnd() * 3);
-for (let x = -122; x < 126; x += 4.2) { if (rnd() < .35) continue; const ch = new THREE.Group(); ch.position.set(x + jit(.6), .1, z0 + 23.5 + jit(.8)); ch.rotation.y = Math.PI + jit(.5); city.add(ch);
+flat(city, -XP, z0 + 14, 2 * XP, 12, '#c9b3ab', .1, .1);                                                       // the walk
+put(city, card(rect(-XP, 0, 2 * XP, .12), '#ffffff', .12), 0, .95, z0 + 26.1); for (let x = -XP + 1; x < XP; x += 2.5) put(city, card(rect(x, .1, .12, .9), '#ffffff', .12), 0, 0, z0 + 26.1);
+for (let x = -XP + 6; x < XP - 2; x += 14) palm(city, x, z0 + 14.8, 8 + rnd() * 3);
+for (let x = -XP + 8; x < XP - 4; x += 4.2) { if (rnd() < .35) continue; const ch = new THREE.Group(); ch.position.set(x + jit(.6), .1, z0 + 23.5 + jit(.8)); ch.rotation.y = Math.PI + jit(.5); city.add(ch);
   put(ch, card(rect(-.3, .42, .6, .06), '#2f6fb3', .55), 0, 0, .3); const bk = card(rect(-.3, .45, .6, .7), '#2f6fb3', .04); bk.rotation.x = -.35; put(ch, bk, 0, 0, -.25); [-1, 1].forEach(sd => { const l = card(rect(-.02, 0, .05, .45), '#2f6fb3', .55); put(ch, l, sd * .28, 0, .3) }) }
-flat(city, -130, z0 + 26.2, 260, 18, '#ddd6ca', .04, .06);                                                   // pebbles
-for (let i = 0; i < 400; i++) { const p = card(disc(.15 + rnd() * .2), ['#cfc7b9', '#e8e2d7', '#bdb5a7'][i % 3], .03, .1); p.rotation.x = -Math.PI / 2; p.position.set(-128 + rnd() * 256, .1, z0 + 27 + rnd() * 16); city.add(p) }
-flat(city, -130, z0 + 44, 260, 120, '#3f8cc4', .02, .05);                                                    // the sea
-for (let k = 0; k < 5; k++) { const L = 260, sc = card(scallops(L, .6, .9), ['#e9f3f8', '#9fcbe6', '#7fb6dc', '#5fa2d2', '#4f97c9'][k], .02, .3); sc.rotation.x = -Math.PI / 2; sc.position.set(-130, .04 + k * .005, z0 + 44.4 + k * 2.2); city.add(sc) }
+flat(city, -XP, z0 + 26.2, 2 * XP, 18, '#ddd6ca', .04, .06);                                                   // pebbles
+for (let i = 0; i < 400; i++) { const p = card(disc(.15 + rnd() * .2), ['#cfc7b9', '#e8e2d7', '#bdb5a7'][i % 3], .03, .1); p.rotation.x = -Math.PI / 2; p.position.set(-XP + 2 + rnd() * (2 * XP - 4), .1, z0 + 27 + rnd() * 16); city.add(p) }
+flat(city, -XP, z0 + 44, 2 * XP, ZEND - z0 - 44, '#3f8cc4', .02, .05);                                                    // the sea
+for (let k = 0; k < 5; k++) { const L = 2 * XP, sc = card(scallops(L, .6, .9), ['#e9f3f8', '#9fcbe6', '#7fb6dc', '#5fa2d2', '#4f97c9'][k], .02, .3); sc.rotation.x = -Math.PI / 2; sc.position.set(-XP, .04 + k * .005, z0 + 44.4 + k * 2.2); city.add(sc) }
+if (DIO) {                                                              // the plinth: stacked card, cut a little unevenly, the sea cut through in blues; a table under it
+  const top = z0 + 44, layers = [['#efe4cc', .5], ['#b58e5f', 1.1], ['#efe4cc', .35], ['#c79f6c', 1.3], ['#e6d6b8', .4], ['#a9825a', 1.6]], sea = ['#4f97c9', '#3f82b8', '#356fa3', '#2c5f8e', '#24507a', '#1f466b'];
+  let y = -.07; layers.forEach(([c, h], k) => { const ins = [0, .15, .05, .3, .1, .45][k] + jit(.05);
+    const land = new THREE.Mesh(BOXG, face(c)); land.scale.set(2 * XA - 2 * ins, h, top - ZN - ins); land.position.set(0, y - h / 2, ZN + ins + (top - ZN - ins) / 2); land.castShadow = land.receiveShadow = true; scene.add(land);
+    const sw = new THREE.Mesh(BOXG, face(sea[k])); sw.scale.set(2 * XA - 2 * ins, h, ZEND - top - ins); sw.position.set(0, y - h / 2, top + (ZEND - top - ins) / 2); sw.castShadow = sw.receiveShadow = true; scene.add(sw);
+    y -= h });
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), face('#d9d2c6')); table.rotation.x = -Math.PI / 2; table.position.y = y; table.receiveShadow = true; scene.add(table);
+  scene.background = new THREE.Color('#dde5e8'); scene.fog = new THREE.Fog('#dde5e8', 500, 1600);
+} else {
 const board = new THREE.Mesh(new THREE.BoxGeometry(600, .1, 600), face(Q.get('pop') === 'soft' ? '#b4c99a' : POP ? '#8fc867' : '#ebe2d1')); board.position.y = -.08; board.receiveShadow = true; scene.add(board);
+}
 
 // ---------- light and view
 const bounce = new THREE.DirectionalLight('#ffd7a8', .35); bounce.position.set(60, 20, 80); scene.add(bounce);
-key.position.set(...(SOFT ? [-150, 115, 140] : [-110, 170, 120])); key.target.position.set(0, 0, 10); key.shadow.camera.far = 600; key.shadow.camera.updateProjectionMatrix();
+key.position.set(...(DIO ? [-150, 92, 140] : SOFT ? [-150, 115, 140] : [-110, 170, 120])); if (DIO) { renderer.toneMappingExposure = .9; key.intensity = 3 }   // ?dio: a lower sun, long shadows across the streets; less washed out key.target.position.set(0, 0, 10); key.shadow.camera.far = 600; key.shadow.camera.updateProjectionMatrix();
 const controls = new OrbitControls(camera, renderer.domElement);
 const v = (Q.get('v') || '70,210,250').split(',').map(Number), tg = (Q.get('tg') || '0,0,15').split(',').map(Number);
 camera.far = 3000; camera.updateProjectionMatrix();
@@ -177,14 +217,24 @@ controls.target.set(...tg); controls.enableDamping = true; controls.maxPolarAngl
 camera.position.set(...v); controls.update();
 let meshes = 0; scene.traverse(o => o.isMesh && meshes++);
 console.log('built in', Math.round(performance.now() - t0), 'ms,', meshes, 'meshes');
-const draw = await polish(renderer, scene, camera);
+const draw = await polish(renderer, scene, camera, { dof: DIO && !Q.has('nodof') ? .02 : 0 });
 const kOff = key.position.clone().sub(key.target.position).normalize();
 function sun() {                                                      // the sun's shadow box follows the view, so close views get crisp shadows
   const r = Math.max(25, Math.min(170, camera.position.distanceTo(controls.target) * .9)), sc = key.shadow.camera;
   key.target.position.copy(controls.target); key.position.copy(controls.target).addScaledVector(kOff, 300);
   if (sc.right !== r) { sc.left = sc.bottom = -r; sc.right = sc.top = r; sc.near = 50; sc.far = 600; sc.updateProjectionMatrix() }
 }
-renderer.setAnimationLoop(() => { controls.update(); sun(); draw() });
+let fly = null;                                                      // view buttons: glide the camera to a preset
+const VIEWS = { 'Whole': [[70, 190, 250], [0, 0, 10]], 'Street': [[-27, 5.5, 40], [-28.5, 5, -40]], 'Palace': [[-38, 11, 100], [-62, 14, 79]], 'Roofs': [[-20, 65, 105], [-5, 16, 55]],
+  'Old town': [[-42, 6.5, -26], [-66, 9, -36]], 'Tower': [[-28.5, 4, 40], [-21, 22, 62]] };
+if (DIO) { const vw = document.getElementById('views'); vw.hidden = false;
+  Object.entries(VIEWS).forEach(([n, [p, t]]) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { fly = { t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(), p: new THREE.Vector3(...p), q: new THREE.Vector3(...t) } }; vw.append(b) });
+  const h = document.createElement('button'); h.textContent = 'Hide'; h.onclick = () => document.body.classList.add('clean'); vw.append(h);
+  document.getElementById('note').textContent = 'One finger turns, two fingers zoom and move. Hide clears the screen for a screenshot; the faint Show button in the corner brings the buttons back.' }
+renderer.setAnimationLoop(() => {
+  if (fly) { const k = Math.min(1, (performance.now() - fly.t0) / 1400), e = k * k * (3 - 2 * k); camera.position.lerpVectors(fly.p0, fly.p, e); controls.target.lerpVectors(fly.q0, fly.q, e); if (k === 1) fly = null }
+  controls.update(); sun(); draw(controls.target) });
+document.getElementById('load').remove();
 window.__ready = true;
 </script>
 <div id="tilt" hidden></div>

@@ -72,7 +72,7 @@ export function stage({ bg = '#efe6d6', shadowSize = 60 } = {}) {
 
 // ?pop=soft lighting: a soft room environment for varied ambient light, and ground-truth ambient occlusion
 // (contact shadows in corners, under cornices and inside openings), so the card does not look flat
-export async function polish(renderer, scene, camera) {
+export async function polish(renderer, scene, camera, opt = {}) {
   if (!SOFT) return () => renderer.render(scene, camera);
   const [{ RoomEnvironment }, { EffectComposer }, { RenderPass }, { GTAOPass }, { OutputPass }] = await Promise.all([
     import('./addons/environments/RoomEnvironment.js'), import('./addons/postprocessing/EffectComposer.js'), import('./addons/postprocessing/RenderPass.js'),
@@ -81,7 +81,10 @@ export async function polish(renderer, scene, camera) {
   const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio(), { samples: 4, type: THREE.HalfFloatType }));   // keep antialiasing through the passes
   comp.addPass(new RenderPass(scene, camera));
   const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: .9, distanceExponent: 1.5, thickness: 1.2, scale: 1, samples: 16 }); ao.updatePdMaterial({ radius: 8, rings: 3, samples: 16 }); ao.blendIntensity = .85;   // gentler, smoother: no speckled black lines in thin joints
-  comp.addPass(ao); comp.addPass(new OutputPass());
+  comp.addPass(ao);
+  let bokeh = null;                                                // ?dio: depth of field focused on what you look at, like a macro photo of a model
+  if (opt.dof) { const { BokehPass } = await import('./addons/postprocessing/BokehPass.js'); bokeh = new BokehPass(scene, camera, { focus: 100, aperture: .0001, maxblur: .006 }); comp.addPass(bokeh) }
+  comp.addPass(new OutputPass());
   addEventListener('resize', () => comp.setSize(innerWidth, innerHeight));
-  return () => comp.render();
+  return (target) => { if (bokeh && target) { const d = camera.position.distanceTo(target); bokeh.uniforms.focus.value = d; bokeh.uniforms.aperture.value = opt.dof / d } comp.render() };
 }

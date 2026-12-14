@@ -22,6 +22,7 @@ function leaf(f, s, lx, y, w, h, mode) {            // one louvred shutter leaf:
 // openings set deep with shaded reveals, and life on the façades: flower boxes, pots on balconies, laundry, the odd lit room
 export const V2 = new URLSearchParams(location.search).get('face') === 'v2';
 const ROOM = '#4b423b', LIT = '#ffd98a', FLOWERS = ['#d8453b', '#e8739a', '#f2f0e6', '#e0a03a'];
+const WAWN = ['#b8463a', '#3f7a4f', '#2f5d7c', '#d0742f', '#9b6b4a', '#b8463a'];
 const CURTAIN = ['#f3eee2', '#efe6d0', '#e9dcc6'], BLIND = ['#e8e2d4', '#c9b79a', '#d9a77a', '#8fa6a3'];
 function blankDecor(g, L, H, s) {                                   // an exposed party wall: edge strips, a band at each floor line, climbing plants
   const c = tint(s.side || s.wall || '#d9c7a5', -.05), tr = s.trim || '#f3e6c7';
@@ -142,6 +143,7 @@ function win(f, s, cx, y, w, h, o = {}) {
     else if (m === 'ajar') { const a = leaf(f, s, x, y, w, h, 0); a.rotation.y = -1.15; const b = leaf(f, s, x + w, y, w, h, 0); b.rotation.y = Math.PI + 1.15; b.position.z += .02 }
     else { const b = sk === 'paint' ? .16 : .2; leaf(f, s, x - b - w / 2 - .04, y, w, h, 1); leaf(f, s, x + w + b + .02, y, w, h, 1) }
   }
+  if (V2 && s._wp && y > s.G && !A && rnd() < s._wp * (o.balc || o.long ? 2 : 1)) awning(f, x - .3, y + h + .12, w + .6, s._wa, o.balc || o.long ? 1.2 : .85);
   if (V2 && !o.balc && !o.iron && rnd() < .22) flowers(f, x - .1, y - .16, w + .2, 2 * T + .2);
   if (V2 && o.balc && rnd() < .5) for (let k = 0; k < 2; k++) { put(f, card(rect(-.16, 0, .32, .3), '#b0603e', .25), cx - w / 2 + .1 + k * (w - .2) + jit(.1), y + .1, .45); put(f, card(disc(.26), '#5b8a46', .1), cx - w / 2 + .1 + k * (w - .2), y + .55, .5) }
   if (o.balc) balcony(f, s, cx, y + .02, w + .4, .55);
@@ -184,6 +186,7 @@ function shop(f, s, x, w, h, awn) {
 
 // ---------- a façade: x along the wall (centred), y up, z out. peak: the gable rising over it
 function facade(L, s, o) {
+  if (V2 && s._wp === undefined) s = { ...s, _wa: WAWN[Math.floor(rnd() * WAWN.length)], _wp: rnd() < .3 ? 0 : .1 + rnd() * .25 };   // striped awnings over some windows (Kyle's building has them over its balconies)
   const f = new THREE.Group(), H = s.G + s.n * s.F, nb = o.bays, sp = L / nb, xs = Array.from({ length: nb }, (_, i) => -L / 2 + (i + .5) * sp);
   const w = s.ww, h = s.wh, wy = i => s.G + (s.F - h) * .52 + i * s.F, gk = o.gk || (o.front ? s.ground : (s.sideGround || 'win'));
   const wall = o.front ? s.wall : (s.side || s.wall);
@@ -211,7 +214,7 @@ function facade(L, s, o) {
     else if (gk === 'arches') { door(f, s, cx, gw, gh, s.doorC || '#5b4632'); put(f, card(archShape(cx - gw / 2 + .1, .5 + gh - gw / 2 - .1, gw - .2, gw / 2), GLASS), 0, 0, -.1) }
     else if (gk === 'door' && j === Math.floor(nb / 2)) door(f, s, cx, s.doorW || 1.3, s.doorH || 2.6, s.doorC || '#5c3d2d');
     else if (gk !== 'none' && !(o.front && s.doorOnly)) win(f, s, cx, s.G - h - .55, w, h, { arch: s.arch?.(-1), mode: 'closed' });
-    for (let i = 0; i < s.n; i++) if (!s.skip?.(j, i, o.front)) win(f, s, cx, wy(i), w, h, { arch: s.arch?.(i), ped: i === 0, balc: s.balc?.includes(i) && !s.long?.includes(i), iron: s.iron?.includes(i) });
+    for (let i = 0; i < s.n; i++) if (!s.skip?.(j, i, o.front)) win(f, s, cx, wy(i), w, h, { arch: s.arch?.(i), ped: i === 0, balc: s.balc?.includes(i) && !s.long?.includes(i), iron: s.iron?.includes(i), long: s.long?.includes(i) });
   });
   (s.long || []).forEach(i => balcony(f, s, 0, wy(i) + .02, L - .4, s.longDepth || .7, s.solid));
   if (V2 && (s.surround || 'paint') === 'paint' && s.shut && xs.length > 1 && s.n > 1 && rnd() < .35) { const j = Math.floor(rnd() * (xs.length - 1)), i = Math.floor(rnd() * (s.n - 1)); laundry(f, xs[j], xs[j + 1], wy(i + 1) - .25, .5) }
@@ -317,8 +320,8 @@ function plan(w, d, R) {
 }
 function slabFromPlan(shape, h, col) { const g = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false, curveSegments: 8 }); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, face(col)); m.castShadow = m.receiveShadow = true; return m }
 // a dome as a paper globe: gores, each a column of tile rows following the curve; a lantern and a finial on top
-function pavilion(par, x, y, h, W, s) {                          // the square tower a dome stands on, rising through the mansard
-  const g = new THREE.Group(); g.position.set(x, y, 0); par.add(g);
+function pavilion(par, x, y, h, W, s, z = 0) {                          // the square tower a dome stands on, rising through the mansard
+  const g = new THREE.Group(); g.position.set(x, y, z); par.add(g);
   const core = new THREE.Mesh(new THREE.BoxGeometry(W - .2, h, W - .2), face(s.wall)); core.position.y = h / 2; core.castShadow = core.receiveShadow = true; g.add(core);
   for (let k = 0; k < 4; k++) { const f = new THREE.Group(); f.rotation.y = k * Math.PI / 2; g.add(f); const fr = new THREE.Group(); fr.position.z = W / 2; f.add(fr);
     const sh = rect(-W / 2, 0, W, h); sh.holes.push(archHole(-.55, .5, 1.1, 1.8)); put(fr, card(sh, s.wall));
@@ -361,7 +364,11 @@ export function building(s) {
     const N = s.cornerN || 3, da = Math.PI / 2 / N, fw = 2 * R * Math.sin(da / 2) + .02, ap = R * Math.cos(da / 2);
     for (let i = 0; i < N; i++) { const phi = (i + .5) * da, g = facade(fw, { ...s, bw: null, skip: null, long: (s.long || []).filter(k => s.cornerLong) }, { bays: 1, front: false, gk: s.cornerGround || 'win', noQuoins: true });
       g.position.set(w / 2 - R + ap * Math.cos(phi), 0, d / 2 - R + ap * Math.sin(phi)); g.rotation.y = Math.atan2(Math.cos(phi), Math.sin(phi)); B.add(g) }
-    if (s.cornerDome) dome(B, w / 2 - R * .72, H, d / 2 - R * .72, R * .9, R * 1.05, { ...s.cornerDome, drum: (s.parapet ? .9 : .3) + 1.1, drumC: s.trim });
+    if (s.cornerDome) { const cx = w / 2 - R, cz = d / 2 - R, rh = 2.4;                // a rotunda carries the rounded corner up through the roof, the dome on it
+      const rt = new THREE.Mesh(new THREE.CylinderGeometry(R - .05, R - .05, rh, 24, 1, false, 0, Math.PI * 2), face(s.wall)); rt.position.set(cx, H + rh / 2, cz); rt.castShadow = rt.receiveShadow = true; B.add(rt);
+      for (let k = 0; k < 6; k++) { const a = -Math.PI * .05 + k * Math.PI * .55 / 5 + Math.PI * .02, wn = card(archShape(-.35, 0, .7, 1.4), '#4b423b', .02); wn.position.set(cx + Math.sin(a) * (R + .01), H + .5, cz + Math.cos(a) * (R + .01)); wn.rotation.y = a; B.add(wn) }
+      [[0, .3], [rh - .3, .3]].forEach(([y, hh]) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(R + .15, R + .15, hh, 24), face(s.trim)); m.position.set(cx, H + y + hh / 2, cz); m.castShadow = m.receiveShadow = true; B.add(m) });
+      dome(B, cx, H + rh, cz, R * .92, R * 1.05, { ...s.cornerDome, drum: .3, drumC: s.trim }) }
   }
   if (s.roof === 'gable') gable(B, w, d, H, s);
   if (ridgeZ) gable(B, w, d, H, s, 'z');
@@ -489,7 +496,7 @@ H4('corner', { w: 12, d: 12, corner: 4, cornerN: 3, G: 4, F: 3, n: 5, bays: 3, s
 ], { gap: 4, label: 'Rounded-corner block', street: 'BOULEVARD VICTOR HUGO', where: 'corners on Jean Médecin, Victor Hugo, Gambetta, Dubouchage' });
 // the palace hotels of the Promenade: long white fronts, glazed arches, a long balcony, a mansard with two domes, palms
 H4('palace', { w: 22, d: 12, G: 5, F: 3.2, n: 5, bays: 7, sbays: 4, ww: 1.1, wh: 2.1, surround: 'stone', ground: 'arches', gw: 2, doorC: '#4a5560', long: [0], longDepth: 1, iron: [1, 2, 3], cornice: true, quoins: true, roof: 'mansard', mh: 3.2, ...SLATE,
-  after: (B, H, s) => { [-1, 1].forEach(sd => { pavilion(B, sd * (s.w / 2 - 2.6), H, 3.1, 5.4, s); dome(B, sd * (s.w / 2 - 2.6), H + 3.1, 0, 2.2, 2.6, s.domeC) }); const mq = card(rect(-2.5, 0, 5, 2.2), IRON, .1); mq.rotation.x = -Math.PI / 2 + .1; mq.position.set(0, 4.6, s.d / 2 + 2.3); B.add(mq); [-8, 0, 8].forEach((x, i) => palm(B, x + 3, s.d / 2 + 3.5, 8 + i)) } }, [
+  after: (B, H, s) => { [-1, 1].forEach(sd => { const ph = (s.mh ?? 3) + 2, px = sd * (s.w / 2 - 2.75), pz = s.d / 2 - 2.75; pavilion(B, px, H, ph, 5.5, s, pz); dome(B, px, H + ph, pz, 2.3, 2.7, { ...s.domeC, drum: .5, drumC: s.trim }) }); /* the domes stand on corner pavilions that carry the front up through the roof */ const mq = card(rect(-2.5, 0, 5, 2.2), IRON, .1); mq.rotation.x = -Math.PI / 2 + .1; mq.position.set(0, 4.6, s.d / 2 + 2.3); B.add(mq); [-8, 0, 8].forEach((x, i) => palm(B, x + 3, s.d / 2 + 3.5, 8 + i)) } }, [
   { wall: '#f7f5ef', trim: '#ffffff', domeC: { a: '#8f979e', b: '#7f878e' } },
   { wall: '#f1e7d2', trim: '#fbf6ea', roofC: '#eda89a', roof2: '#e39a8b', domeC: { a: '#eda89a', b: '#e39a8b' } },
   { wall: '#f0d2c4', trim: '#fbf0ea', domeC: { a: '#5fae9c', b: '#4f9a89' } },
