@@ -87,8 +87,8 @@ def wiki_image(title):
 
 def plain(s):
     a = re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', s or ''))).strip()
-    h = len(a) // 2
-    return a[:h].strip() if len(a) % 2 == 0 and a[:h] == a[h:] else a  # Commons sometimes repeats the name
+    w = a.split(' '); h = len(w) // 2
+    return ' '.join(w[:h]) if len(w) % 2 == 0 and w[:h] == w[h:] else a  # Commons sometimes repeats the name
 
 
 if os.environ.get('CANDIDATES'):
