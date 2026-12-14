@@ -424,7 +424,7 @@ if (DIO) { const vw = document.getElementById('views'); vw.hidden = false;
       ['Flecks', 0, 3, .01, ...U(S.uFleck)], ['Felt grass', 0, 1.5, .01, ...U(S.uFelt)]];
     const all = [];
     // Kyle's settings from the phone (2026-12-14), the starting values until he changes them again
-    const KYLE = { 'Brightness': .55, 'Contrast': .91, 'Soft contrast (S-curve)': 1, 'Saturation': .8, 'Warm / cool': -.55, 'Green / magenta': 0, 'Lift the blacks': 0, 'Dark corners': .59,
+    const KYLE = { 'Brightness': .38, 'Contrast': .91, 'Soft contrast (S-curve)': 1, 'Saturation': .8, 'Warm / cool': -.55, 'Green / magenta': 0, 'Lift the blacks': 0, 'Dark corners': .59,
       'Blur (depth of field)': .054, 'Lamp': .33, 'Sharp light (long shadows)': 2.15, 'Back light (cool)': 3.15, 'Side fill (warm)': 1.55, 'Room light': .09, 'Shade in corners': .74,
       'Shadow softness': .5, 'Shadow darkness': .7, 'Paper relief': .65, 'Paper colour spots': .03, 'Watercolour wash': 1.46, 'Flecks': .3, 'Felt grass': .33 };
     if (LAMP && !Q.has('oldlook')) SETS.forEach(([n, lo, , , , set]) => { if (lo !== undefined && KYLE[n] !== undefined) set(KYLE[n]) }); shadows();
