@@ -484,6 +484,19 @@ if os.path.exists('pipeline/extra_landmarks.tsv'):
     if any(l['n']==n or math.hypot((l['p'][0]-pt.x)*KX,(l['p'][1]-pt.y)*KY)<15 for l in L):continue
     near=min(R,key=lambda r:r['g'].distance(pt))
     L.append(dict(id=new_id('l:wp:'+n,2100),n=n,full=n,k=k,p=[R5(pt.x),R5(pt.y)],q=quartier_of(pt),near=near['id'],fact='',wd='',tier=int(tier),st={'t':story,'src':src}))
+# tram stops (app/data/trams.json from pipeline/fetch_trams.py, OpenStreetMap): places of kind 'tram', named
+# 'Arrêt X' as on the stop signs (and so a stop never shares a name with a quartier or street); their own chapters
+TRAMS=[]
+if os.path.exists(OUT+'/trams.json'):
+  for s in json.load(open(OUT+'/trams.json'))['stops']:
+    n='Arrêt '+re.sub(r'\s*\(dir [^)]*\)','',s['n']);ln=[x for x in s['lines'] if x.startswith('L')]
+    if not ln:continue
+    old=next((t for t in TRAMS if t['n']==n),None)
+    if old:old['lines']=sorted(set(old['lines'])|set(ln));continue
+    pt=Point(*s['p']);near=min(R,key=lambda r:r['g'].distance(pt))
+    TRAMS.append(dict(id=new_id('l:tram:'+n,2400),n=n,full=n,k='tram',p=[R5(pt.x),R5(pt.y)],q=quartier_of(pt),near=near['id'],wd='',tier=9,lines=ln))
+  for t in TRAMS:t['fact']='Tram stop, line'+('s ' if len(t['lines'])>1 else ' ')+' and '.join(t['lines'])+'.'
+  L.extend(TRAMS)
 print('landmarks',len(L),'tiers',collections.Counter(l['tier'] for l in L),'v0 matched',sorted(c['short'] for c in sel if 'oid' in c),'v0 unmatched',[o['n'] for k,o in V0.items() if not any(c.get('oid')==int(k) for c in sel)])
 for l in L[:30]:print('  ',l['tier'],l['k'],l['n'],'|',l['full'])
 
@@ -556,6 +569,11 @@ def street_lessons(part,label,desc,size):
     for k in range(0,len(rs),size):
       ch=rs[k:k+size];pn=f" ({k//size+1})" if len(rs)>size else ""
       lessons.append(dict(t=f"{label}{qname[qi]}{pn}",d=desc.format(q=qname[qi]),items=[r['id'] for r in ch],auto=1,qz=qi,pt=part))
+# tram stops in the centre open Part II: line L1 north to south, then L2 and L3 west to east
+tc=[t for t in TRAMS if in_core(t['id'])]
+t1=sorted([t for t in tc if 'L1' in t['lines']],key=lambda t:-t['p'][1]);t23=sorted([t for t in tc if 'L1' not in t['lines']],key=lambda t:t['p'][0])
+if t1:lessons.append(dict(t='Tram stops: line L1',d='The red line, from the north down Avenue Jean Médecin and round the old town.',items=[t['id'] for t in t1],pt=2))
+if t23:lessons.append(dict(t='Tram stops: lines L2 and L3',d='The blue and green lines, from the west to the port.',items=[t['id'] for t in t23],pt=2))
 lm_lessons(1,'Famous landmarks',2)
 street_lessons(2,'Main roads of ','The big roads through {q}.',10)
 lm_lessons(2,'More landmarks',3)
