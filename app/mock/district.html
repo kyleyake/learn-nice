@@ -237,8 +237,17 @@ if (LAMP) {
   scene.background = new THREE.Color('#0a0705'); scene.fog = null;
   scene.traverse(o => { if (o.userData.table) o.visible = false });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .7;
-  const lamp = new THREE.SpotLight('#ffe6c4', 7.5, 0, .7, .8, 0); lamp.position.set(-250, 170, 70); lamp.target.position.set(20, 0, 10); lamp.castShadow = true;
-  lamp.shadow.mapSize.set(PHONE ? 2048 : 4096, PHONE ? 2048 : 4096); lamp.shadow.bias = -.0004; lamp.shadow.normalBias = .09; lamp.shadow.radius = 7; lamp.shadow.blurSamples = 16; lamp.shadow.camera.near = 120; lamp.shadow.camera.far = 700;
+  // (Kyle: flat faces all lit the same) the lamp is close, so light falls off with distance (decay 2) and changes along each façade,
+  // and its shade throws a soft uneven pattern, brighter and dimmer patches, like a real lampshade
+  const LP = new THREE.Vector3(-120, 200, 70), LT = new THREE.Vector3(20, 0, 10), LD = LP.distanceTo(LT);
+  const lamp = new THREE.SpotLight('#ffe6c4', 5.3 * LD * LD, 0, 1.05, .9, 2); lamp.position.copy(LP); lamp.target.position.copy(LT); lamp.castShadow = true;
+  lamp.map = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512);
+    const r = g.createRadialGradient(270, 250, 0, 256, 256, 256); r.addColorStop(0, '#fff'); r.addColorStop(.55, '#d8d8d8'); r.addColorStop(1, '#5a5a5a'); g.fillStyle = r; g.fillRect(0, 0, 512, 512);
+    g.filter = 'blur(26px)';
+    for (let i = 0; i < 14; i++) { const x = 60 + rnd() * 392, y = 60 + rnd() * 392, d = i % 3 === 0; g.globalAlpha = d ? .5 : .3; g.fillStyle = d ? '#000' : '#fff'; g.beginPath(); g.arc(x, y, 30 + rnd() * 60, 0, 7); g.fill() }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t })();
+  lamp.shadow.mapSize.set(PHONE ? 2048 : 4096, PHONE ? 2048 : 4096); lamp.shadow.bias = -.0004; lamp.shadow.normalBias = .09; lamp.shadow.radius = 7; lamp.shadow.blurSamples = 16; lamp.shadow.camera.near = 60; lamp.shadow.camera.far = 600;
   const rim = new THREE.DirectionalLight('#b9c8de', .9); rim.position.set(160, 120, -220); rim.target.position.set(0, 0, 0);
   const side = new THREE.DirectionalLight('#ffd9b0', .75); side.position.set(200, 70, 160);   // a little warm light off the far wall, so the shaded side isn't flat
   scene.add(lamp, lamp.target, rim, rim.target, side, side.target);
