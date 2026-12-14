@@ -88,14 +88,14 @@ export async function polish(renderer, scene, camera, opt = {}) {
   let bokeh = null;                                                // ?dio: depth of field focused on what you look at, like a macro photo of a model
   if (opt.dof) { const { BokehPass } = await import('./addons/postprocessing/BokehPass.js'); bokeh = new BokehPass(scene, camera, { focus: 100, aperture: .0001, maxblur: .006 }); // the blur reads the depth the shading pass already drew, instead of drawing the whole city again for it
     bokeh.materialBokeh.defines.DEPTH_PACKING = 0;
-    // autofocus (Kyle: what I look at is blurry): focus on the nearest surface around the middle of the screen, read from the
+    // autofocus (Kyle: what I look at is blurry): focus on what is at the middle of the screen, read from the
     // depth right here on the GPU, not on the orbit point (often the ground behind the buildings facing you); falls back to it on empty sky.
     // The blur also eases off as that distance grows, so the whole model stays readable from afar
     bokeh.materialBokeh.fragmentShader = bokeh.materialBokeh.fragmentShader.replace('float factor = ( focus + viewZ );', `
-      float fz = 1e9;
-      for (int i = 0; i < 9; i++) { vec2 o = vec2(float(i % 3) - 1., float(i / 3) - 1.) * vec2(.12, .08);
-        float d = getDepth(vec2(.5, .48) + o); if (d < .9999) fz = min(fz, -getViewZ(d)); }
-      float F = fz < 1e8 ? fz : focus;
+      float fs = 0., fn = 0.;   // the middle of the screen: the average of four points close round the exact centre
+      for (int i = 0; i < 4; i++) { vec2 o = vec2(float(i % 2) * 2. - 1., float(i / 2) * 2. - 1.) * vec2(.012, .008);
+        float d = getDepth(vec2(.5, .5) + o); if (d < .9999) { fs += -getViewZ(d); fn += 1.; } }
+      float F = fn > 0. ? fs / fn : focus;
       float ap = aperture / F * clamp(70. / F, .12, 1.);
       float factor = ( F + viewZ ) * ap / max(aperture, 1e-6);`);
     bokeh.materialBokeh.needsUpdate = true; bokeh.uniforms.tDepth.value = ao.normalRenderTarget.depthTexture;

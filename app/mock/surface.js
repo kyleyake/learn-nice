@@ -5,24 +5,26 @@
 // made ahead by pipeline/mock_textures.py. ?tex=paper | paint | paper,paint (and wood for the table).
 import { THREE } from './kit.js';
 
-// the textures are made ahead by pipeline/mock_textures.py (drawing them here took 35-50 s on a phone)
-export function surfaceTexture(kinds) {
-  const f = kinds.has('paper') && kinds.has('paint') ? 'paperpaint' : kinds.has('paint') ? 'paint' : 'paper';
-  const t = new THREE.TextureLoader().load('tex/' + f + '.png'); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+// the textures are made ahead by pipeline/mock_textures.py (drawing them here took 35-50 s on a phone):
+// papers hot, cold, rough, laid, rag, felt, kraft; with paint: <paper>+gouache|wash|acrylic|sponge
+export function surfaceTexture(name) {
+  const t = new THREE.TextureLoader().load('tex/' + encodeURIComponent(name) + '.png'); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
 }
 
 // patch every material under root: triplanar normal from the texture, colour mottle, a touch of roughness change
-export function applySurface(root, tex, { scale = .16, strength = 1, mottle = .12 } = {}) {
-  const U = { tSurf: { value: tex }, uSurfScale: { value: scale }, uSurfStr: { value: strength }, uSurfMot: { value: mottle } }, done = new Set();
+// walls (the two side projections) and tops (roofs, streets, the ground: the top projection) can carry different surfaces
+export function applySurface(root, wallTex, topTex, { scale = .3, strength = 1, mottle = .1 } = {}) {
+  const U = { tSurf: { value: wallTex }, tTop: { value: topTex || wallTex }, uSurfScale: { value: scale }, uSurfStr: { value: strength }, uSurfMot: { value: mottle } }, done = new Set();
+  window.__surf = { U, load: surfaceTexture };   // lets a test swap surfaces without reloading
   root.traverse(o => { if (!o.isMesh || o.userData.table || done.has(o.material) || !o.material.isMeshStandardMaterial) return; const m = o.material; done.add(m);
     m.customProgramCacheKey = () => 'surf';
     m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
       sh.vertexShader = 'varying vec3 vSWP; varying vec3 vSWN;\n' + sh.vertexShader.replace('#include <project_vertex>',
         '#include <project_vertex>\n vSWP = (modelMatrix * vec4(transformed, 1.)).xyz; vSWN = normalize(mat3(modelMatrix) * objectNormal);');
-      sh.fragmentShader = 'uniform sampler2D tSurf; uniform float uSurfScale, uSurfStr, uSurfMot; varying vec3 vSWP; varying vec3 vSWN;\n' + sh.fragmentShader
+      sh.fragmentShader = 'uniform sampler2D tSurf, tTop; uniform float uSurfScale, uSurfStr, uSurfMot; varying vec3 vSWP; varying vec3 vSWN;\n' + sh.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
           vec3 sN = normalize(vSWN) * (gl_FrontFacing ? 1. : -1.), sB = pow(abs(sN), vec3(4.)); sB /= sB.x + sB.y + sB.z;
-          vec4 sX = texture2D(tSurf, vSWP.zy * uSurfScale), sY = texture2D(tSurf, vSWP.xz * uSurfScale + .37), sZ = texture2D(tSurf, vSWP.xy * uSurfScale + .71);
+          vec4 sX = texture2D(tSurf, vSWP.zy * uSurfScale), sY = texture2D(tTop, vSWP.xz * uSurfScale + .37), sZ = texture2D(tSurf, vSWP.xy * uSurfScale + .71);
           float sM = sX.a * sB.x + sY.a * sB.y + sZ.a * sB.z;
           diffuseColor.rgb *= 1. + (sM - .5) * 2. * uSurfMot;`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor + (sM - .5) * .25, .05, 1.);')
@@ -33,8 +35,8 @@ export function applySurface(root, tex, { scale = .16, strength = 1, mottle = .1
             normal = normalize(mat3(viewMatrix) * wN); }`) } });
 }
 
-// the table: real wood grain (three.js example parquet, tinted to dark oak), its height map as bump, its roughness map
+// the table: real wood grain (long dark-oak boards made by pipeline/mock_textures.py), its height map as bump, its roughness map
 export function woodTable(mesh, repeat = [2, 3]) {
   const L = new THREE.TextureLoader(), tx = (f, srgb) => { const t = L.load('tex/' + f); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); t.anisotropy = 8; return t };
-  mesh.material = new THREE.MeshStandardMaterial({ map: tx('wood.jpg', true), color: '#5c4a3a', bumpMap: tx('wood_bump.jpg'), bumpScale: 3, roughnessMap: tx('wood_rough.jpg'), roughness: 1, metalness: 0, envMapIntensity: 0 });
+  mesh.material = new THREE.MeshStandardMaterial({ map: tx('wood.jpg', true), bumpMap: tx('wood_bump.jpg'), bumpScale: 1.2, roughnessMap: tx('wood_rough.jpg'), roughness: 1, metalness: 0, envMapIntensity: 0 });
 }
