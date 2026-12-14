@@ -22,6 +22,17 @@ function leaf(f, s, lx, y, w, h, mode) {            // one louvred shutter leaf:
 // openings set deep with shaded reveals, and life on the façades: flower boxes, pots on balconies, laundry, the odd lit room
 export const V2 = new URLSearchParams(location.search).get('face') === 'v2';
 const ROOM = '#4b423b', LIT = '#ffd98a', FLOWERS = ['#d8453b', '#e8739a', '#f2f0e6', '#e0a03a'];
+const CURTAIN = ['#f3eee2', '#efe6d0', '#e9dcc6'], BLIND = ['#e8e2d4', '#c9b79a', '#d9a77a', '#8fa6a3'];
+function blankDecor(g, L, H, s) {                                   // an exposed party wall: edge strips, a band at each floor line, climbing plants
+  const c = tint(s.side || s.wall || '#d9c7a5', -.05), tr = s.trim || '#f3e6c7';
+  [-1, 1].forEach(sd => put(g, card(rect(sd * L / 2 - (sd > 0 ? .55 : 0), .5, .55, H - .5), tr, .08), 0, 0, T + .08));
+  for (let y = (s.G || 3.6); y < H - 1; y += (s.F || 3) * 2) put(g, card(rect(-L / 2, y, L, .16), tr, .06), 0, 0, T + .06);
+  if (rnd() < .55) { const x0 = jit(L / 3), top = H * (.35 + rnd() * .45);           // ivy or bougainvillea climbing from the ground
+    const col = rnd() < .5 ? ['#4f7d3f', '#5f8f4a', '#3f6b35'] : ['#4f7d3f', '#c2407a', '#d95b94'];
+    for (let k = 0; k < 40; k++) { const yy = rnd() * top, spread = 1 + (yy / top) * 2.2; put(g, card(disc(.3 + rnd() * .35), col[k % 3], .05), x0 + jit(spread), yy + .3, T + .1 + rnd() * .1) } }
+  if (rnd() < .35) { const pw = Math.min(L * .5, 6), ph = 2.4, py = H * .5;            // a faded painted sign
+    put(g, card(rect(-pw / 2, py, pw, ph), tint(c, -.08), .02), 0, 0, T + .03); put(g, card(ringS(-pw / 2 + .2, py + .2, pw - .4, ph - .4, .12), tint(c, .08), .02), 0, 0, T + .05) }
+}
 const tint = (c, k) => '#' + new THREE.Color(c).offsetHSL(0, 0, k).getHexString();
 function flowers(f, x, y, w, z) {                                  // a box of geraniums on a sill
   put(f, card(rect(x, y, w, .26), '#8a5a3c', .2), 0, 0, z);
@@ -34,12 +45,17 @@ function laundry(f, x0, x1, y, z) {                               // a line acro
 }
 function win(f, s, cx, y, w, h, o = {}) {
   const x = cx - w / 2, A = o.arch, sk = s.surround || 'paint';
+  if (V2 && !s.shut && !A && sk === 'stone') {                  // Haussmann lining: a carved panel under the window
+    put(f, card(rect(x + .02, y - .6, w - .04, .32), s.trim, .07), 0, 0, T + .07); put(f, card(ringS(x + .14, y - .54, w - .28, .2, .04), tint(s.trim, -.07), .05), 0, 0, T + .12) }
   if (V2) {                                                        // deep opening: shaded reveals and a dark room behind
     const D = .24, lit = rnd() < .05, rv = tint(s.wall || '#d9c7a5', -.22);
     put(f, card((A ? archShape : rect)(x, y, w, h), lit ? LIT : ROOM, .02), 0, 0, -D);
     if (lit) f.children.at(-1).material[0] = face(LIT, { emissive: new THREE.Color(LIT), emissiveIntensity: .5 });
     [[x, 0], [x + w, 0]].forEach(([px]) => { const m = card(rect(0, y, D, A ? h - w / 2 : h), rv, .02); m.rotation.y = Math.PI / 2; m.position.set(px, 0, 0); f.add(m) });
     if (!A) { const t = card(rect(x, -D, w, D), tint(s.wall || '#d9c7a5', -.3), .02); t.rotation.x = Math.PI / 2; t.position.set(0, y + h, 0); f.add(t) }
+    if (!s.shut && !lit) { const k = rnd();                       // curtains or a blind, so windows without shutters are not all dark holes
+      if (k < .45) { const c = CURTAIN[Math.floor(rnd() * CURTAIN.length)]; put(f, card(rect(x, y + .05, w * (.25 + rnd() * .15), h - .1), c, .02), 0, 0, -D + .04); put(f, card(rect(x + w * (.62 + rnd() * .12), y + .05, w * .38, h - .1), c, .02), 0, 0, -D + .04) }
+      else if (k < .7) put(f, card(rect(x, y + h * (.35 + rnd() * .5), w, h * .7), BLIND[Math.floor(rnd() * BLIND.length)], .02), 0, 0, -D + .05) }
   } else
   put(f, card((A ? archShape : rect)(x, y, w, h), GLASS), 0, 0, -.09);
   if (s.bars !== false && !V2) {                                                       // glazing bars
@@ -72,6 +88,9 @@ function win(f, s, cx, y, w, h, o = {}) {
   else if (o.iron) { const r = rect(x - .12, y, w + .24, .72), n = Math.round((w + .24) / .14); for (let i = 0; i < n - 1; i++) r.holes.push(hole(x - .07 + i * (w + .14) / (n - 1), y + .07, (w + .14) / (n - 1) - .05, .56)); put(f, card(r, IRON), 0, 0, .3); put(f, card(rect(x - .2, y - .08, w + .4, .08), s.trim, .34), 0, 0, .34) }
 }
 function balcony(f, s, cx, y, w, dp, solid) {
+  if (V2 && dp >= .5 && !solid) for (let k = 0, n = Math.max(2, Math.round(w / 1.8) + 1); k < n; k++) {   // stone brackets under the slab
+    const b = new THREE.Shape(); b.moveTo(0, 0); b.lineTo(dp - .05, 0); b.quadraticCurveTo(dp * .35, -.1, .05, -.55); b.lineTo(0, -.55); b.closePath();
+    const c = card(b, s.trim, .14); c.rotation.y = -Math.PI / 2; put(f, c, cx - w / 2 + .15 + k * (w - .3) / (n - 1) - .07, y - .1, 0) }
   put(f, card(rect(cx - w / 2, y - .1, w, .1), s.trim, dp), 0, 0, dp);                                      // slab
   if (solid) put(f, card(rect(cx - w / 2, y, w, .95), solid, .06), 0, 0, dp - .02);
   else { const r = rect(cx - w / 2, y, w, .78), n = Math.round(w / .16); for (let i = 0; i < n - 1; i++) r.holes.push(hole(cx - w / 2 + .06 + i * (w - .06) / (n - 1), y + .08, (w - .06) / (n - 1) - .06, .6)); put(f, card(r, IRON), 0, 0, dp - .03) }
@@ -245,6 +264,7 @@ export function building(s) {
     let g;
     if (sides[i]) g = facade(L, s, { bays: n, front: i === 0, peak: pk });
     else { g = new THREE.Group(); const sh = new THREE.Shape(); sh.moveTo(-L / 2, 0); sh.lineTo(L / 2, 0); sh.lineTo(L / 2, H); if (pk) sh.lineTo(0, H + pk); sh.lineTo(-L / 2, H); sh.closePath(); put(g, card(sh, mix(s.side || s.wall, DARK, .06))); put(g, card(rect(-L / 2, 0, L, .5), STONE, .1), 0, 0, .1) }
+    if (V2 && !sides[i] && H > 6) blankDecor(g, L, H, s);
     g.rotation.y = ry; g.position.set(x, 0, z); B.add(g);
   });
   if (R) {                                                                          // the rounded corner: flat facets, one window wide
