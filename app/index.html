@@ -846,6 +846,9 @@ function showInfo(id,prog,fly){
   if($('#walk')){const back=screen;$('#walk').onclick=()=>walk(id,()=>{if(back==='explore'){explore();showInfo(id,false,true)}else if(back==='progress'){progress()}else goHome()})}
   $('#sheet').classList.remove('min');
 }
+// map style (Kyle, 2026-12-14): the original buildings, or the paper catalog's façades on the real footprints (paperlayer.js; Musiciens only for now)
+function mapStyleNow(){return new URLSearchParams(location.search).get('map')||localStorage.getItem('nicebyheart.map')||'orig'}
+async function mapStyle(v){localStorage.setItem('nicebyheart.map',v);try{await import('./paperlayer.js'+DV);await window.setPaper(map,v==='paper')}catch(e){console.warn('paper map',e)}}
 function progress(){
   hideId=-1;screen='progress';clearHL();view({labels:'known',qlab:true,pins:'label'});
   const ks=Object.keys(mem).map(Number),g=ks.filter(k=>item(k)&&item(k).t==='s');
@@ -862,7 +865,7 @@ function progress(){
   render('<h2>Your Nice so far</h2>'+
    '<div class="today"><div class="tstats"><div><b>'+bk+'<small> / '+book().length+'</small></b><span>places known</span></div><div><b>'+kn+'<small> / '+coreIds.length+'</small></b><span>of Part I</span></div><div><b>'+lrn+'</b><span>learning</span></div></div>'+
    '<p class="mute small" style="margin:8px 0 0">Known: right twice, on different days. Learning: seen, not known yet.</p>'+
-   '<div class="trow" style="margin-top:8px"><span>Daily goal'+(st?' · '+st+'-day streak':'')+'</span><label>Answers <select id="goalsel">'+[10,20,40].map(n=>'<option'+(n===gl?' selected':'')+'>'+n+'</option>').join('')+'</select></label></div></div>'+
+   '<div class="trow" style="margin-top:8px"><span>Daily goal'+(st?' · '+st+'-day streak':'')+'</span><label>Answers <select id="goalsel">'+[10,20,40].map(n=>'<option'+(n===gl?' selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'+'<div class="trow" style="margin-top:8px"><span>Map</span><label><select id="mapsel"><option value="orig"'+(mapStyleNow()!=='paper'?' selected':'')+'>Original</option><option value="paper"'+(mapStyleNow()==='paper'?' selected':'')+'>Paper buildings (test: Musiciens)</option></select></label></div></div>'+
    '<p class="mute small">Streets you know are inked into the map.</p><div class="legend"><span><i style="background:#16a06a"></i>Known</span><span><i style="background:#f2b544"></i>Learning</span><span><i style="background:#e5484d"></i>Missed</span><span><i style="background:#fff;border:1px solid #ccc"></i>Not yet</span></div><div id="info"></div>'+
    '<h3>Quartier seals</h3><p class="mute">Pass a quartier’s test to earn its wax seal. A test opens when you know 60% of the quartier; tap a seal to take it.</p>'+badges+
    '<h3>Lessons</h3><ul class="facts">'+per+'</ul>'+
@@ -871,6 +874,7 @@ function progress(){
    '<div class="row" style="margin-top:14px"><button class="btn alt" id="hm">Home</button><button class="btn alt" id="reset">Reset progress</button></div>');
   body.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const q=+b.dataset.q;if(qPct(q)>=.6)return qtest(q);showInfo(q,true,true)});
   $('#goalsel').onchange=e=>{DAYS.goal=+e.target.value;DAYS.gt=Date.now();saveDays();progress()};
+  $('#mapsel').onchange=e=>mapStyle(e.target.value);
   syncBox();
   $('#exp').onclick=async()=>{const c=await exportCode();$('#bk').innerHTML='<textarea id="code" readonly rows="4">'+esc(c)+'</textarea><div class="row"><button class="btn sm" id="cp">Copy</button>'+(navigator.share?'<button class="btn alt sm" id="sh">Share</button>':'')+'</div>';
     $('#cp').onclick=()=>{const t=$('#code');t.select();(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>{$('#cp').textContent='Copied'},()=>{document.execCommand('copy');$('#cp').textContent='Copied'})};
@@ -1308,7 +1312,7 @@ Promise.all(['meta','roads','quartiers','qlabels','city','landmarks'].map(n=>fet
   if(!ok){$('#nogl').style.display='grid';return}
   const proto=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',proto.tile);
   try{map=new maplibregl.Map({container:'map',style:style(),bounds:[[7.2,43.66],[7.33,43.75]],pitch:45,bearing:-10,maxPitch:70,minZoom:10.5,maxBounds:[[7.0,43.55],[7.5,43.88]],attributionControl:{compact:true},maxTileCacheZoomLevels:3,fadeDuration:150,pixelRatio:Math.min(devicePixelRatio||1,2)});window.__map=map}catch(e){$('#nogl').style.display='grid';return}
-  map.on('load',async()=>{await loadPins();addLayers();endLayers();refreshInk();window.BOOKQ=book().filter(i=>item(i).t==='q');if(window.applyLook)await applyLook(map,KIND,ICON);const pp=new URLSearchParams(location.search).get('paper');if(pp)await new Promise(res=>{const sc=document.createElement('script');sc.src='paper.js'+DV;sc.onload=()=>{try{applyPaper(map,pp.split(','))}catch(e){console.warn(e)}res()};sc.onerror=res;document.head.appendChild(sc)});if(pp&&pp.split(',').includes('house'))map.once('idle',()=>import('./paper3d.js'+DV).then(m=>m.addPaperBuilding(map,(new URLSearchParams(location.search).get('at')||'7.27631,43.69766').split(',').map(Number))).catch(e=>console.warn('paper3d',e)));setTerrain();setup();goHome();syncInit();map.on('moveend',qchip);addBiz();tramLines();fetch('data/photos.json'+DV).then(r=>r.ok?r.json():{}).then(j=>{PHOTOS=j||{}}).catch(()=>{})});
+  map.on('load',async()=>{await loadPins();addLayers();endLayers();refreshInk();window.BOOKQ=book().filter(i=>item(i).t==='q');if(window.applyLook)await applyLook(map,KIND,ICON);const pp=new URLSearchParams(location.search).get('paper');if(pp)await new Promise(res=>{const sc=document.createElement('script');sc.src='paper.js'+DV;sc.onload=()=>{try{applyPaper(map,pp.split(','))}catch(e){console.warn(e)}res()};sc.onerror=res;document.head.appendChild(sc)});if(pp&&pp.split(',').includes('house'))map.once('idle',()=>import('./paper3d.js'+DV).then(m=>m.addPaperBuilding(map,(new URLSearchParams(location.search).get('at')||'7.27631,43.69766').split(',').map(Number))).catch(e=>console.warn('paper3d',e)));setTerrain();if(mapStyleNow()==='paper')map.once('idle',()=>mapStyle('paper'));setup();goHome();syncInit();map.on('moveend',qchip);addBiz();tramLines();fetch('data/photos.json'+DV).then(r=>r.ok?r.json():{}).then(j=>{PHOTOS=j||{}}).catch(()=>{})});
   map.on('error',e=>{console.error('map',e&&e.error&&e.error.message)});
 }).catch(err=>{body.innerHTML='<p>The map data did not load ('+esc(err.message)+'). Reopen the page to try again.</p>'});
 }

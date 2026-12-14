@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Façade baker</title>
+<style>html,body{margin:0;background:#888}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+</head>
+<body>
+<script type="module">
+// Bakes the catalog's façades into tiles for the map (Kyle, 2026-12-14: "baked façades"): each type's building is drawn
+// head-on with an orthographic camera and one bay of each storey is cut out: ground floor, first floor, middle floors,
+// top floor, three of each from different bays so a long wall doesn't repeat. Two atlases: colour (walls stored as
+// shades of white, so each real building takes its own colour) and relief (normal x, y; blue: half the wall mask plus half the depth, as alpha would not survive the canvas).
+// Run by pipeline/paper_facades.mjs, which saves the pictures; ?show to look at them here.
+import { THREE, building, TYPES } from './buildings.js';
+const Q = new URLSearchParams(location.search), CELL = +(Q.get('cell') || 96), ALT = 3, ROWS = ['g', 'f', 'm', 't'];
+export const PICK = { belle: [0, 1, 2, 3], popular: [0, 1, 2, 3], deco: [0, 1, 2, 3], modern: [0, 1, 2, 3], contemporary: [0, 2], villa: [0, 1], pavillon: [0, 2] };
+const LIST = Object.entries(PICK).flatMap(([t, vs]) => vs.map(v => [t, v]));
+const W = CELL * ROWS.length * ALT, H = CELL * LIST.length;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.toneMapping = THREE.NoToneMapping; renderer.setClearColor(0x2a2624, 1); renderer.autoClear = false;
+document.body.appendChild(renderer.domElement);
+const relief = new THREE.ShaderMaterial({ uniforms: { uMask: { value: 0 }, uZ: { value: 0 } }, side: THREE.DoubleSide,
+  vertexShader: `varying vec3 vN; varying float vZ; void main(){ vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.); vZ = p.z; gl_Position = projectionMatrix * p; }`,
+  fragmentShader: `uniform float uMask, uZ; varying vec3 vN; varying float vZ; void main(){ vec3 n = gl_FrontFacing ? vN : -vN; gl_FragColor = vec4(n.xy * .5 + .5, uMask * .5 + clamp(.4 + (vZ - uZ) / 2.5, 0., 1.) * .5, 1.); }` });
+const meta = [];
+LIST.forEach(([t, v], row) => {
+  const s0 = TYPES[t].vars[v], n = Math.max(s0.n, 3), bays = 5, per = s0.w / s0.bays;
+  const s = { ...s0, n, bays, w: per * bays, sides: [1, 1, 1, 1], after: null };   // no palms or extras in front
+  const B = building(s), Hh = s.G + n * s.F, scene = new THREE.Scene(); scene.add(B); B.updateMatrixWorld(true);
+  const wallC = new THREE.Color(s.wall), meshes = [];
+  B.traverse(o => { if (!o.isMesh) return; if (o.userData.role === 'roof') { o.visible = false; return }
+    const m0 = Array.isArray(o.material) ? o.material[0] : o.material, wall = o.userData.role === 'wall';
+    const c = m0.color ? m0.color.clone() : new THREE.Color('#888'); if (wall) { c.r = Math.min(1, c.r / wallC.r); c.g = Math.min(1, c.g / wallC.g); c.b = Math.min(1, c.b / wallC.b) }   // the wall as a shade of white
+    meshes.push([o, new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }), wall ? 1 : 0]) });
+  const zf = s.d / 2, cam = new THREE.OrthographicCamera(-per / 2, per / 2, 1, 0, .1, 20); cam.position.z = zf + 5;
+  const ys = { g: [0, s.G], f: [s.G, s.G + s.F], m: [s.G + s.F * Math.floor(n / 2), s.G + s.F * (Math.floor(n / 2) + 1)], t: [Hh - s.F, Hh] };
+  const pass = (k) => { meshes.forEach(([o, basic, mask]) => { if (k === 0) o.material = basic; else { const r = relief.clone(); r.uniforms.uMask.value = mask; r.uniforms.uZ.value = -5; o.material = r } });
+    ROWS.forEach((r, ri) => { for (let a = 0; a < ALT; a++) { const cx = -s.w / 2 + (a + 1.5) * per; const [y0, y1] = ys[r];
+      Object.assign(cam, { left: -per / 2, right: per / 2, top: y1, bottom: y0 }); cam.position.set(cx, 0, zf + 5); cam.updateProjectionMatrix();
+      const x = (ri * ALT + a) * CELL, y = H - (row + 1) * CELL; renderer.setViewport(x, y, CELL, CELL); renderer.setScissor(x, y, CELL, CELL); renderer.setScissorTest(true); renderer.render(scene, cam) } }) };
+  meta.push({ t, v, row, G: s.G, F: s.F, per, n: s0.n, roof: s.roof, roofC: s.roofC || s.terrace || '#d8cdb8', roof2: s.roof2 || s.roofC || '#c9bea8', wall: s.wall, side: s.side || s.wall, trim: s.trim, ground: s.ground,
+    pass, dispose: () => B.traverse(o => o.geometry && o.geometry.dispose()) });
+});
+// draw every row in one pass, read it back, then the other pass
+const shot = k => { renderer.setScissorTest(false); renderer.clear(); meta.forEach(m => m.pass(k)); return renderer.domElement.toDataURL('image/png') };
+window.__bake = { colour: shot(0), relief: shot(1), meta: meta.map(({ pass, dispose, ...m }) => m), cell: CELL, alt: ALT, rows: ROWS };
+if (Q.has('show')) { const i = new Image(); i.src = window.__bake.colour; document.body.prepend(i) }
+window.__ready = true;
+</script>
+</body>
+</html>
