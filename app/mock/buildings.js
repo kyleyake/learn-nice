@@ -21,6 +21,7 @@ function leaf(f, s, lx, y, w, h, mode) {            // one louvred shutter leaf:
 // ?face=v2 (Kyle's pick, 2026-12-14): shutters carry the colour (mostly closed or half-closed, three tints per building),
 // openings set deep with shaded reveals, and life on the façades: flower boxes, pots on balconies, laundry, the odd lit room
 export const V2 = new URLSearchParams(location.search).get('face') === 'v2';
+const LAMP = new URLSearchParams(location.search).has('lamp');   // ?lamp: the model in a dark room, so more rooms are lit
 const ROOM = '#4b423b', LIT = '#ffd98a', FLOWERS = ['#d8453b', '#e8739a', '#f2f0e6', '#e0a03a'];
 const WAWN = ['#b8463a', '#3f7a4f', '#2f5d7c', '#d0742f', '#9b6b4a', '#b8463a'];
 const CURTAIN = ['#f3eee2', '#efe6d0', '#e9dcc6'], BLIND = ['#e8e2d4', '#c9b79a', '#d9a77a', '#8fa6a3'];
@@ -108,9 +109,9 @@ function win(f, s, cx, y, w, h, o = {}) {
     [x - .3, x + w + .12].forEach(bx => put(f, card(rect(bx, y + h - .35, .18, .7), s.trim, .2), 0, 0, 2 * T + .22));   // and a console either side
     if (!o.balc && !o.iron && y > s.G) o = { ...o, iron: true } }  // every upper window gets a railing
   if (V2) {                                                        // deep opening: shaded reveals and a dark room behind
-    const D = .24, lit = rnd() < .05, rv = tint(s.wall || '#d9c7a5', -.22);
+    const D = .24, lit = rnd() < (LAMP ? .2 : .05), rv = tint(s.wall || '#d9c7a5', -.22);
     put(f, card((A ? archShape : rect)(x, y, w, h), lit ? LIT : ROOM, .02), 0, 0, -D);
-    if (lit) f.children.at(-1).material[0] = face(LIT, { emissive: new THREE.Color(LIT), emissiveIntensity: .5 });
+    if (lit) f.children.at(-1).material[0] = face(LIT, { emissive: new THREE.Color(LIT), emissiveIntensity: LAMP ? 1.2 : .5 });
     [[x, 0], [x + w, 0]].forEach(([px]) => { const m = card(rect(0, y, D, A ? h - w / 2 : h), rv, .02); m.rotation.y = Math.PI / 2; m.position.set(px, 0, 0); f.add(m) });
     if (!A) { const t = card(rect(x, -D, w, D), tint(s.wall || '#d9c7a5', -.3), .02); t.rotation.x = Math.PI / 2; t.position.set(0, y + h, 0); f.add(t) }
     if (!s.shut && !lit) { const k = rnd(), n0 = f.children.length;                       // curtains or a blind, so windows without shutters are not all dark holes
