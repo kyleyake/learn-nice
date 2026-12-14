@@ -28,7 +28,8 @@ vec4 surfT(vec2 p) { vec2 uv = p * uSurfScale, dx = dFdx(uv), dy = dFdy(uv);
 // amount = { wall: 1, roof: .3, ... }. The relief fades out where one screen pixel covers several texels of the paper
 // (far away, or seen edge-on): there it can only flicker as the view moves, so the faces stay calm when zoomed out.
 export function applySurface(root, name, amount, { scale = .3, strength = .65, mottle = .08 } = {}) {
-  const G = { tSurf: { value: surfaceTexture(name) }, uSurfScale: { value: scale }, uSurfStr: { value: strength }, uSurfMot: { value: mottle } };
+  const G = { tSurf: { value: surfaceTexture(name) }, uSurfScale: { value: scale }, uSurfStr: { value: strength }, uSurfMot: { value: mottle },
+    uWash: { value: 1 }, uFleck: { value: 1 }, uFelt: { value: 1 } };   // watercolour wash, flecks, felt grass (Kyle, 2026-12-14): 0 = off
   const K = {}; Object.entries(amount).forEach(([r, v]) => K[r] = { value: v });
   window.__surf = { G, K };   // lets the Surface buttons and tests change the strength without reloading
   const owner = new Map();
@@ -40,17 +41,35 @@ export function applySurface(root, name, amount, { scale = .3, strength = .65, m
     m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
       sh.vertexShader = 'varying vec3 vSWP; varying vec3 vSWN;\n' + sh.vertexShader.replace('#include <project_vertex>',
         '#include <project_vertex>\n vSWP = (modelMatrix * vec4(transformed, 1.)).xyz; vSWN = normalize(mat3(modelMatrix) * objectNormal);');
-      sh.fragmentShader = 'uniform sampler2D tSurf; uniform float uSurfScale, uSurfStr, uSurfMot, uSurfK; varying vec3 vSWP; varying vec3 vSWN;\n' + NOREPEAT + sh.fragmentShader
+      sh.fragmentShader = 'uniform sampler2D tSurf; uniform float uSurfScale, uSurfStr, uSurfMot, uSurfK, uWash, uFleck, uFelt; varying vec3 vSWP; varying vec3 vSWN;\n' + NOREPEAT + sh.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
           vec3 sN = normalize(vSWN) * (gl_FrontFacing ? 1. : -1.), sB = pow(abs(sN), vec3(4.)); sB /= sB.x + sB.y + sB.z;
           vec4 sX = surfT(vSWP.zy), sY = surfT(vSWP.xz + .37), sZ = surfT(vSWP.xy + .71);
           float sM = sX.a * sB.x + sY.a * sB.y + sZ.a * sB.z;
           float sFoot = length(fwidth(vSWP)) * uSurfScale * 512.;           // paper texels under one screen pixel
           float sAmt = uSurfK * (1. - smoothstep(3., 12., sFoot));
-          diffuseColor.rgb *= 1. + (sM - .5) * 2. * uSurfMot * uSurfK;`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor + (sM - .5) * .25 * uSurfK, .05, 1.);')
+          diffuseColor.rgb *= 1. + (sM - .5) * 2. * uSurfMot * uSurfK;
+          // what still reads when the fibres are smaller than a pixel: the paint and the paper's own specks
+          vec2 sQ = sB.y > .5 ? vSWP.xz : (sB.x > sB.z ? vSWP.zy : vSWP.xy);   // the face's own plane
+          float sG = dot(diffuseColor.rgb, vec3(.3, .59, .11)), sFelt = uFelt * float(diffuseColor.g > diffuseColor.r * 1.12 && diffuseColor.g > diffuseColor.b * 1.12) * uSurfK;
+          { // watercolour wash: the colour laid on unevenly in soft blooms, a little darker where it pooled and dried (tide lines)
+            float n = sNoise(sQ * .09 + 3.1) * .65 + sNoise(sQ * .31 + 7.7) * .35, w = fwidth(n);
+            float tide = 1. - smoothstep(0., .015 + w, abs(n - .56));
+            diffuseColor.rgb *= 1. + uWash * uSurfK * ((n - .5) * .32 - tide * .09 * (1. - smoothstep(.02, .06, w)));
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.03, 1., .95), uWash * uSurfK * smoothstep(.35, .7, n)); }
+          { // flecks in the paper: a few dark fibres and pale specks, small ones and rarer bigger ones, softened to nothing when smaller than a pixel
+            for (int i = 0; i < 2; i++) { float cs = i == 0 ? .6 : 2.4, r = i == 0 ? .045 : .13;
+              vec2 id = floor(sQ / cs), q = sQ / cs - id; float h = sHash(id + float(i) * 17.);
+              if (h > .82) { vec2 c = vec2(sHash(id + 3.3), sHash(id + 5.9)) * .6 + .2; float d = length((q - c) * cs), fw = fwidth(d);
+                float cov = (1. - smoothstep(r - fw, r + fw, d)) * smoothstep(3. * r, r, fw);
+                diffuseColor.rgb = mix(diffuseColor.rgb, h > .95 ? diffuseColor.rgb * 1.25 + .06 : diffuseColor.rgb * .55, cov * .7 * uFleck * uSurfK * (1. - sFelt)); } } }
+          if (sFelt > 0.) { // felt (flock) on the lawns and trees: soft clumpy colour, velvet that brightens at a glancing view
+            float c = sNoise(sQ * .9) * .5 + sNoise(sQ * 3.1) * .3 + sNoise(sQ * 9.) * .2;
+            vec3 gN = normalize(mat3(viewMatrix) * sN); float rim = pow(1. - abs(dot(gN, normalize(vViewPosition))), 2.);
+            diffuseColor.rgb *= mix(1., (.8 + c * .4) * (.9 + rim * .45), sFelt); }`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(clamp(roughnessFactor + (sM - .5) * .25 * uSurfK, .05, 1.), 1., sFelt);')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          if (sAmt > .001) { float k = uSurfStr * sAmt;
+          if (sAmt > .001) { float k = uSurfStr * sAmt * (1. - .7 * sFelt);
             vec3 tx = (sX.xyz * 2. - 1.) * vec3(k, k, 1.), ty = (sY.xyz * 2. - 1.) * vec3(k, k, 1.), tz = (sZ.xyz * 2. - 1.) * vec3(k, k, 1.);
             tx = vec3(tx.xy + sN.zy, abs(tx.z) * sN.x); ty = vec3(ty.xy + sN.xz, abs(ty.z) * sN.y); tz = vec3(tz.xy + sN.xy, abs(tz.z) * sN.z);   // "whiteout" blend
             vec3 wN = normalize(tx.zyx * sB.x + ty.xzy * sB.y + tz.xyz * sB.z);

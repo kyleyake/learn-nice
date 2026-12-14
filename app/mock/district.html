@@ -36,6 +36,13 @@ import { surfaceTexture, applySurface, woodTable } from './surface.js';
 const Q = new URLSearchParams(location.search), t0 = performance.now();
 let stepN = 0; const tick = async () => { stepN++; document.querySelector('#bar i').style.width = Math.min(100, stepN / (Q.has('dio') ? 24 : 18) * 100) + '%'; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))) };   // the loading bar, and a breath between steps so the phone can tidy memory
 const { renderer, scene, camera, key } = stage({ shadowSize: 170 });
+// a big flat card whose corners have lifted a little as it dried (Kyle, 2026-12-14): the same card, made of a finer grid so it can bend
+function curl(m, w, d, t, L = .5) {
+  const g = new THREE.BoxGeometry(w, d, t, 24, 24, 1); g.translate(w / 2, d / 2, -t / 2); const p = g.attributes.position, R = Math.min(4, w / 3, d / 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), sx = Math.max(0, 1 - Math.min(x, w - x) / R) ** 2, sy = Math.max(0, 1 - Math.min(y, d - y) / R) ** 2;
+    p.setZ(i, p.getZ(i) + L * (sx * sy + .15 * (sx * sx + sy * sy))) }
+  g.groups.forEach((gr, i) => gr.materialIndex = i >= 4 ? 0 : 1); g.computeVertexNormals(); m.geometry.dispose(); m.geometry = g; return m;
+}
 const flat = (par, x, z, w, d, col, y, t = .06, wob = .2) => { const m = card(rect(0, 0, w, d), col, t, wob); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z + d); par.add(m); return m };
 
 // ---------- the ground: asphalt everywhere, blocks laid on it as pavements with kerbs
@@ -166,7 +173,7 @@ if (WIDE) for (const [k, cx] of [cols[0], cols[4]].entries()) for (const [j, cz]
 // ---------- the park: lawns, gravel paths, a fountain, a bandstand, flower beds, benches, trees
 { const cx = cols[C + 1], cz = rows[1]; pavement(cx, cz, B, B); const g = new THREE.Group(); g.position.set(cx, .16, cz); city.add(g);
   flat(g, -B / 2, -B / 2, B, B, '#e6dcc6', 0, .04);                                                        // gravel
-  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const q = card(rect(0, 0, 17, 17), '#8fbf6a', .08); q.rotation.x = -Math.PI / 2; q.position.set(sx > 0 ? 3.5 : -20.5, .08, sz > 0 ? 20.5 : -3.5); g.add(q);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const q = curl(card(rect(0, 0, 17, 17), '#8fbf6a', .08), 17, 17, .08); q.rotation.x = -Math.PI / 2; q.position.set(sx > 0 ? 3.5 : -20.5, .08, sz > 0 ? 20.5 : -3.5); g.add(q);
     const bed = card(disc(2.6), '#d9564a', .1); bed.rotation.x = -Math.PI / 2; bed.position.set(sx * 12, .16, sz * 12); g.add(bed); const bed2 = card(disc(1.6), '#f0c445', .1); bed2.rotation.x = -Math.PI / 2; bed2.position.set(sx * 12, .24, sz * 12); g.add(bed2);
     [[3, 19], [19, 3], [19, 19]].forEach(([a, b]) => tree(g, sx * a, sz * b, 8 + rnd() * 2, 3)) });
   const fo = new THREE.Group(); g.add(fo);
@@ -241,7 +248,7 @@ if (LAMP) {
   scene.children.filter(o => o.isHemisphereLight).forEach(h => { h.intensity = .24; h.color.set('#a89880'); h.groundColor.set('#1e1610') });
   scene.background = new THREE.Color('#0a0705'); scene.fog = null;
   scene.traverse(o => { if (o.userData.table) o.visible = false });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .45;   /* Kyle chose 45 on the slider (2026-12-14) */
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .38;   /* Kyle chose 38 on the slider (2026-12-14) */
   // (Kyle: flat faces all lit the same) the lamp is close, so light falls off with distance (decay 2) and changes along each façade,
   // and its shade throws a soft uneven pattern, brighter and dimmer patches, like a real lampshade
   const LP = new THREE.Vector3(-120, 200, 70), LT = new THREE.Vector3(20, 0, 10), LD = LP.distanceTo(LT);
@@ -318,12 +325,13 @@ if (DIO) { const vw = document.getElementById('views'); vw.hidden = false;
     const row = (title, items, pick) => { const r = document.createElement('div'); r.className = 'row'; const t = document.createElement('b'); t.textContent = title; r.append(t);
       items.forEach(([n, v], i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { r.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); pick(v) }; r.append(b) }); pn.append(r); return r };
     const kr = row('Paper', [['Off', 0], ['Faint', .5], ['Normal', 1], ['Strong', 2.5]], k => { S.G.uSurfStr.value = base.str * k; S.G.uSurfMot.value = base.mot * k; frames = 0 }); kr.querySelectorAll('button')[2].classList.add('on');
+    [['Watercolour wash', 'uWash'], ['Flecks', 'uFleck'], ['Felt grass', 'uFelt']].forEach(([n, u]) => { const r = row(n, [['Off', 0], ['On', 1]], v => { S.G[u].value = v; frames = 0 }); r.querySelectorAll('button')[1].classList.add('on') });
     { const r = document.createElement('div'); r.className = 'row'; const t = document.createElement('b'); const sl = document.createElement('input');   // brightness (Kyle: to say what he likes)
       sl.type = 'range'; sl.min = 20; sl.max = 140; sl.value = Math.round(renderer.toneMappingExposure * 100);
       const show = () => t.textContent = 'Brightness ' + sl.value; show(); sl.oninput = () => { renderer.toneMappingExposure = sl.value / 100; show(); frames = 0 }; r.append(t, sl); pn.append(r) }
     sb.onclick = () => { pn.hidden = !pn.hidden; document.getElementById('note').hidden = !pn.hidden };
     const st2 = document.createElement('style'); st2.textContent = `#surfp{position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));background:#1c1814e6;border:1px solid #4a3f33;border-radius:16px;padding:8px;color:#e6dccb;font:13px Georgia,serif;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-      #surfp .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0} #surfp b{width:100%;font-weight:normal;opacity:.7}
+      #surfp .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0} #surfp b{width:100%;font-weight:normal;opacity:.7} #surfp .row:has(button:nth-child(4)) b, #surfp .row:has(input) b{width:100%} #surfp .row:not(:has(button:nth-child(4))):not(:has(input)) b{width:auto;flex:1}
       #surfp button{font:13px Georgia,serif;color:#e6dccb;background:#2a241e;border:1px solid #4a3f33;border-radius:20px;min-height:44px;padding:0 12px} #surfp button.on{background:#e6dccb;color:#1c1814}
       #surfp input{flex:1;height:44px;accent-color:#e6dccb} body.clean #surfp{display:none}`; document.head.append(st2);
   }
