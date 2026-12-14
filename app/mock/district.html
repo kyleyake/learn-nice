@@ -18,7 +18,7 @@ canvas{display:block;touch-action:none}
 // the Promenade, to judge how the buildings look together from the map's usual height (Kyle, 2026-12-14: "I can't tell
 // if they're together on the map, if the map will look sad, faded and gray? Also we would need to model the roads,
 // plants and parks"). Each block is baked into a few big meshes, as the map will need.
-import { THREE, T, rnd, jit, card, rect, hole, disc, scallops, put, face, edge, stage } from './kit.js';
+import { THREE, T, rnd, jit, card, rect, hole, disc, scallops, put, face, edge, stage, POP } from './kit.js';
 import { building, TYPES, bake, palm } from './buildings.js';
 import { OrbitControls } from './OrbitControls.js';
 
@@ -41,6 +41,7 @@ function pavement(cx, cz, w, d) {
 
 // ---------- trees: a plane tree is two crossed cards, a trunk and a lumpy crown
 function tree(par, x, z, h = 7, r = 2.6, cols = ['#6f9a52', '#5f8a47']) {
+  if (POP) return popTree(par, x, z, h, r, cols);
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rnd() * 3; par.add(g);
   const crown = new THREE.Shape(), n = 14; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, rr = r * (.85 + .15 * Math.sin(i * 2.7 + x)); i ? crown.lineTo(Math.cos(a) * rr, h - r * .9 + Math.sin(a) * rr * .85) : crown.moveTo(Math.cos(a) * rr, h - r * .9 + Math.sin(a) * rr * .85) }
   const trunk = new THREE.Shape(); trunk.moveTo(-.18, 0); trunk.lineTo(.18, 0); trunk.lineTo(.12, h - r); trunk.lineTo(.5, h - r * .6); trunk.lineTo(-.5, h - r * .6); trunk.lineTo(-.12, h - r); trunk.closePath();
@@ -51,6 +52,17 @@ function car(par, x, z, ry, col) {
   const g = new THREE.Group(); g.position.set(x, .06, z); g.rotation.y = ry; par.add(g);
   const b = new THREE.Mesh(new THREE.BoxGeometry(1.8, .8, 4.1), face(col)); b.position.y = .55; const c = new THREE.Mesh(new THREE.BoxGeometry(1.6, .65, 2.1), face('#3e4650')); c.position.set(0, 1.25, -.2);
   [b, c].forEach(m => { m.castShadow = m.receiveShadow = true; g.add(m) });
+}
+
+// pop trees: a round crown cut out of bright card with a white rim behind it, on a short trunk, turned to face the camera side
+function popTree(par, x, z, h, r, cols) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); par.add(g);
+  const c = new THREE.Color(cols[0]).offsetHSL(0, .25, .06), cy = h - r * .8;
+  const blob = k => { const s = new THREE.Shape(), n = 7; for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2, rr = r * k * (1 + .07 * Math.sin(a * n + x)); i ? s.lineTo(Math.cos(a) * rr, cy + Math.sin(a) * rr) : s.moveTo(Math.cos(a) * rr, cy + Math.sin(a) * rr) } return s };
+  const trunk = rect(-.22, 0, .44, cy);
+  [0, Math.PI / 2].forEach(a => { const s = new THREE.Group(); s.rotation.y = a + .6; g.add(s);
+    put(s, card(trunk, '#8a6a48', .08)); put(s, card(blob(1.12), '#ffffff', .06), 0, 0, -.03);           // white rim in the middle,
+    put(s, card(blob(1), '#' + c.getHexString(), .06), 0, 0, .06); put(s, card(blob(1), '#' + c.getHexString(), .06), 0, 0, -.15) });   // the crown on both sides
 }
 
 // ---------- blocks: rows of catalog buildings along each edge, facing the street; corners turn
@@ -118,7 +130,7 @@ flat(city, -130, z0 + 26.2, 260, 18, '#ddd6ca', .04, .06);                      
 for (let i = 0; i < 400; i++) { const p = card(disc(.15 + rnd() * .2), ['#cfc7b9', '#e8e2d7', '#bdb5a7'][i % 3], .03, .1); p.rotation.x = -Math.PI / 2; p.position.set(-128 + rnd() * 256, .1, z0 + 27 + rnd() * 16); city.add(p) }
 flat(city, -130, z0 + 44, 260, 120, '#3f8cc4', .02, .05);                                                    // the sea
 for (let k = 0; k < 5; k++) { const L = 260, sc = card(scallops(L, .6, .9), ['#e9f3f8', '#9fcbe6', '#7fb6dc', '#5fa2d2', '#4f97c9'][k], .02, .3); sc.rotation.x = -Math.PI / 2; sc.position.set(-130, .04 + k * .005, z0 + 44.4 + k * 2.2); city.add(sc) }
-const board = new THREE.Mesh(new THREE.BoxGeometry(600, .1, 600), face('#ebe2d1')); board.position.y = -.08; board.receiveShadow = true; scene.add(board);
+const board = new THREE.Mesh(new THREE.BoxGeometry(600, .1, 600), face(POP ? '#8fc867' : '#ebe2d1')); board.position.y = -.08; board.receiveShadow = true; scene.add(board);
 
 // ---------- light and view
 const bounce = new THREE.DirectionalLight('#ffd7a8', .35); bounce.position.set(60, 20, 80); scene.add(bounce);
@@ -133,5 +145,9 @@ console.log('built in', Math.round(performance.now() - t0), 'ms,', meshes, 'mesh
 renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera) });
 window.__ready = true;
 </script>
+<div id="tilt" hidden></div>
+<style>#tilt{position:fixed;inset:0;pointer-events:none;-webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px);
+-webkit-mask-image:linear-gradient(#000 0%,transparent 28%,transparent 72%,#000 100%);mask-image:linear-gradient(#000 0%,transparent 28%,transparent 72%,#000 100%)}</style>
+<script>if (location.search.includes('pop') && !location.search.includes('notilt')) document.getElementById('tilt').hidden = false</script>
 </body>
 </html>

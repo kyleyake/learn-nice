@@ -16,9 +16,11 @@ function fibreTex() {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(.6, .6); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 let FIB; const mats = {};
-export const tone = col => new THREE.Color(col).lerp(new THREE.Color('#efe3cc'), .12);
+// ?pop: full colour, white cut edges, neutral tone mapping, a sky (the toy-diorama trial)
+export const POP = new URLSearchParams(location.search).has('pop');
+export const tone = col => new THREE.Color(col).lerp(new THREE.Color('#efe3cc'), POP ? 0 : .12);
 export const face = (col, extra = {}) => mats[col + Object.keys(extra)] ||= new THREE.MeshStandardMaterial({ color: tone(col), map: FIB ||= fibreTex(), bumpMap: FIB, bumpScale: 1.6, roughness: .95, metalness: 0, ...extra });
-export const edge = col => { const c = new THREE.Color(col).lerp(new THREE.Color('#fbf5e8'), .7); return face('#' + c.getHexString()) };
+export const edge = col => { const c = new THREE.Color(col).lerp(new THREE.Color(POP ? '#ffffff' : '#fbf5e8'), POP ? .9 : .7); return face('#' + c.getHexString()) };
 
 export function card(shape, col, depth = T, wobble = 1) {
   const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 10 });
@@ -54,12 +56,12 @@ export function stage({ bg = '#efe6d6', shadowSize = 60 } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = POP ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = POP ? 1 : 1.05;
   document.body.appendChild(renderer.domElement);
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(bg);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(POP ? '#a9dcf3' : bg);
   const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, .5, 2000);
-  scene.add(new THREE.HemisphereLight('#dfe9f2', '#c7ae8c', .5));
-  const key = new THREE.DirectionalLight('#ffe2bd', 3.6); key.castShadow = true;
+  scene.add(new THREE.HemisphereLight('#dfe9f2', '#c7ae8c', POP ? .8 : .5));
+  const key = new THREE.DirectionalLight('#ffe2bd', POP ? 2.8 : 3.6); key.castShadow = true;
   Object.assign(key.shadow.camera, { left: -shadowSize, right: shadowSize, top: shadowSize, bottom: -shadowSize, near: 1, far: shadowSize * 6 });
   key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -.0003; key.shadow.normalBias = .03; key.shadow.radius = 4;
   scene.add(key, key.target);
