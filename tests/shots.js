@@ -14,7 +14,7 @@ await p.waitForSelector('[data-learn]',{timeout:60000});await idle();await p.scr
 await p.click('[data-learn="0"]');await idle();await p.click('#go');await idle();await p.screenshot({path:out+'/2-tour.png'});
 await p.click('#nx');await idle();await p.screenshot({path:out+'/3-tour2.png'});
 await p.click('#home');await idle();
-await p.evaluate(()=>document.querySelectorAll('details.grp').forEach(d=>d.open=true));await p.click('[data-free="find"]');await idle();await p.screenshot({path:out+'/4-find.png'});
+await p.evaluate(()=>document.querySelectorAll('details.grp').forEach(d=>d.open=true));await p.click('[data-quiz="0"]');await idle();await p.screenshot({path:out+'/4-find.png'});
 console.log('FIND:',(await p.textContent('#body')).replace(/\s+/g,' ').slice(0,120));
 await p.mouse.click(200,180);await idle();await p.screenshot({path:out+'/5-wrong.png'});
 console.log('AFTER:',(await p.textContent('#body')).replace(/\s+/g,' ').slice(0,200));

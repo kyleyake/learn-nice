@@ -29,5 +29,5 @@ console.log('route',await p.evaluate(()=>__app.RT().best.map(i=>__app.qn(i)).joi
 await p.click('#hm');await p.waitForTimeout(1500);await p.evaluate(()=>{__app.sheet('tall');const d=document.querySelector('details.part[open] details.inside');d.open=true;d.scrollIntoView()});await p.waitForTimeout(800);
 console.log('inside',await p.evaluate(()=>document.querySelector('details.inside[open] div').innerText.slice(0,160).replace(/\n/g,' | ')));
 await p.screenshot({path:out+'/rw_inside.png'});
-await p.evaluate(()=>document.querySelector('#review').scrollIntoView());await p.waitForTimeout(500);await p.screenshot({path:out+'/rw_groups.png'});
+await p.evaluate(()=>document.querySelector('#practice').scrollIntoView());await p.waitForTimeout(500);await p.screenshot({path:out+'/rw_groups.png'});
 console.log('errs',errs);await b.close()})();
