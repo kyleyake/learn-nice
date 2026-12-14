@@ -67,7 +67,7 @@ export function applySurface(root, name, amount, { scale = .3, strength = .65, m
             // like static grass and foam on a model railway: yellow-green and dark-green tufts mixed, clumps big enough to see from afar
             float c = sNoise(sQ * .35) * .45 + sNoise(sQ * 1.3) * .35 + sNoise(sQ * 4.) * .2, fw = fwidth(sQ.x * 4.);
             float speck = mix(sHash(floor(sQ * 9.)), .5, smoothstep(.3, 1., fw * 2.25));   // fine tufts, evened out when smaller than a pixel
-            vec3 tuft = mix(diffuseColor.rgb * vec3(.62, .72, .55), diffuseColor.rgb * vec3(1.25, 1.18, .7), smoothstep(.25, .75, c));
+            vec3 tuft = mix(diffuseColor.rgb * vec3(.84, .9, .8), diffuseColor.rgb * vec3(1.14, 1.1, .82), smoothstep(.25, .75, c));   // the dark tufts lighter (Kyle: too strong)
             tuft *= .85 + speck * .3;
             vec3 gN = normalize(mat3(viewMatrix) * sN); float rim = pow(1. - abs(dot(gN, normalize(vViewPosition))), 2.);
             diffuseColor.rgb = mix(diffuseColor.rgb, tuft * (.95 + rim * .5), sFelt); }`)

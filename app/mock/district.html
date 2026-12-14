@@ -35,8 +35,8 @@ import { surfaceTexture, applySurface, woodTable } from './surface.js';
 import { loadMinis, placeMinis } from './minis.js';
 
 const Q = new URLSearchParams(location.search), t0 = performance.now();
-// miniatures in lamp mode (Kyle, 2026-12-14): people, die-cast cars, foam trees, cafés; ?nominis for the paper ones. Their places are noted while the town is built
-const MINIS = Q.has('lamp') && !Q.has('nominis'), MP = { cars: [], trees: [], chairs: [], pave: [] }, minisP = MINIS ? loadMinis() : null;
+// miniatures (Kyle, 2026-12-14): people, cars, trees, cafés; only with ?minis while Kyle chooses a style (he found these too digital). Their places are noted while the town is built
+const MINIS = Q.has('lamp') && Q.has('minis'), MP = { cars: [], trees: [], chairs: [], pave: [] }, minisP = MINIS ? loadMinis() : null;
 let stepN = 0; const tick = async () => { stepN++; document.querySelector('#bar i').style.width = Math.min(100, stepN / (Q.has('dio') ? 24 : 18) * 100) + '%'; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))) };   // the loading bar, and a breath between steps so the phone can tidy memory
 const { renderer, scene, camera, key } = stage({ shadowSize: 170 });
 // a big flat card whose corners have lifted a little as it dried (Kyle, 2026-12-14): the same card, made of a finer grid so it can bend
@@ -380,15 +380,17 @@ if (DIO) { const vw = document.getElementById('views'); vw.hidden = false;
       ['Flecks', 0, 3, .01, ...U(S.uFleck)], ['Felt grass', 0, 1.5, .01, ...U(S.uFelt)]];
     const all = [];
     SETS.forEach(([n, lo, hi, st, get, set]) => { if (lo === undefined) { const h = document.createElement('h4'); h.textContent = n; pn.append(h); return }
-      const r = document.createElement('label'); r.className = 'sl'; const t = document.createElement('span'), sl = document.createElement('input'), d = get();
+      const r = document.createElement('div'); r.className = 'sl'; const t = document.createElement('span'), sl = document.createElement('input'), d = get();
       sl.type = 'range'; sl.min = lo; sl.max = hi; sl.step = st; sl.value = d;
       const show = () => t.textContent = n + '  ' + (+sl.value).toFixed(st < .01 ? 3 : 2); show();
-      sl.oninput = () => { set(+sl.value); show(); frames = 0 }; r.append(t, sl); pn.append(r); all.push(() => { sl.value = d; set(d); show() }) });
+      const back = () => { sl.value = d; set(d); show(); frames = 0 }, rb = document.createElement('button'); rb.type = 'button'; rb.textContent = 'Default'; rb.className = 'rb';
+      rb.onclick = e => { e.preventDefault(); back() };   // each slider back to where it started, to compare (Kyle)
+      sl.oninput = () => { set(+sl.value); show(); frames = 0 }; const row = document.createElement('div'); row.className = 'srow'; row.append(sl, rb); r.append(t, row); pn.append(r); all.push(back) });
     const rs = document.createElement('button'); rs.textContent = 'Reset all'; rs.onclick = () => { all.forEach(f => f()); frames = 0 }; pn.append(rs);
     sb.onclick = () => { pn.hidden = !pn.hidden; document.getElementById('note').hidden = !pn.hidden };
     const st2 = document.createElement('style'); st2.textContent = `#surfp{position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));max-height:48vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#1c1814e6;border:1px solid #4a3f33;border-radius:16px;padding:4px 12px 10px;color:#e6dccb;font:13px Georgia,serif;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
       #surfp h4{margin:10px 0 0;font:600 12px Georgia,serif;letter-spacing:.08em;text-transform:uppercase;opacity:.55}
-      #surfp .sl{display:block;margin:2px 0} #surfp .sl span{display:block;opacity:.85;white-space:pre} #surfp input{width:100%;height:36px;margin:0;accent-color:#e6dccb}
+      #surfp .sl{display:block;margin:2px 0} #surfp .srow{display:flex;gap:8px;align-items:center} #surfp .rb{margin:0;flex:none;padding:0 12px;min-height:36px;font-size:12px} #surfp .sl span{display:block;opacity:.85;white-space:pre} #surfp input{flex:1;min-width:0;height:36px;margin:0;accent-color:#e6dccb}
       #surfp button{font:13px Georgia,serif;color:#e6dccb;background:#2a241e;border:1px solid #4a3f33;border-radius:20px;min-height:44px;padding:0 16px;margin-top:8px}
       body.clean #surfp{display:none}`; document.head.append(st2);
   }
