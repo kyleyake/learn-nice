@@ -24,7 +24,7 @@ import { OrbitControls } from './OrbitControls.js';
 
 const C = { wall: '#fbfaf6', trim: '#ffffff', shade: '#e9e3d8', glass: '#3b4654', bar: '#f4f1ea', iron: '#2b2b30', roof: '#eda89a', roof2: '#e39a8b', cu: '#4fae9c', cu2: '#3f9787', zinc: '#bdb3ad', red: '#b23a30', pave: '#d9cfc0', road: '#9b9a97', palm: '#4f8a4a', trunk: '#8a6440' };
 const G = 5, F = 3.4, NF = 5, WH = G + NF * F, MH = 4;          // ground floor, floor height, floors, wall top, mansard
-const { renderer, scene, camera, key } = stage({ shadowSize: 75 }); renderer.toneMappingExposure = 1.25;
+const { renderer, scene, camera, key } = stage({ shadowSize: 75 }); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;   // neutral: white stays white, colours stay clean
 const H = new THREE.Group(); scene.add(H);
 
 // ---- windows
@@ -73,18 +73,54 @@ function mansard(f, L, xs, mh, tall) {
   const sl = card(rect(0, 0, L, slant), C.roof, .06); sl.rotation.x = -a; m.add(sl);
   const ridge = card(rect(-.1, -.14, L + .2, .28), C.cu, .1); ridge.position.set(0, mh, -back); m.add(ridge);
   const crest = card(scallops(L, .32, .12), C.cu2, .05); crest.rotation.x = 0; crest.position.set(0, mh + .12, -back + .05); m.add(crest);
-  xs.forEach(cx => {
-    const d = new THREE.Group(); d.position.set(cx, .15, .25); m.add(d);
-    const dh = Math.min(2.8, mh - .6), front = archShape(-.85, 0, 1.7, dh); front.holes.push(archHole(-.5, .25, 1, dh - .65));
-    put(d, card(front, C.trim)); put(d, card(archShape(-.5, .25, 1, dh - .65), C.glass), 0, 0, -.12);
-    put(d, card(scallops(2, .32, .25), C.trim, .1), -1, dh - .1, .1);
-    [-1, 1].forEach(sd => { const tri = new THREE.Shape(); tri.moveTo(0, 0); tri.lineTo(0, dh); tri.lineTo(-dh * back / mh - .2, dh); tri.closePath(); const c = card(tri, C.roof2); c.rotation.y = -Math.PI / 2; d.add(c); c.position.set(sd * .85, 0, 0) });
-  });
-  if (tall) {                                                                                         // the pavilion's cartouche
-    const ct = new THREE.Group(); ct.position.set(L / 2, mh * .55, -back * .55 + .3); m.add(ct);
-    const ov = new THREE.Shape(); ov.absellipse(0, 0, .9, 1.2, 0, Math.PI * 2, false, 0); put(ct, card(ov, C.trim, .1));
-    const ov2 = new THREE.Shape(); ov2.absellipse(0, 0, .55, .8, 0, Math.PI * 2, false, 0); put(ct, card(ov2, C.cu, .05), 0, 0, .12);
+  xs.forEach(cx => { if (!(tall && Math.abs(cx - L / 2) < .1)) dormer(m, cx, Math.min(2.8, mh - .6), back / mh) });
+  if (tall) {
+    // copper hip edges down the pavilion roof
+    [0, L].forEach(x => { const e = card(rect(-.14, 0, .28, slant), C.cu, .08); e.rotation.x = -a; e.position.set(x, 0, .06); m.add(e) });
+    // the great central dormer: a tall arched window in a carved frame, scrolls either side, a cartouche on top
+    const d = new THREE.Group(); d.position.set(L / 2, .15, .45); m.add(d);
+    const fr = archShape(-1.45, 0, 2.9, 4.6); fr.holes.push(archHole(-.9, .4, 1.8, 3.5)); put(d, card(fr, C.trim, .08));
+    put(d, card(archShape(-.9, .4, 1.8, 3.5), C.glass), 0, 0, -.14);
+    put(d, card(rect(-.04, .4, .08, 2.6), C.bar), 0, 0, -.07); put(d, card(rect(-.9, 2.2, 1.8, .07), C.bar), 0, 0, -.07);
+    hood(d, 4.6 - 1.45, 1.45, 1.75, .24);
+    [-1, 1].forEach(sd => {
+      const arm = new THREE.Shape(); arm.moveTo(0, 0); arm.quadraticCurveTo(sd * .9, .4, sd * .95, 1.6); arm.lineTo(sd * .6, 1.6); arm.quadraticCurveTo(sd * .55, .6, 0, .35); arm.closePath();
+      put(d, card(arm, C.trim, .1), sd * 1.45, 1.5, .02);
+      [[.5, .06], [.34, .14], [.16, .22]].forEach(([r, z]) => put(d, card(disc(r), C.trim, .06), sd * 2.05, 1.4, z));   // a scroll, as stacked discs
+    });
+    const ct = new THREE.Group(); ct.position.set(0, 5.35, .3); d.add(ct);
+    const ov = new THREE.Shape(); ov.absellipse(0, 0, .8, 1.05, 0, Math.PI * 2, false, 0); put(ct, card(ov, C.trim, .1));
+    const ov2 = new THREE.Shape(); ov2.absellipse(0, 0, .5, .72, 0, Math.PI * 2, false, 0); put(ct, card(ov2, C.cu, .05), 0, 0, .12);
+    put(ct, card(scallops(2.2, .3, .22), C.trim, .08), -1.1, -1.25, .05);
   }
+}
+// a curved hood over an arched top: a band of card following the arch, ends finished with small discs, a finial on top
+function hood(d, cy, r, R, z = .18) {
+  const h = new THREE.Shape(); h.absarc(0, cy, R, 0, Math.PI, false); h.lineTo(-r, cy); h.absarc(0, cy, r, Math.PI, 0, true); h.closePath();
+  put(d, card(h, C.trim, z), 0, 0, z + .02);
+  [-1, 1].forEach(sd => put(d, card(disc(.17), C.trim, .1), sd * (r + R) / 2, cy - .1, z + .1));
+  put(d, card(disc(.14), C.trim, .1), 0, cy + R + .12, z);
+}
+function dormer(m, cx, dh, k) {
+  const d = new THREE.Group(); d.position.set(cx, .15, .25); m.add(d);
+  const front = archShape(-.85, 0, 1.7, dh); front.holes.push(archHole(-.5, .25, 1, dh - .65));
+  put(d, card(front, C.trim)); put(d, card(archShape(-.5, .25, 1, dh - .65), C.glass), 0, 0, -.12);
+  hood(d, dh - .85, .9, 1.1);
+  [-1, 1].forEach(sd => { const tri = new THREE.Shape(); tri.moveTo(0, 0); tri.lineTo(0, dh); tri.lineTo(-dh * k - .2, dh); tri.closePath(); const c = card(tri, C.roof2); c.rotation.y = -Math.PI / 2; d.add(c); c.position.set(sd * .85, 0, 0) });
+  return d;
+}
+// gores: a curved roof as columns of flat trapezoids of card, from angle a0 to a1 around (cx, cz); prof = [[radius, height]...]
+function gores(cx, y, cz, prof, a0, a1, N, col) {
+  const g0 = new THREE.Group(); g0.position.set(cx, y, cz); H.add(g0); const half = Math.abs(a1 - a0) / N / 2;
+  for (let i = 0; i < N; i++) {
+    const phi = a0 + (i + .5) * (a1 - a0) / N, g = new THREE.Group(); g.rotation.y = Math.atan2(Math.cos(phi), Math.sin(phi)); g0.add(g);
+    for (let k = 0; k < prof.length - 1; k++) {
+      const [r0, y0] = prof[k], [r1, y1] = prof[k + 1], ap0 = r0 * Math.cos(half), ap1 = r1 * Math.cos(half), w0 = r0 * Math.sin(half), w1 = r1 * Math.sin(half);
+      const L = Math.hypot(ap0 - ap1, y1 - y0), tz = new THREE.Shape(); tz.moveTo(-w0 - .01, 0); tz.lineTo(w0 + .01, 0); tz.lineTo(w1 + .01, L + .02); tz.lineTo(-w1 - .01, L + .02); tz.closePath();
+      const mm = card(tz, col(i, k), .05, .3); mm.position.set(0, y0, ap0); mm.rotation.x = -Math.atan2(ap0 - ap1, y1 - y0); g.add(mm);
+    }
+  }
+  return g0;
 }
 // ---- faceted round wall (paper can only be folded, so a round tower is a ring of flat facets)
 function round(cx, cz, R, f0, f1, N, top, oculi) {
@@ -92,10 +128,11 @@ function round(cx, cz, R, f0, f1, N, top, oculi) {
   for (let i = 0; i < N; i++) {
     const phi = f0 + (i + .5) * da, f = new THREE.Group();
     f.position.set(cx + ap * Math.cos(phi), 0, cz + ap * Math.sin(phi)); f.rotation.y = Math.atan2(Math.cos(phi), Math.sin(phi)); g.add(f);
-    const s = rect(-fw / 2, 0, fw, top); s.holes.push(archHole(-.75, .7, 1.5, 3.6)); for (let k = 0; k < NF; k++) s.holes.push(hole(-.6, G + .6 + k * F, 1.2, k === NF - 1 ? 1.8 : 2.2));
+    const aw = Math.min(1.5, fw - .7), ww = Math.min(1.2, fw - .7);   // openings always narrower than the facet
+    const s = rect(-fw / 2, 0, fw, top); s.holes.push(archHole(-aw / 2, .7, aw, 3.6)); for (let k = 0; k < NF; k++) s.holes.push(hole(-ww / 2, G + .6 + k * F, ww, k === NF - 1 ? 1.8 : 2.2));
     if (oculi) s.holes.push(hole(-.35, WH + .9, .7, .7));
     put(f, card(s, C.wall));
-    win(f, 0, .7, 1.5, 3.6, { arch: true }); for (let k = 0; k < NF; k++) win(f, 0, G + .6 + k * F, 1.2, k === NF - 1 ? 1.8 : 2.2, { iron: k >= 1 && k <= 3 });
+    win(f, 0, .7, aw, 3.6, { arch: true }); for (let k = 0; k < NF; k++) win(f, 0, G + .6 + k * F, ww, k === NF - 1 ? 1.8 : 2.2, { iron: k >= 1 && k <= 3 });
     if (oculi) put(f, card(rect(-.35, WH + .9, .7, .7), C.glass), 0, 0, -.1);
     put(f, card(rect(-fw / 2, 0, fw, .7), C.shade, .12), 0, 0, .12);
     put(f, card(rect(-fw / 2 - .02, G - .1, fw + .04, .22), C.trim, .9), 0, 0, .9);
@@ -107,8 +144,8 @@ function round(cx, cz, R, f0, f1, N, top, oculi) {
 }
 
 // ---- assemble, in plan: x east along the Promenade, z toward the sea (front), y up
-const dk = face('#2a2624'), core = new THREE.Mesh(new THREE.BoxGeometry(65, WH, 40), [dk, dk, dk, dk, dk, dk]);
-core.position.set(32.5, WH / 2, -20.4); H.add(core);
+const dk = face('#2a2624');   // dark core behind the walls, kept inside the rounded corners
+[[4, 61, -40.4, -.4], [.4, 4, -40.4, -4], [61, 64.8, -40.4, -9]].forEach(([x0, x1, z0, z1]) => { const c = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, WH, z1 - z0), dk); c.position.set((x0 + x1) / 2, WH / 2, (z0 + z1) / 2); H.add(c) });
 const top = new THREE.Mesh(new THREE.BoxGeometry(61, MH - .2, 36), [face(C.zinc), face(C.zinc), face(C.zinc), dk, face(C.zinc), face(C.zinc)]);   // the roof inside the mansards
 top.position.set(32.5, WH + (MH - .2) / 2, -20.4); top.receiveShadow = true; H.add(top);
 const add = (g, x, z, rotY = 0) => { g.position.set(x, 0, z); g.rotation.y = rotY; H.add(g); return g };
@@ -117,7 +154,10 @@ add(run(18, 5, { pilasters: true, tall: true, archTop: true }), 26, 1);   // cen
 [26, 44].forEach((x, i) => { const w = card(rect(0, 0, 1.05, WH), C.wall); w.rotation.y = i ? Math.PI / 2 : -Math.PI / 2; w.position.set(x, 0, i ? 0 : 1); H.add(w) });
 add(run(13.5, 4), 44, 0);                                       // east wing front
 add(run(14, 4, { noRoof: true }), 0, -4, -Math.PI / 2).position.z = -18;   // west side
-H.add(round(4, -4, 4, Math.PI, Math.PI / 2, 5, WH));             // rounded west end
+H.add(round(4, -4, 4, Math.PI, Math.PI / 2, 4, WH));             // rounded west end
+// its roof: a curved mansard following the round, copper at the top, one dormer looking out at the corner
+gores(4, WH + .15, -4, [[4.25, 0], [3.7, 2.2], [2.9, 3.6], [2.2, 4.1]], Math.PI, Math.PI / 2, 8, (i, k) => k === 2 ? C.cu : (i % 2 ? C.roof : C.roof2));
+{ const g = new THREE.Group(), phi = Math.PI * .75; g.position.set(4 + 3.9 * Math.cos(phi), WH, -4 + 3.9 * Math.sin(phi)); g.rotation.y = Math.atan2(Math.cos(phi), Math.sin(phi)); H.add(g); dormer(g, 0, 2.6, .5) }
 add(run(31, 8, { noRoof: true }), 65.2, -9, Math.PI / 2);        // east side, Rue de Rivoli
 // the corner tower and its dome
 const TX = 63.4, TZ = -3, TR = 6.2, DRUM = 2.6;
@@ -159,7 +199,7 @@ function palm(x, z, h) {
 [[-2, 8.5, 13], [12, 9, 15], [52, 8.5, 14], [70, 9, 16], [24, 9.2, 12]].forEach(a => palm(...a));
 
 // ---- light and view
-key.position.set(-50, 80, 70); key.target.position.set(32, 0, -10);
+key.position.set(-50, 80, 70); key.color.set('#fff3e2'); scene.children.find(o => o.isHemisphereLight).color.set('#e8f0f8');   // a clear Riviera morning: whiter sun, blue sky fill key.target.position.set(32, 0, -10);
 const controls = new OrbitControls(camera, renderer.domElement);
 const Q = new URLSearchParams(location.search), v = (Q.get('v') || '98,14,52').split(',').map(Number), t = (Q.get('t') || '42,15,-4').split(',').map(Number);
 controls.target.set(...t); controls.enableDamping = true; controls.maxPolarAngle = 1.52; controls.minDistance = 8; controls.maxDistance = 260;
