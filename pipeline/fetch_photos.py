@@ -21,6 +21,17 @@ L = {k: v for k, v in M['items'].items() if v['t'] == 'l' and int(k) in book}
 photos = json.load(open(INDEX)) if os.path.exists(INDEX) else {}
 # checked by eye and rejected (a painting of the saint, the wrong hill, a split picture): keep the 3D view
 SKIP = {'2183', '2210', '2190'}
+# chosen by eye from the candidates (CANDIDATES=1 run): landmark id -> Commons file name
+PICK = {}
+# Commons search words for landmarks without a usable Wikidata or Wikipedia picture
+SEARCH = {
+    '2102': 'Terra Amata Nice', '2007': 'MAMAC Nice', '2175': 'Colonne du Pape Nice',
+    '2176': 'Jetée-Promenade Nice', '2177': 'Hôtel Ruhl Nice', '2180': "Tour de l'Horloge Nice",
+    '2182': 'Charles-Félix Nice monument', '2183': 'Sainte-Rita Nice église', '2189': 'Porte Pairolière Nice',
+    '2190': 'Palais Pauline Nice', '2191': 'Alhambra Nice Cimiez', '2200': 'Gloria Mansions Nice',
+    '2206': 'Chapelle Sainte-Anne Nice', '2208': 'Mémorial 14 juillet 2016 Nice', '2209': 'Villa Roc Fleuri Nice',
+    '2210': 'Théâtre de Verdure Nice',
+}
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -64,12 +75,33 @@ def plain(s):
     return a[:h].strip() if len(a) % 2 == 0 and a[:h] == a[h:] else a  # Commons sometimes repeats the name
 
 
-todo = {k: v for k, v in L.items() if k not in photos and k not in SKIP}
+if os.environ.get('CANDIDATES'):
+    # up to 6 photos per landmark without one, saved uncropped in pipeline/candidates/ to be checked by eye
+    os.makedirs('pipeline/candidates', exist_ok=True); found = {}
+    for k, v in L.items():
+        if k in photos or k in PICK:
+            continue
+        q = SEARCH.get(k) or v['n'] + ' Nice'
+        d = get('https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url|mime&iiurlwidth=500&format=json&gsrsearch=' + urllib.parse.quote(q))
+        pages = sorted(d.get('query', {}).get('pages', {}).values(), key=lambda p: p.get('index', 99))
+        n = 0
+        for pg in pages:
+            ii = (pg.get('imageinfo') or [{}])[0]
+            if ii.get('mime') not in ('image/jpeg', 'image/png') or n >= 6:
+                continue
+            Image.open(io.BytesIO(get(ii['thumburl'], binary=True))).convert('RGB').save(f'pipeline/candidates/{k}_{n}.jpg', quality=70)
+            found[f'{k}_{n}'] = pg['title'][5:]; n += 1
+        print(v['n'], n, 'candidates')
+    json.dump(found, open('pipeline/candidates/candidates.json', 'w'), ensure_ascii=False, indent=0)
+    sys.exit()
+
+todo = {k: v for k, v in L.items() if k not in photos and (k not in SKIP or k in PICK)}
 print(len(L), 'landmarks in the book,', len(todo), 'without a photo')
 wd = p18(sorted({v['wd'] for v in todo.values() if v.get('wd')}))
 for k, v in sorted(todo.items(), key=lambda kv: -len(kv[1].get('wd') or '')):
     f, frt = wd.get(v.get('wd'), (None, None))
-    if not f:
+    f = PICK.get(k, f)
+    if not f and k not in PICK:
         f = wiki_image(frt or v['n'])
     if not f or not re.search(r'\.(jpe?g|png|webp|tiff?)$', f, re.I):
         print('no photo:', v['n']); continue

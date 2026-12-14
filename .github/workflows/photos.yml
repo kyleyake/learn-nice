@@ -3,6 +3,11 @@
 name: Postcard photos
 on:
   workflow_dispatch:
+    inputs:
+      candidates:
+        description: 'Only save candidate photos for landmarks without one (pipeline/candidates/)'
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -16,10 +21,13 @@ jobs:
           python-version: '3.12'
       - run: pip install pillow
       - run: python3 pipeline/fetch_photos.py
+        env:
+          CANDIDATES: ${{ inputs.candidates && '1' || '' }}
       - name: Commit the photos
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add app/postcards app/data/photos.json
+          if [ -d pipeline/candidates ]; then git add pipeline/candidates; fi
           git diff --cached --quiet || git commit -m "Postcard photos from Wikimedia Commons"
           git push
