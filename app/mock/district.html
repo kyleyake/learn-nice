@@ -241,7 +241,7 @@ if (LAMP) {
   scene.children.filter(o => o.isHemisphereLight).forEach(h => { h.intensity = .24; h.color.set('#a89880'); h.groundColor.set('#1e1610') });
   scene.background = new THREE.Color('#0a0705'); scene.fog = null;
   scene.traverse(o => { if (o.userData.table) o.visible = false });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .7;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .45;   /* Kyle chose 45 on the slider (2026-12-14) */
   // (Kyle: flat faces all lit the same) the lamp is close, so light falls off with distance (decay 2) and changes along each façade,
   // and its shade throws a soft uneven pattern, brighter and dimmer patches, like a real lampshade
   const LP = new THREE.Vector3(-120, 200, 70), LT = new THREE.Vector3(20, 0, 10), LD = LP.distanceTo(LT);
