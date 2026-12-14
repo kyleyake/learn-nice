@@ -93,8 +93,8 @@ export async function polish(renderer, scene, camera, opt = {}) {
       fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
         void main() { vec3 c = texture2D(tDiffuse, vUv).rgb; float l = dot(c, vec3(.299, .587, .114));
           c = mix(vec3(l), c, .82) * vec3(1.05, 1.0, .9); c = clamp((c - .5) * 1.12 + .52, 0., 1.);
-          vec2 d = (vUv - vec2(.5, .52)) * vec2(1., 1.25); c *= smoothstep(.78, .22, length(d)); gl_FragColor = vec4(c, 1.); }` }));
+          vec2 d = (vUv - vec2(.5, .52)) * vec2(1., 1.25); c *= mix(.25, 1., smoothstep(.85, .2, length(d))); gl_FragColor = vec4(c, 1.); }` }));
   }
   addEventListener('resize', () => comp.setSize(innerWidth, innerHeight));
-  return (target) => { if (bokeh && target) { const d = camera.position.distanceTo(target); bokeh.uniforms.focus.value = d; bokeh.uniforms.aperture.value = opt.dof / d } comp.render() };
+  return (target) => { if (bokeh && target) { const d = camera.position.distanceTo(target); bokeh.uniforms.focus.value = d; bokeh.uniforms.aperture.value = opt.dof / d * Math.min(1, Math.max(.12, 70 / d)) /* less blur as you pull back */ } comp.render() };
 }

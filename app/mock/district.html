@@ -230,12 +230,14 @@ const kOff = key.position.clone().sub(key.target.position).normalize();
 const LAMP = Q.has('lamp');
 if (LAMP) {
   // (Kyle's reference, 2026-12-14: a model in a black room, one broad lamp in front and above, light falling off to the edges, soft shadows)
-  key.intensity = 0; key.castShadow = false; bounce.intensity = 0; scene.environmentIntensity = .1;
-  scene.children.filter(o => o.isHemisphereLight).forEach(h => { h.intensity = .25; h.color.set('#8a7a66'); h.groundColor.set('#000000') });
+  key.intensity = 0; key.castShadow = false; bounce.intensity = 0; scene.environmentIntensity = .22;
+  scene.children.filter(o => o.isHemisphereLight).forEach(h => { h.intensity = .42; h.color.set('#b8a48a'); h.groundColor.set('#2a2018') });   // the room's own dim warm light, so nothing goes black
   scene.background = new THREE.Color('#000000'); scene.fog = new THREE.Fog('#000000', 380, 820);
   scene.traverse(o => { if (o.userData.table) o.visible = false });
-  const lamp = new THREE.SpotLight('#ffecd2', 6.5, 0, .5, 1, 0); lamp.position.set(-150, 230, 210); lamp.target.position.set(-5, 0, 10); lamp.castShadow = true;
+  const lamp = new THREE.SpotLight('#ffecd2', 5.5, 0, .55, 1, 0); lamp.position.set(-150, 230, 210); lamp.target.position.set(-5, 0, 10); lamp.castShadow = true;
   const fill = new THREE.SpotLight('#cfd8e6', 1.2, 0, .6, 1, 0); fill.position.set(-260, 120, -120); fill.target.position.set(0, 0, 0); scene.add(fill, fill.target);   // a faint cool light from behind, to pick out the roofs' edges
+  [[55, 0, -45, 4, '#ffe2bf'], [-70, 0, 60, 3.2, '#fff0dc'], [10, 0, 75, 2.6, '#ffe9cc'], [-40, 0, -80, 3, '#ffdcb5']].forEach(([x, y, z, i, c]) => {   // pools of softer light here and there, like light through a window or off a second lamp
+    const p = new THREE.SpotLight(c, i, 0, .2, 1, 0); p.position.set(x + 30, 200, z + 60); p.target.position.set(x, y, z); scene.add(p, p.target) });
   lamp.shadow.mapSize.set(PHONE ? 2048 : 4096, PHONE ? 2048 : 4096); lamp.shadow.bias = -.0004; lamp.shadow.normalBias = .09; lamp.shadow.radius = 10; lamp.shadow.blurSamples = 20; lamp.shadow.camera.near = 150; lamp.shadow.camera.far = 650;
   scene.add(lamp, lamp.target); renderer.toneMappingExposure = 1;
   const st = document.createElement('style'); st.textContent = '#views button,#show{background:#1c1814cc;color:#e6dccb;border-color:#4a3f33}'; document.head.append(st);
@@ -257,7 +259,7 @@ renderer.setAnimationLoop(() => {
   if (fly) { const k = Math.min(1, (performance.now() - fly.t0) / 1400), e = k * k * (3 - 2 * k); camera.position.lerpVectors(fly.p0, fly.p, e); controls.target.lerpVectors(fly.q0, fly.q, e); if (k === 1) fly = null }
   controls.update(); sun(); draw(controls.target) });
 document.getElementById('load').remove();
-window.__scene = scene; window.__ready = true;
+window.__scene = scene; window.__cam = { camera, controls }; window.__ready = true;
 </script>
 <div id="tilt" hidden></div>
 <style>#tilt{position:fixed;inset:0;pointer-events:none;-webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px);
