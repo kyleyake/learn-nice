@@ -22,14 +22,30 @@ photos = json.load(open(INDEX)) if os.path.exists(INDEX) else {}
 # checked by eye and rejected (a painting of the saint, the wrong hill, a split picture): keep the 3D view
 SKIP = {'2183', '2210', '2190'}
 # chosen by eye from the candidates (CANDIDATES=1 run): landmark id -> Commons file name
-PICK = {}
+PICK = {
+    '2007': 'Place Garibaldi MAMAC Nice.jpg',
+    '2102': 'NIKAIA-terraamataN5.jpg',
+    '2175': 'Colonne du pape 01.jpg',
+    '2176': 'Jetée-promenade de Nice.JPG',
+    '2177': 'Hôtel Ruhl.png',
+    '2180': 'Nice-clocher-place-rue-Prefecture.jpg',
+    '2182': 'Nice-Port-SquareGuynemer-Lunel5W.jpg',
+    '2183': 'Église Sainte-Rita de Nice 01.jpg',
+    '2189': 'Nice (06) Porte Pairolière 788.jpg',
+    '2190': 'Lepante 2 side.jpg',
+    '2191': 'Cimiez-44-48-bd-l-alambra-2-3.jpg',
+    '2200': 'Nice-Baumettes-RdeFrance-GloriaMansions2.jpg',
+    '2206': 'Chapelle Ste Anne Nice 21 02 24 (6).jpg',
+    '2208': "Mémorial en hommage aux victimes de l'attentat du 14 juillet 2016 à Nice (2).jpg",
+    '2210': 'Théâtre de verdure de Nice.jpg',
+}
 # Commons search words for landmarks without a usable Wikidata or Wikipedia picture
 SEARCH = {
     '2102': 'Terra Amata Nice', '2007': 'MAMAC Nice', '2175': 'Colonne du Pape Nice',
     '2176': 'Jetée-Promenade Nice', '2177': 'Hôtel Ruhl Nice', '2180': "Tour de l'Horloge Nice",
     '2182': 'Charles-Félix Nice monument', '2183': 'Sainte-Rita Nice église', '2189': 'Porte Pairolière Nice',
     '2190': 'Palais Pauline Nice', '2191': 'Alhambra Nice Cimiez', '2200': 'Gloria Mansions Nice',
-    '2206': 'Chapelle Sainte-Anne Nice', '2208': 'Mémorial 14 juillet 2016 Nice', '2209': 'Villa Roc Fleuri Nice',
+    '2206': 'Chapelle Sainte-Anne Nice', '2208': 'Mémorial 14 juillet 2016 Nice', '2209': 'Roc Fleuri Mont Boron',
     '2210': 'Théâtre de Verdure Nice',
 }
 os.makedirs(OUT, exist_ok=True)
