@@ -10,6 +10,18 @@ export function surfaceTexture(name) {
   t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
 }
 
+// the paper without a visible tile (Kyle: "I hate repeated patterns"; the sea is one big flat card): a slow noise picks,
+// patch by patch, a different shift of the texture, and neighbouring patches blend (Inigo Quilez, "texture repetition")
+const NOREPEAT = `
+float sHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float sNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(sHash(i), sHash(i + vec2(1., 0.)), f.x), mix(sHash(i + vec2(0., 1.)), sHash(i + vec2(1., 1.)), f.x), f.y); }
+vec4 surfT(vec2 p) { vec2 uv = p * uSurfScale, dx = dFdx(uv), dy = dFdy(uv);
+  float l = sNoise(p * .15) * 8., ia = floor(l), f = fract(l);
+  vec4 a = textureGrad(tSurf, uv + sin(vec2(3., 7.) * ia), dx, dy), b = textureGrad(tSurf, uv + sin(vec2(3., 7.) * (ia + 1.)), dx, dy);
+  return mix(a, b, smoothstep(.2, .8, f - .1 * dot(a - b, vec4(1.)))); }
+`;
+
 // patch every material under root: triplanar normal from the paper, colour mottle, a touch of roughness change.
 // One paper on everything (Kyle, 2026-12-14); only how much of it each part shows varies. Each part of a building has a
 // role (buildings.js tagRoles): wall, ground (floor), trim, shut (shutters, woodwork), roof; everything else is 'other'.
@@ -28,12 +40,10 @@ export function applySurface(root, name, amount, { scale = .3, strength = .65, m
     m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
       sh.vertexShader = 'varying vec3 vSWP; varying vec3 vSWN;\n' + sh.vertexShader.replace('#include <project_vertex>',
         '#include <project_vertex>\n vSWP = (modelMatrix * vec4(transformed, 1.)).xyz; vSWN = normalize(mat3(modelMatrix) * objectNormal);');
-      sh.fragmentShader = 'uniform sampler2D tSurf; uniform float uSurfScale, uSurfStr, uSurfMot, uSurfK; varying vec3 vSWP; varying vec3 vSWN;\n' + sh.fragmentShader
+      sh.fragmentShader = 'uniform sampler2D tSurf; uniform float uSurfScale, uSurfStr, uSurfMot, uSurfK; varying vec3 vSWP; varying vec3 vSWN;\n' + NOREPEAT + sh.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
           vec3 sN = normalize(vSWN) * (gl_FrontFacing ? 1. : -1.), sB = pow(abs(sN), vec3(4.)); sB /= sB.x + sB.y + sB.z;
-          // two samples at unrelated sizes, so the paper never shows a repeating tile (Kyle: no repeated patterns)
-          #define SURF2(p) (texture2D(tSurf, (p) * uSurfScale) * .55 + texture2D(tSurf, mat2(.8, -.6, .6, .8) * (p) * uSurfScale * .41 + .29) * .45)
-          vec4 sX = SURF2(vSWP.zy), sY = SURF2(vSWP.xz + .37), sZ = SURF2(vSWP.xy + .71);
+          vec4 sX = surfT(vSWP.zy), sY = surfT(vSWP.xz + .37), sZ = surfT(vSWP.xy + .71);
           float sM = sX.a * sB.x + sY.a * sB.y + sZ.a * sB.z;
           float sFoot = length(fwidth(vSWP)) * uSurfScale * 512.;           // paper texels under one screen pixel
           float sAmt = uSurfK * (1. - smoothstep(3., 12., sFoot));

@@ -254,7 +254,7 @@ if (LAMP) {
     g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512);
     const r = g.createRadialGradient(270, 250, 0, 256, 256, 256); r.addColorStop(0, '#fff'); r.addColorStop(.55, '#d8d8d8'); r.addColorStop(1, '#5a5a5a'); g.fillStyle = r; g.fillRect(0, 0, 512, 512);
     g.filter = 'blur(26px)';
-    for (let i = 0; i < 14; i++) { const x = 60 + rnd() * 392, y = 60 + rnd() * 392, d = i % 3 === 0; g.globalAlpha = d ? .5 : .3; g.fillStyle = d ? '#000' : '#fff'; g.beginPath(); g.arc(x, y, 30 + rnd() * 60, 0, 7); g.fill() }
+    for (let i = 0; i < 14; i++) { rnd(); rnd(); rnd() }   // the dark and bright patches threw big shadow circles on the table (Kyle): just the falloff now (rnd kept so the rest stays put)
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t })();
   lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.bias = -.005; lamp.shadow.normalBias = .15;   /* the lamp's wide soft shadow drew triangle-shaped stripes on flat faces (Kyle) with less */ lamp.shadow.radius = 12; lamp.shadow.blurSamples = 16; lamp.shadow.camera.near = 60; lamp.shadow.camera.far = 600;
   const rim = new THREE.DirectionalLight('#b9c8de', 1.1); rim.position.set(160, 120, -220); rim.target.position.set(0, 0, 0);
@@ -282,8 +282,8 @@ if (LAMP && DIO) {
 // the sun's shadow box follows the view, so close views get crisp shadows; shadows are drawn again only when the view
 // has moved enough to need a new box: turning the model costs no shadow work
 renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; let sbox = null;
-// paper (Kyle, 2026-12-14): the first paper on everything, more on walls, less on trim, shutters and roofs; ?tex=none for smooth
-const SURF = { wall: 1, ground: .9, other: .7, trim: .5, shut: .5, roof: .35 };
+// paper (Kyle, 2026-12-14): the first paper on the whole district; ?tex=none for smooth
+const SURF = { wall: 1, ground: 1, other: 1, trim: 1, shut: 1, roof: 1 };   // the same everywhere (Kyle, 2026-12-14)
 if (LAMP && !TEX.has('none')) applySurface(scene, 'paper', SURF, { scale: +(Q.get('ts') || .3), strength: +(Q.get('tstr') || .65), mottle: +(Q.get('tmot') || .08) });
 // The shadow boxes don't creep with the view (Kyle: light and shadows travelling along lines as the camera moves): the box
 // size comes in fixed steps and its centre is snapped to whole shadow-map pixels, so a shadow edge always falls on the
@@ -318,11 +318,14 @@ if (DIO) { const vw = document.getElementById('views'); vw.hidden = false;
     const row = (title, items, pick) => { const r = document.createElement('div'); r.className = 'row'; const t = document.createElement('b'); t.textContent = title; r.append(t);
       items.forEach(([n, v], i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { r.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); pick(v) }; r.append(b) }); pn.append(r); return r };
     const kr = row('Paper', [['Off', 0], ['Faint', .5], ['Normal', 1], ['Strong', 2.5]], k => { S.G.uSurfStr.value = base.str * k; S.G.uSurfMot.value = base.mot * k; frames = 0 }); kr.querySelectorAll('button')[2].classList.add('on');
+    { const r = document.createElement('div'); r.className = 'row'; const t = document.createElement('b'); const sl = document.createElement('input');   // brightness (Kyle: to say what he likes)
+      sl.type = 'range'; sl.min = 20; sl.max = 140; sl.value = Math.round(renderer.toneMappingExposure * 100);
+      const show = () => t.textContent = 'Brightness ' + sl.value; show(); sl.oninput = () => { renderer.toneMappingExposure = sl.value / 100; show(); frames = 0 }; r.append(t, sl); pn.append(r) }
     sb.onclick = () => { pn.hidden = !pn.hidden; document.getElementById('note').hidden = !pn.hidden };
     const st2 = document.createElement('style'); st2.textContent = `#surfp{position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));background:#1c1814e6;border:1px solid #4a3f33;border-radius:16px;padding:8px;color:#e6dccb;font:13px Georgia,serif;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
       #surfp .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0} #surfp b{width:100%;font-weight:normal;opacity:.7}
       #surfp button{font:13px Georgia,serif;color:#e6dccb;background:#2a241e;border:1px solid #4a3f33;border-radius:20px;min-height:44px;padding:0 12px} #surfp button.on{background:#e6dccb;color:#1c1814}
-      body.clean #surfp{display:none}`; document.head.append(st2);
+      #surfp input{flex:1;height:44px;accent-color:#e6dccb} body.clean #surfp{display:none}`; document.head.append(st2);
   }
   document.getElementById('note').textContent = 'One finger turns, two fingers zoom and move. Hide clears the screen for a screenshot; the faint Show button in the corner brings the buttons back.' }
 let frames = 0; addEventListener('resize', () => frames = 0); window.__redraw = () => frames = 0;
