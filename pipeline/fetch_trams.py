@@ -8,7 +8,7 @@ Data © OpenStreetMap contributors, ODbL.
 import json, time, urllib.request, urllib.parse
 
 UA = {'User-Agent': 'LearnNiceMapBuild/1.0 (https://github.com/kyleyake/learn-nice; tram lines for a study map)'}
-Q = '[out:json][timeout:120];rel(43.64,7.15,43.79,7.34)["route"="tram"];out body;>;out skel qt;'
+Q = '[out:json][timeout:120];rel(43.64,7.15,43.79,7.34)["route"="tram"];out body;>;out body qt;'
 for url in ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']:
     try:
         req = urllib.request.Request(url, data=urllib.parse.urlencode({'data': Q}).encode(), headers=UA)
