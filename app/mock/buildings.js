@@ -34,6 +34,33 @@ function blankDecor(g, L, H, s) {                                   // an expose
     put(g, card(rect(-pw / 2, py, pw, ph), tint(c, -.08), .02), 0, 0, T + .03); put(g, card(ringS(-pw / 2 + .2, py + .2, pw - .4, ph - .4, .12), tint(c, .08), .02), 0, 0, T + .05) }
 }
 const GLOW = {}, glow = c => GLOW[c.getHexString()] ||= face('#' + c.getHexString(), { emissive: c.clone(), emissiveIntensity: .45 });
+// ?face=v2 wall layers (Kyle, 2026-12-14: "layers are better than flat surfaces"): stone fronts are built of course strips
+// and blocks cut from card, painted fronts show patches where the render has fallen away and the brick shows
+const BOX = new THREE.BoxGeometry(1, 1, 1);
+function blk(f, x0, x1, y0, y1, dz, col) { const m = new THREE.Mesh(BOX, face(col)); m.scale.set(x1 - x0, y1 - y0, dz); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, T + dz / 2); m.castShadow = m.receiveShadow = true; f.add(m) }
+function free(L, rs, y0, y1) {                                     // the parts of [-L/2, L/2] not covered by openings at this height
+  let iv = [[-L / 2 + .05, L / 2 - .05]];
+  rs.filter(r => r[2] < y1 && r[3] > y0).forEach(([a, b]) => { iv = iv.flatMap(([u, v]) => b <= u || a >= v ? [[u, v]] : [[u, a], [b, v]].filter(([p, q]) => q - p > .25)) });
+  return iv;
+}
+function layers(f, L, H, s, o, xs, open, w, h, wy, wall) {
+  const rs = open.map(([a, b]) => [a, b, 0, s.G - .1]), sk = s.surround || 'paint';
+  xs.forEach((cx, j) => { for (let i = 0; i < s.n; i++) if (!s.skip?.(j, i, o.front)) rs.push([cx - w / 2 - .3, cx + w / 2 + .3, wy(i) - .65, wy(i) + h + .5]) });
+  const tones = [tint(wall, .03), tint(wall, -.015), tint(wall, -.04)];
+  if (sk === 'stone' || s.quoins && sk !== 'paint') {               // dressed stone: deep rusticated courses on the ground floor, then fine ashlar
+    for (let y = .5, k = 0; y < H - .4; k++) { const ground = y < s.G, ch = ground ? .55 : .5, y1 = Math.min(y + ch, H - .2);
+      free(L, rs, y, y1).forEach(([u, v]) => { let x = u + (k % 2 ? 0 : -.6);
+        while (x < v) { const len = ground ? 1.1 + rnd() * .4 : 1.6 + rnd() * 1.4, a = Math.max(x, u), b = Math.min(x + len, v); if (b - a > .2) blk(f, a + .03, b - .03, y + .03, y1 - .03, ground ? .09 : .045, tones[Math.floor(rnd() * 3)]); x += len } });
+      y = y1 }
+  } else if (sk === 'paint' && s.shut) {                             // painted render: a few patches fallen away, brick showing
+    const n = Math.round(L * H / 40 * rnd());
+    for (let q = 0; q < n; q++) { const px = -L / 2 + 1 + rnd() * (L - 2), py = 1 + rnd() * (H - 2), R = .5 + rnd() * .7;
+      const brick = rnd() < .6 ? ['#b8653f', '#a95a39', '#c47450'] : ['#c9b89a', '#b9a888', '#d6c6a8'];
+      if (rs.some(r => px + R > r[0] && px - R < r[1] && py + R > r[2] && py - R < r[3])) continue;
+      for (let yy = -R; yy < R; yy += .2) { const half = Math.sqrt(Math.max(0, R * R - yy * yy)) * (.75 + rnd() * .3), row = Math.round(yy / .2);
+        for (let xx = -half + (row % 2) * .14; xx < half - .1; xx += .3) blk(f, px + xx, px + Math.min(xx + .26, half), py + yy, py + yy + .16, .035, brick[Math.floor(rnd() * 3)]) } }
+  }
+}
 const tint = (c, k) => '#' + new THREE.Color(c).offsetHSL(0, 0, k).getHexString();
 function flowers(f, x, y, w, z) {                                  // a box of geraniums on a sill
   put(f, card(rect(x, y, w, .26), '#8a5a3c', .2), 0, 0, z);
@@ -145,6 +172,7 @@ function facade(L, s, o) {
   });
   if (o.peak && s.oculus) sh.holes.push((() => { const p = new THREE.Path(); p.absarc(0, H + o.peak * .4, .45, 0, Math.PI * 2, true); return p })());
   put(f, card(sh, wall));
+  if (V2) layers(f, L, H, s, o, xs, open, w, h, wy, wall);
   if (o.peak && s.oculus) { put(f, card(disc(.45), GLASS), 0, H + o.peak * .4, -.09); const r = new THREE.Shape(); r.absarc(0, 0, .62, 0, Math.PI * 2, false); const hh = new THREE.Path(); hh.absarc(0, 0, .45, 0, Math.PI * 2, true); r.holes.push(hh); put(f, card(r, s.trim), 0, H + o.peak * .4, T) }
   if (!s.noPlinth) put(f, card(rect(-L / 2, 0, L, .5), s.plinth || STONE, .1), 0, 0, .1);
   if (s.rustic) for (let k = 0; k < 6; k++) { const y = .62 + k * .52; if (y > s.G - .45) break;       // rusticated courses between the openings
@@ -295,10 +323,21 @@ export function building(s) {
 const TILE = { roofC: '#c0603b', roof2: '#b05332' }, SLATE = { roofC: '#8f979e', roof2: '#7a8289' };
 const GREEN = '#5b8a5c', SAGE = '#8ea36a', GREYB = '#9fb0b5', BLUEG = '#6f8f9e';
 const V = (base, list) => list.map(o => ({ ...base, ...o }));
-export function palm(par, x, z, h) {
-  const p = new THREE.Group(); p.position.set(x, 0, z); p.rotation.y = jit(1); par.add(p);
-  const tr = new THREE.Shape(); tr.moveTo(-.2, 0); tr.quadraticCurveTo(.3, h / 2, .1, h); tr.lineTo(-.12, h); tr.quadraticCurveTo(0, h / 2, -.45, 0); tr.closePath(); put(p, card(tr, '#8a6440', .05));
-  for (let i = 0; i < 7; i++) { const fr = new THREE.Shape(); fr.moveTo(0, 0); fr.quadraticCurveTo(1.2, .7, 2.4, -.2); fr.quadraticCurveTo(1.2, .2, 0, -.15); const m = card(fr, i % 2 ? '#4f8a4a' : '#5f9d55', .04); m.rotation.z = -1 + i * .85; put(p, m, 0, h - .05, .06 * i) }
+export function palm(par, x, z, h) {               // a Canary palm in card: a ringed trunk that leans a little, a full crown of arching, serrated fronds
+  const p = new THREE.Group(); p.position.set(x, 0, z); p.rotation.y = rnd() * 6; par.add(p);
+  const lean = jit(.35), segs = Math.round(h / .45);
+  for (let k = 0; k < segs; k++) { const t = k / segs, r = .32 - t * .1, y = k * h / segs, c = k % 2 ? '#8b6a47' : '#7a5c3d';     // stacked rings, a scale for each leaf scar
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r * .92, r, h / segs * 1.05, 9), face(c)); m.position.set(lean * t * t * h * .15, y + h / segs / 2, 0); m.castShadow = m.receiveShadow = true; p.add(m) }
+  const top = new THREE.Vector3(lean * h * .15, h, 0), N = 13;
+  const frond = (len, droop) => { const sh = new THREE.Shape(), n = 12, pts = [];
+    for (let i = 0; i <= n; i++) { const t = i / n; pts.push([t * len, Math.sin(t * Math.PI * .8) * len * .22 - t * t * droop]) }
+    sh.moveTo(0, .05); pts.forEach(([px, py], i) => { if (i) { const w = .55 * Math.sin(i / n * Math.PI) + .08; sh.lineTo(px - .15, py + w); sh.lineTo(px, py + .05) } });   // leaflets on top,
+    for (let i = n; i >= 0; i--) { const [px, py] = pts[i], w = .45 * Math.sin(i / n * Math.PI) + .06; sh.lineTo(px, py - .05); if (i) sh.lineTo(px - .15, py - w) }           // and below
+    sh.closePath(); return sh };
+  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2 + jit(.2), up = i % 3 === 0, g = new THREE.Group(); g.position.copy(top); g.rotation.y = a; p.add(g);
+    const m = card(frond(2.6 + rnd() * .8, up ? .6 : 1.8), ['#5f9a4c', '#6fab56', '#4f8a42'][i % 3], .035, .4); m.rotation.z = up ? .5 : .05; g.add(m) }
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(.42, 10, 8), face('#6d8a3f')); crown.position.copy(top); p.add(crown);
+  for (let k = 0; k < 3; k++) { const d = new THREE.Mesh(new THREE.SphereGeometry(.16, 6, 5), face('#d98a2b')); d.position.set(top.x + jit(.3), h - .35 - rnd() * .2, jit(.3)); p.add(d) }   // dates
 }
 export const TYPES = {
   vieux: { gap: 0, label: 'Vieux-Nice house', street: 'RUE DROITE', vars: V({ w: 7, d: 5, G: 3.4, F: 2.8, n: 3, bays: 3, sbays: 2, ww: .9, wh: 1.75, trim: '#f3e6c7', shut: GREEN, ground: 'shop', rustic: true, quoins: true, roof: 'gable', rise: 1.25, ...TILE, balc: [0] }, [

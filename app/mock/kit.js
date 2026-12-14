@@ -56,12 +56,12 @@ export function stage({ bg = '#efe6d6', shadowSize = 60 } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = POP ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = SOFT ? .86 : POP ? 1 : 1.05;
+  renderer.toneMapping = POP ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = SOFT ? 1 : POP ? 1 : 1.05;
   document.body.appendChild(renderer.domElement);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(SOFT ? '#cfe4ec' : POP ? '#a9dcf3' : bg);
   const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, .5, 2000);
   scene.add(SOFT ? new THREE.HemisphereLight('#cfe0f5', '#d6c09c', .55) : new THREE.HemisphereLight('#dfe9f2', '#c7ae8c', POP ? .8 : .5));
-  const key = new THREE.DirectionalLight(SOFT ? '#ffd9a8' : '#ffe2bd', SOFT ? 3.1 : POP ? 2.8 : 3.6); key.castShadow = true;
+  const key = new THREE.DirectionalLight(SOFT ? '#fff4ea' : '#ffe2bd', SOFT ? 3.1 : POP ? 2.8 : 3.6); key.castShadow = true;
   Object.assign(key.shadow.camera, { left: -shadowSize, right: shadowSize, top: shadowSize, bottom: -shadowSize, near: 1, far: shadowSize * 6 });
   key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -.0003; key.shadow.normalBias = .03; key.shadow.radius = 4;
   scene.add(key, key.target);
@@ -76,7 +76,7 @@ export async function polish(renderer, scene, camera) {
   const [{ RoomEnvironment }, { EffectComposer }, { RenderPass }, { GTAOPass }, { OutputPass }] = await Promise.all([
     import('./addons/environments/RoomEnvironment.js'), import('./addons/postprocessing/EffectComposer.js'), import('./addons/postprocessing/RenderPass.js'),
     import('./addons/postprocessing/GTAOPass.js'), import('./addons/postprocessing/OutputPass.js')]);
-  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .22;
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .35;
   const comp = new EffectComposer(renderer); comp.addPass(new RenderPass(scene, camera));
   const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.5, thickness: 1.5, scale: 1.3, samples: 12 }); ao.updatePdMaterial({ radius: 6, rings: 2, samples: 12 }); ao.blendIntensity = 1;
   comp.addPass(ao); comp.addPass(new OutputPass());
