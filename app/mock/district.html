@@ -236,7 +236,7 @@ if (LAMP) {
   scene.children.filter(o => o.isHemisphereLight).forEach(h => { h.intensity = .3; h.color.set('#a89880'); h.groundColor.set('#1e1610') });
   scene.background = new THREE.Color('#0a0705'); scene.fog = null;
   scene.traverse(o => { if (o.userData.table) o.visible = false });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .8;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .7;
   const lamp = new THREE.SpotLight('#ffe6c4', 7.5, 0, .7, .8, 0); lamp.position.set(-250, 170, 70); lamp.target.position.set(20, 0, 10); lamp.castShadow = true;
   lamp.shadow.mapSize.set(PHONE ? 2048 : 4096, PHONE ? 2048 : 4096); lamp.shadow.bias = -.0004; lamp.shadow.normalBias = .09; lamp.shadow.radius = 7; lamp.shadow.blurSamples = 16; lamp.shadow.camera.near = 120; lamp.shadow.camera.far = 700;
   const rim = new THREE.DirectionalLight('#b9c8de', .9); rim.position.set(160, 120, -220); rim.target.position.set(0, 0, 0);
@@ -252,7 +252,7 @@ if (LAMP && DIO) {
     for (let i = 0; i < 320; i++) { const y = rnd() * 512; g.strokeStyle = ['#2c1c10', '#4a321e', '#24170c', '#553a22'][i % 4]; g.globalAlpha = .4; g.lineWidth = .6 + rnd() * 3.5; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= 1024; x += 48) g.lineTo(x, y + Math.sin(x / 160 + i) * 5 + jit(1.5)); g.stroke() }
     for (let k = 0; k < 6; k++) { g.globalAlpha = .6; g.fillStyle = '#140c06'; g.fillRect(0, k * 512 / 6, 1024, 2) }   // the joints between boards
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 3); t.anisotropy = 4; return t })();
-  const top = new THREE.Mesh(new THREE.BoxGeometry(2 * XA + 260, 6, ZEND - ZN + 320), new THREE.MeshStandardMaterial({ map: wood, roughness: .55 }));
+  const top = new THREE.Mesh(new THREE.BoxGeometry(2 * XA + 260, 6, ZEND - ZN + 320), new THREE.MeshStandardMaterial({ map: wood, roughness: 1, metalness: 0, envMapIntensity: 0 }));
   top.position.set(0, -5.32 - 3, (ZN + ZEND) / 2 + 40); top.receiveShadow = true; scene.add(top);
 }
 function sun() { if (LAMP) return;                                                      // the sun's shadow box follows the view, so close views get crisp shadows
