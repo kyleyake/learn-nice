@@ -3,8 +3,8 @@
 // colours in the vertices. Every copy of a model is drawn in one go (instancing), painted matte like a hand-painted figure.
 import { THREE } from './kit.js';
 
-export async function loadMinis(base = '') {
-  const [meta, buf] = await Promise.all([fetch(base + 'minis.json').then(r => r.json()), fetch(base + 'minis.bin').then(r => r.arrayBuffer())]);
+export async function loadMinis(base = '', file = 'minis') {
+  const [meta, buf] = await Promise.all([fetch(base + file + '.json').then(r => r.json()), fetch(base + file + '.bin').then(r => r.arrayBuffer())]);
   const G = {};
   for (const [name, m] of Object.entries(meta)) {
     const g = new THREE.BufferGeometry(), c8 = new Uint8Array(buf, m.c, m.n * 3), col = new Float32Array(m.n * 3);

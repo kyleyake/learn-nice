@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Miniature styles</title>
+<style>
+html,body{margin:0;height:100%;background:#15100c;overflow:hidden}
+canvas{display:block;touch-action:none}
+#views{position:fixed;left:0;right:0;top:max(10px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:0 8px}
+#views button{font:14px Georgia,serif;color:#3d3024;background:#fbf6ecdd;border:1px solid #cdbb9d;border-radius:22px;min-height:44px;padding:0 14px}
+#cap{position:fixed;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));font:15px/1.35 Georgia,serif;color:#f3e6cf;text-align:center;pointer-events:none;text-shadow:0 0 8px #000}
+body.clean #views{display:none}
+</style>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+</head>
+<body>
+<div id="views"></div>
+<div id="cap"></div>
+<script type="module">
+// Three ways to make the little people, trees and cars for the paper district, to choose from before any goes in
+// (Kyle, 2026-12-14: "look like real miniature figures, toys or felt, not low polygon digital crap; show me first"):
+// A hand-painted model-railway figures (Microsoft Rocketbox people, MIT, baked by pipeline/mock_figures.mjs), a foam-clump
+// model-railway tree and a die-cast car; B wooden toys (peg dolls, lollipop trees, a wooden car); C needle-felt.
+import * as THREE from 'three';
+import { OrbitControls } from './OrbitControls.js';
+import { RoomEnvironment } from './addons/environments/RoomEnvironment.js';
+import { loadMinis } from './minis.js';
+
+const Q = new URLSearchParams(location.search);
+if (Q.has('clean')) document.body.classList.add('clean');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = .95;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#15100c');
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .35;
+const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, .1, 500);
+const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) });
+
+// light: one warm lamp high at the front left, a cool weak fill, a dim room
+scene.add(new THREE.HemisphereLight('#d9e2f0', '#5a4532', .5));
+const key = new THREE.DirectionalLight('#ffe6c8', 3.2); key.position.set(-14, 22, 16); key.castShadow = true;
+Object.assign(key.shadow.camera, { left: -22, right: 22, top: 14, bottom: -14, near: 1, far: 80 }); key.shadow.mapSize.set(4096, 4096);
+key.shadow.radius = 6; key.shadow.blurSamples = 16; key.shadow.bias = -.0004; key.shadow.normalBias = .02; scene.add(key);
+const fill = new THREE.DirectionalLight('#bcd0ff', .6); fill.position.set(16, 8, -6); scene.add(fill);
+
+const L = new THREE.TextureLoader(), tx = (f, rep, srgb) => { const t = L.load('tex/' + f); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); t.anisotropy = 8; return t };
+
+// the table and three paper cards to stand on
+const table = new THREE.Mesh(new THREE.PlaneGeometry(120, 80), new THREE.MeshStandardMaterial({ map: tx('wood.jpg', [3, 2], true), bumpMap: tx('wood_bump.jpg', [3, 2]), bumpScale: 1, roughnessMap: tx('wood_rough.jpg', [3, 2]), roughness: 1, envMapIntensity: 0 }));
+table.rotation.x = -Math.PI / 2; table.position.y = -.12; table.receiveShadow = true; scene.add(table);
+const BAY = { A: -10.5, B: 0, C: 10.5 };
+for (const x of Object.values(BAY)) { const c = new THREE.Mesh(new THREE.BoxGeometry(9.4, .12, 8), new THREE.MeshStandardMaterial({ color: '#e9dfcc', roughness: .95 })); c.position.set(x, -.06, 0); c.receiveShadow = c.castShadow = true; scene.add(c) }
+
+// object-space noise bumps for fibres (felt) and grains (foam): the normal leans along the noise gradient, the colour varies with it
+function grain(mat, { f1 = 40, f2 = 110, amp = .5, col = .25 } = {}) {
+  mat.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vOP; uniform mat3 normalMatrix;
+float gH(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float gN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(gH(i), gH(i + vec3(1,0,0)), f.x), mix(gH(i + vec3(0,1,0)), gH(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(gH(i + vec3(0,0,1)), gH(i + vec3(1,0,1)), f.x), mix(gH(i + vec3(0,1,1)), gH(i + vec3(1,1,1)), f.x), f.y), f.z); }
+float gF(vec3 p){ return gN(p * ${f1.toFixed(1)}) * .6 + gN(p * ${f2.toFixed(1)}) * .4; }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+float g0 = gF(vOP); diffuseColor.rgb *= 1. + (g0 - .5) * ${col.toFixed(2)} + (gN(vOP * 3.) - .5) * ${(col * .6).toFixed(2)};`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ float e = .004; vec3 gg = vec3(gF(vOP + vec3(e,0,0)), gF(vOP + vec3(0,e,0)), gF(vOP + vec3(0,0,e))) - g0;
+  vec3 gv = normalMatrix * (gg / e) * ${(amp * .01).toFixed(4)}; normal = normalize(normal - (gv - dot(gv, normal) * normal)); }`);
+  };
+  return mat;
+}
+const put = (m, x, y, z, ry = 0, s = 1) => { m.position.set(x, y, z); m.rotation.y = ry; m.scale.setScalar(s); m.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true }); scene.add(m); return m };
+const mesh = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o };
+const group = (...a) => { const g = new THREE.Group(); a.forEach(o => g.add(o)); return g };
+
+// ---------- A: painted model-railway figures, a foam-clump tree, a die-cast car
+const [F, M] = await Promise.all([loadMinis('', 'figures'), loadMinis()]);
+const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: 0 });   // satin acrylic
+{ const x = BAY.A;
+  [['f_1_walk', -2.6, 1.6, .5], ['m_5_stand', -1.3, 2.4, -.4], ['f_5_stand', -.6, 2.2, .3], ['m_8_walk', 1.6, 2.6, 2.6]].forEach(([n, dx, dz, r]) => put(new THREE.Mesh(F[n], paint), x + dx, 0, dz, r));
+  // a bench and a sitter
+  const wood = new THREE.MeshStandardMaterial({ color: '#6b4a2e', roughness: .7 }), iron = new THREE.MeshStandardMaterial({ color: '#243328', roughness: .5 });
+  const sz = F.m_5_sit.userData.size, bench = group(mesh(new THREE.BoxGeometry(1.8, .08, .45), wood, 0, .45, 0), mesh(new THREE.BoxGeometry(1.8, .4, .06), wood, 0, .75, -.24),
+    mesh(new THREE.BoxGeometry(.06, .45, .45), iron, -.8, .22, 0), mesh(new THREE.BoxGeometry(.06, .45, .45), iron, .8, .22, 0));
+  put(bench, x + 2.3, 0, -.6, -.35); put(new THREE.Mesh(F.f_1_sit, paint), x + 2.3 - .1, 0, -.6 + .12, -.35);
+  // foam-clump tree: a twisted trunk with branches, the crown many small rough clumps of flock, dark inside, light on top
+  const pos = [], nor = [], colr = [], R = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647 })();
+  const add = (g, m, c) => { g = g.toNonIndexed(); g.applyMatrix4(m); const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); colr.push(...c(p.getX(i), p.getY(i), p.getZ(i))) } };
+  const m4 = new THREE.Matrix4(), bark = new THREE.Color('#5b4634'), gs = ['#3f5a2a', '#4d6b30', '#5b7a36', '#6e8a3e'].map(c => new THREE.Color(c));
+  add(new THREE.CylinderGeometry(.13, .24, 3.2, 7, 4), m4.makeTranslation(0, 1.6, 0), () => [bark.r, bark.g, bark.b]);
+  for (let b = 0; b < 5; b++) { const a = b * 1.3, t = new THREE.Matrix4().makeRotationY(a).multiply(new THREE.Matrix4().makeRotationZ(.9)).setPosition(Math.cos(a) * .35, 2.6 + b * .25, -Math.sin(a) * .35);
+    add(new THREE.CylinderGeometry(.04, .07, 1.2, 5), t, () => [bark.r, bark.g, bark.b]) }
+  for (let i = 0; i < 170; i++) {
+    const u = R() * Math.PI * 2, v = Math.acos(2 * R() - 1), rr = Math.cbrt(R()), cx = Math.sin(v) * Math.cos(u) * 1.6 * rr, cy = 4 + Math.cos(v) * 1.5 * rr, cz = Math.sin(v) * Math.sin(u) * 1.6 * rr;
+    const s = .2 + R() * .22, g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position, nn = g.attributes.normal;
+    for (let k = 0; k < p.count; k++) { const X = p.getX(k), Y = p.getY(k), Z = p.getZ(k), d = .8 + .35 * Math.abs(Math.sin(X * 5 + i) * Math.cos(Z * 4 + Y * 3)); nn.setXYZ(k, X, Y, Z); p.setXYZ(k, X * d, Y * d * .85, Z * d) }
+    const base = gs[Math.floor(R() * gs.length)].clone();
+    add(g, new THREE.Matrix4().makeRotationY(R() * 6).scale(new THREE.Vector3(s, s, s)).setPosition(cx, cy, cz), (X, Y, Z) => {
+      const out = Math.min(1, Math.hypot(X, (Y - 4) * 1.1, Z) / 1.9), top = THREE.MathUtils.clamp((Y - 3.2) / 2.6, 0, 1), k = .55 + .45 * out + .25 * top;
+      return [base.r * k * (1 + .12 * top), base.g * k * (1 + .08 * top), base.b * k] });
+  }
+  const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); tg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); tg.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3));
+  put(new THREE.Mesh(tg, grain(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), { f1: 14, f2: 38, amp: .9, col: .45 })), x - 2.6, 0, -2.2);
+  // die-cast car: a small hatchback, glossy paint, dark glass, rubber tyres, chrome hubs
+  const sh = new THREE.Shape(); sh.moveTo(-2, .3); sh.lineTo(-2.04, .78); sh.quadraticCurveTo(-2.02, .98, -1.85, 1.05); sh.lineTo(-1.42, 1.44); sh.quadraticCurveTo(-1.3, 1.5, -1.1, 1.5);
+  sh.lineTo(.3, 1.49); sh.quadraticCurveTo(.45, 1.47, .55, 1.38); sh.lineTo(1.05, .98); sh.quadraticCurveTo(1.15, .92, 1.3, .9); sh.lineTo(1.85, .82); sh.quadraticCurveTo(2.02, .78, 2.02, .6); sh.lineTo(2, .3); sh.lineTo(-2, .3);
+  const xg = (shape, d, bev, mat) => { const g = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: bev > 0, bevelSize: bev, bevelThickness: bev, bevelSegments: 6, curveSegments: 16 }); g.translate(0, 0, -d / 2); return new THREE.Mesh(g, mat) };
+  const glossy = new THREE.MeshPhysicalMaterial({ color: '#b8352c', roughness: .3, clearcoat: 1, clearcoatRoughness: .08 }), glass = new THREE.MeshPhysicalMaterial({ color: '#1c2228', roughness: .08, clearcoat: 1 });
+  const chrome = new THREE.MeshStandardMaterial({ color: '#d8d8d8', metalness: 1, roughness: .18 }), rubber = new THREE.MeshStandardMaterial({ color: '#1d1c1b', roughness: .85 });
+  const gs1 = new THREE.Shape(); gs1.moveTo(-1.74, 1.06); gs1.lineTo(-1.36, 1.38); gs1.lineTo(.3, 1.4); gs1.lineTo(.92, 1.02); gs1.lineTo(-1.74, 1.06);
+  const gs2 = new THREE.Shape(); gs2.moveTo(.5, 1.36); gs2.lineTo(.58, 1.415); gs2.lineTo(1.1, 1.0); gs2.lineTo(1.0, .98); gs2.lineTo(.5, 1.36);
+  const gs3 = new THREE.Shape(); gs3.moveTo(-1.86, 1.0); gs3.lineTo(-1.9, 1.07); gs3.lineTo(-1.45, 1.47); gs3.lineTo(-1.38, 1.4); gs3.lineTo(-1.86, 1.0);
+  const carG = group(xg(sh, 1.56, .14, glossy), xg(gs1, 1.86, 0, glass), xg(gs2, 1.5, .02, glass), xg(gs3, 1.5, .02, glass));
+  for (const [wx, wz] of [[-1.3, .78], [1.3, .78], [-1.3, -.78], [1.3, -.78]]) { const t = mesh(new THREE.CylinderGeometry(.36, .36, .3, 32), rubber, wx, .36, wz), h = mesh(new THREE.CylinderGeometry(.21, .21, .32, 24), chrome, wx, .36, wz); t.rotation.x = h.rotation.x = Math.PI / 2; carG.add(t, h) }
+  for (const z of [-.6, .6]) { carG.add(mesh(new THREE.BoxGeometry(.06, .14, .3), new THREE.MeshStandardMaterial({ color: '#fff6dc', emissive: '#fff0c8', emissiveIntensity: .3 }), 2.12, .68, z), mesh(new THREE.BoxGeometry(.06, .14, .26), new THREE.MeshPhysicalMaterial({ color: '#c0201a', roughness: .2, clearcoat: 1 }), -2.15, .82, z)) }
+  carG.add(mesh(new THREE.BoxGeometry(4.3, .14, 1.86), new THREE.MeshStandardMaterial({ color: '#2a2a2a', roughness: .6 }), 0, .32, 0));
+  put(carG, x + 1.2, 0, -2.6, -.4);
+}
+
+// ---------- B: wooden toys
+const beech = new THREE.MeshStandardMaterial({ color: '#e2c08e', bumpMap: tx('wood_bump.jpg', [.6, .6]), bumpScale: .5, roughness: .55 });
+const lacq = c => new THREE.MeshPhysicalMaterial({ color: c, roughness: .4, clearcoat: .7, clearcoatRoughness: .25, bumpMap: tx('wood_bump.jpg', [.5, .5]), bumpScale: .15 });
+function peg(c1, c2, hair, s = 1) {
+  const lathe = (pts, mat) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 40), mat);
+  const g = group(lathe([[0, 0], [.3, 0], [.33, .05], [.34, .52], [0, .52]], lacq(c1)), lathe([[0, .52], [.34, .52], [.31, .85], [.23, 1.0], [.16, 1.08], [0, 1.1]], lacq(c2)),
+    mesh(new THREE.SphereGeometry(.3, 40, 24), beech, 0, 1.36, 0),
+    mesh(new THREE.SphereGeometry(.312, 40, 20, 0, Math.PI * 2, 0, Math.PI * .45), lacq(hair), 0, 1.38, -.03),
+    mesh(new THREE.SphereGeometry(.028, 10, 8), lacq('#1d1712'), -.1, 1.38, .28), mesh(new THREE.SphereGeometry(.028, 10, 8), lacq('#1d1712'), .1, 1.38, .28));
+  g.children[3].rotation.x = -.35; g.scale.setScalar(s); return g;
+}
+{ const x = BAY.B;
+  [['#c0392b', '#f1e3c4', '#3b2a1e', -2.4, 1.8, .4, 1], ['#2f5d8a', '#e8b23a', '#d9a441', -1.2, 2.5, -.2, 1], ['#3c6e47', '#c0392b', '#1f1a16', -.2, 2.0, .3, .72],
+   ['#e9e1d0', '#2f5d8a', '#6b4a2e', 1.5, 2.6, -.5, 1], ['#8a3b6b', '#f1e3c4', '#3b2a1e', 2.6, 1.6, .6, 1]].forEach(([a, b, h, dx, dz, r, s]) => put(peg(a, b, h), x + dx, 0, dz, r, s * 1.08));
+  // lollipop and stacked-cone trees
+  put(group(mesh(new THREE.CylinderGeometry(.13, .16, 2.6, 24), beech, 0, 1.3, 0), mesh(new THREE.SphereGeometry(1.25, 48, 32), lacq('#5d8a3a'), 0, 3.4, 0)), x - 2.8, 0, -2.3);
+  put(group(mesh(new THREE.CylinderGeometry(.12, .14, 1.4, 24), beech, 0, .7, 0), ...[0, 1, 2].map(i => mesh(new THREE.ConeGeometry(1.1 - i * .25, 1.4, 40), lacq('#3f6b3a'), 0, 1.6 + i * .8, 0))), x - .9, 0, -2.9);
+  // wooden car: a lacquered rounded body, a natural cabin, fat wheels
+  const side = (w, h, r) => { const s = new THREE.Shape(); s.moveTo(-w / 2 + r, 0); s.lineTo(w / 2 - r, 0); s.quadraticCurveTo(w / 2, 0, w / 2, r); s.lineTo(w / 2, h - r); s.quadraticCurveTo(w / 2, h, w / 2 - r, h); s.lineTo(-w / 2 + r, h); s.quadraticCurveTo(-w / 2, h, -w / 2, h - r); s.lineTo(-w / 2, r); s.quadraticCurveTo(-w / 2, 0, -w / 2 + r, 0); return s };
+  const ext = (sh, d, mat, y) => { const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelSize: .1, bevelThickness: .1, bevelSegments: 4, curveSegments: 10 }); g.translate(0, 0, -d / 2); return mesh(g, mat, 0, y, 0) };
+  const cab = new THREE.Shape(); cab.moveTo(-1, 0); cab.lineTo(1.2, 0); cab.quadraticCurveTo(1, .8, .6, .8); cab.lineTo(-.7, .8); cab.quadraticCurveTo(-1, .8, -1, 0);
+  const wheel = (wx, wz) => { const w = mesh(new THREE.CylinderGeometry(.42, .42, .32, 32), beech, wx, .42, wz); w.rotation.x = Math.PI / 2; return w };
+  put(group(ext(side(4, .85, .35), 1.5, lacq('#c0392b'), .35), ext(cab, 1.3, beech, 1.2), wheel(-1.25, .95), wheel(1.25, .95), wheel(-1.25, -.95), wheel(1.25, -.95)), x + 1.4, 0, -2.4, -.4);
+}
+
+// ---------- C: needle felt
+const felt = (c, sheen = '#ffffff') => grain(new THREE.MeshPhysicalMaterial({ color: c, roughness: 1, sheen: 1, sheenRoughness: .8, sheenColor: new THREE.Color(c).lerp(new THREE.Color(sheen), .5) }), { f1: 55, f2: 140, amp: .7, col: .3 });
+function felty(top, legs, skin, hair, s = 1) {
+  const cap = (r, l, mat, x, y, z, rz = 0) => { const m = mesh(new THREE.CapsuleGeometry(r, l, 8, 20), mat, x, y, z); m.rotation.z = rz; return m };
+  const bod = mesh(new THREE.SphereGeometry(1, 32, 24), felt(top), 0, .98, 0); bod.scale.set(.3, .4, .24);
+  const g = group(cap(.11, .42, felt(legs), -.12, .33, 0), cap(.11, .42, felt(legs), .12, .33, 0), bod,
+    cap(.075, .42, felt(top), -.33, 1.0, 0, .18), cap(.075, .42, felt(top), .33, 1.0, 0, -.18),
+    mesh(new THREE.SphereGeometry(.27, 32, 24), felt(skin), 0, 1.5, 0), mesh(new THREE.SphereGeometry(.285, 32, 20, 0, Math.PI * 2, 0, Math.PI * .5), felt(hair), 0, 1.52, -.03),
+    mesh(new THREE.SphereGeometry(.03, 10, 8), felt('#1d1712'), -.09, 1.52, .255), mesh(new THREE.SphereGeometry(.03, 10, 8), felt('#1d1712'), .09, 1.52, .255));
+  g.children[6].rotation.x = -.3; g.scale.setScalar(s); return g;
+}
+{ const x = BAY.C;
+  [['#d9644a', '#3b4a6b', '#f0cfb4', '#4a3424', -2.4, 1.8, .4], ['#e8c25a', '#5b4636', '#d9a888', '#2a211b', -1.1, 2.6, -.3], ['#5d8fae', '#e9e1d0', '#f0cfb4', '#c99a4a', .2, 2.0, .2],
+   ['#7d9a5a', '#3a3a3a', '#b98466', '#1f1a16', 1.6, 2.6, -.5], ['#c97aa0', '#e9e1d0', '#f0cfb4', '#6b4a2e', 2.7, 1.5, .6]].forEach(([a, b, sk, h, dx, dz, r]) => put(felty(a, b, sk, h), x + dx, 0, dz, r));
+  // felt trees: a brown roll trunk under clumped green balls
+  const tree = (cs, sc) => group(mesh(new THREE.CapsuleGeometry(.16, 2.2, 8, 16), felt('#6b4f38'), 0, 1.2, 0), ...cs.map(([r, dx, dy, dz, c]) => mesh(new THREE.SphereGeometry(r, 32, 24), felt(c), dx, dy, dz)));
+  put(tree([[1.0, 0, 3.1, 0, '#6f9a4a'], [.75, .7, 2.7, .2, '#5f8a40'], [.7, -.65, 2.8, -.1, '#7aa652'], [.6, .1, 3.8, .1, '#86b05c']]), x - 2.6, 0, -2.3);
+  // felt car: a soft rounded body, a pale cabin, dark felt-ball wheels
+  const body = mesh(new THREE.CapsuleGeometry(.6, 2.6, 10, 24), felt('#3f7bb0'), 0, .8, 0); body.rotation.z = Math.PI / 2; body.scale.set(1, 1, 1.2);
+  const cabin = mesh(new THREE.SphereGeometry(1, 32, 20), felt('#e9e1d0'), -.2, 1.3, 0); cabin.scale.set(1.1, .55, .62);
+  const wh = (wx, wz) => mesh(new THREE.SphereGeometry(.38, 24, 16), felt('#2e2a28'), wx, .38, wz);
+  put(group(body, cabin, wh(-1.2, .55), wh(1.2, .55), wh(-1.2, -.55), wh(1.2, -.55)), x + 1.4, 0, -2.4, -.4);
+}
+
+// views: one close-up per style and all three from further back
+const V = { A: [BAY.A + 1.2, 5, 14, BAY.A + .2, 1.4, .4, 'A  Painted model-railway figures, foam-clump tree, die-cast car'],
+  B: [BAY.B + 1.2, 5, 14, BAY.B + .2, 1.4, .4, 'B  Wooden toys: peg dolls, lollipop trees, wooden car'],
+  C: [BAY.C + 1.2, 5, 14, BAY.C + .2, 1.4, .4, 'C  Needle felt'], all: [0, 22, 42, 0, 1, 0, 'All three from further back'] };
+const vb = document.getElementById('views'), cap = document.getElementById('cap');
+const go = k => { const [a, b, c, d, e, f, t] = V[k]; camera.position.set(a, b, c); controls.target.set(d, e, f); controls.update(); cap.textContent = t };
+for (const k of Object.keys(V)) { const b = document.createElement('button'); b.textContent = k === 'all' ? 'All' : k; b.onclick = () => go(k); vb.appendChild(b) }
+go(Q.get('v') || 'A');
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera) });
+window.__ready = true;
+</script>
+</body>
+</html>

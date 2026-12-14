@@ -37,6 +37,8 @@ import { loadMinis, placeMinis } from './minis.js';
 const Q = new URLSearchParams(location.search), t0 = performance.now();
 // miniatures (Kyle, 2026-12-14): people, cars, trees, cafés; only with ?minis while Kyle chooses a style (he found these too digital). Their places are noted while the town is built
 const MINIS = Q.has('lamp') && Q.has('minis'), MP = { cars: [], trees: [], chairs: [], pave: [] }, minisP = MINIS ? loadMinis() : null;
+const WOOD = Q.has('lamp') && !MINIS && !Q.has('nowood');   // wooden peg people and wooden toy cars among the paper cars (Kyle's pick, 2026-12-14); ?nowood for none
+let carN = 0;
 let stepN = 0; const tick = async () => { stepN++; document.querySelector('#bar i').style.width = Math.min(100, stepN / (Q.has('dio') ? 24 : 18) * 100) + '%'; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))) };   // the loading bar, and a breath between steps so the phone can tidy memory
 const { renderer, scene, camera, key } = stage({ shadowSize: 170 });
 // a big flat card whose corners have lifted a little as it dried (Kyle, 2026-12-14): the same card, made of a finer grid so it can bend
@@ -106,7 +108,7 @@ function tree(par, x, z, h = 7, r = 2.6, cols = ['#6f9a52', '#5f8a47']) {
   const top = card(disc(r * .8), cols[0], .05); top.rotation.x = -Math.PI / 2; top.position.y = h - r * .9; g.add(top);
 }
 function car(par, x, z, ry, col) {                                  // a toy car: a rounded side profile in card, glass, wheels
-  const g = new THREE.Group(); g.position.set(x, .06, z); g.rotation.y = ry; if (MINIS) MP.cars.push([par, x, z, ry]); else par.add(g);   // (the paper car is still cut, unused, so the town's random draws stay the same)
+  const g = new THREE.Group(); g.position.set(x, .06, z); g.rotation.y = ry; const wooden = WOOD && carN++ % 2 === 1; if (MINIS || wooden) MP.cars.push([par, x, z, ry]); else par.add(g);   // (the paper car is still cut, unused, so the town's random draws stay the same)
   const sh = new THREE.Shape(); sh.moveTo(-2.05, .35); sh.lineTo(-2.05, .85); sh.quadraticCurveTo(-2, 1.05, -1.6, 1.08); sh.lineTo(-1.05, 1.1); sh.quadraticCurveTo(-.7, 1.65, -.3, 1.66);
   sh.lineTo(.7, 1.66); sh.quadraticCurveTo(1.05, 1.62, 1.35, 1.12); sh.lineTo(1.85, 1.05); sh.quadraticCurveTo(2.08, 1, 2.08, .75); sh.lineTo(2.08, .35); sh.closePath();
   const body = card(sh, col, 1.7, 0); body.rotation.y = Math.PI / 2; body.position.x = .85; g.add(body);
@@ -293,6 +295,36 @@ if (LAMP && DIO) {
 // the sun's shadow box follows the view, so close views get crisp shadows; shadows are drawn again only when the view
 // has moved enough to need a new box: turning the model costs no shadow work
 renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; let sbox = null;
+if (WOOD) {   // ---------- wooden toys: peg people in light and dark wood, wooden cars where every other paper car was; own random numbers, so the town doesn't change
+  let sd = 23; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, V = new THREE.Vector3(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  const TL = new THREE.TextureLoader(), wtx = (f, rep, srgb) => { const t = TL.load('tex/' + f, () => window.__redraw && window.__redraw()); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); return t };
+  const WOODS = [new THREE.MeshStandardMaterial({ color: '#e2c08e', bumpMap: wtx('wood_bump.jpg', [.6, .6]), bumpScale: .5, roughness: .55 }),                                        // beech
+    new THREE.MeshStandardMaterial({ map: wtx('wood.jpg', [.5, .5], true), color: '#f0c79c', bumpMap: wtx('wood_bump.jpg', [.5, .5]), bumpScale: .4, roughness: .5 })];          // walnut
+  const merge = gs => { const out = new THREE.BufferGeometry(), A = { position: [], normal: [], uv: [] };
+    gs.forEach(g => { g = g.index ? g.toNonIndexed() : g; for (const k in A) A[k].push(...g.attributes[k].array) });
+    for (const k in A) out.setAttribute(k, new THREE.Float32BufferAttribute(A[k], k === 'uv' ? 2 : 3)); return out };
+  const PEG = { body: new THREE.LatheGeometry([[0, 0], [.3, 0], [.33, .05], [.34, .52], [.31, .85], [.23, 1.0], [.16, 1.08], [0, 1.1]].map(([r, y]) => new THREE.Vector2(r, y)), 24),
+    head: new THREE.SphereGeometry(.3, 24, 16).translate(0, 1.36, 0) };
+  const side = (w, h, r) => { const s = new THREE.Shape(); s.moveTo(-w / 2 + r, 0); s.lineTo(w / 2 - r, 0); s.quadraticCurveTo(w / 2, 0, w / 2, r); s.lineTo(w / 2, h - r); s.quadraticCurveTo(w / 2, h, w / 2 - r, h); s.lineTo(-w / 2 + r, h); s.quadraticCurveTo(-w / 2, h, -w / 2, h - r); s.lineTo(-w / 2, r); s.quadraticCurveTo(-w / 2, 0, -w / 2 + r, 0); return s };
+  const ext = (sh, d, y) => new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelSize: .1, bevelThickness: .1, bevelSegments: 3, curveSegments: 8 }).translate(0, y, -d / 2);
+  const cab = new THREE.Shape(); cab.moveTo(-1, 0); cab.lineTo(1.2, 0); cab.quadraticCurveTo(1, .8, .6, .8); cab.lineTo(-.7, .8); cab.quadraticCurveTo(-1, .8, -1, 0);
+  const CAR = { body: merge([ext(side(4, .85, .35), 1.5, .35)]), cab: merge([ext(cab, 1.3, 1.2)]),
+    wheels: merge([[-1.25, .95], [1.25, .95], [-1.25, -.95], [1.25, -.95]].map(([x, z]) => new THREE.CylinderGeometry(.42, .42, .32, 20).rotateX(Math.PI / 2).translate(x, .42, z))) };
+  const PL = [];   // [geometry, wood, x, y, z, ry, scale]
+  const person = (x, y, z) => { const s = (R() < .15 ? .72 : .95 + R() * .1), b = R() < .5 ? 0 : 1, h = R() < .7 ? b : 1 - b, ry = R() * 6.3;   // some two-tone: a head of the other wood
+    PL.push(['body', b, x, y, z, ry, s], ['head', h, x, y, z, ry, s]) };
+  MP.cars.forEach(([par, x, z, ry]) => { par.updateMatrixWorld(true); V.set(x, .06, z).applyMatrix4(par.matrixWorld); const b = R() < .5 ? 0 : 1, c = R() < .5 ? b : 1 - b;
+    PL.push(['body', b, V.x, V.y, V.z, ry + Math.PI / 2, 1, CAR], ['cab', c, V.x, V.y, V.z, ry + Math.PI / 2, 1, CAR], ['wheels', 1 - b, V.x, V.y, V.z, ry + Math.PI / 2, 1, CAR]) });
+  for (let i = 0; i < 60; i++) { const x = -XP + 3 + R() * (2 * XP - 6), z = z0 + 15.5 + R() * 9; person(x, .1, z); if (R() < .2) person(x + .8, .1, z + .3) }   // the Promenade
+  for (let i = 0; i < 22; i++) person(-XP + 4 + R() * (2 * XP - 8), .05, z0 + 29 + R() * 12);                                                     // the beach
+  MP.pave.forEach(([cx, cz, w, d]) => { for (let i = 0; i < 7; i++) { const sdn = Math.floor(R() * 4), t = (R() - .5) * ((sdn < 2 ? w : d) - 2), o = (sdn < 2 ? d : w) / 2 + SW * (.35 + R() * .4);   // pavements
+      const [x, z] = sdn === 0 ? [cx + t, cz - o] : sdn === 1 ? [cx + t, cz + o] : sdn === 2 ? [cx - o, cz + t] : [cx + o, cz + t]; person(x, .23, z) } });
+  const groups = new Map(); PL.forEach(e => { const k = (e[7] ? 'c' : 'p') + e[0] + e[1]; (groups.get(k) || groups.set(k, []).get(k)).push(e) });
+  const m4 = new THREE.Matrix4();
+  for (const list of groups.values()) { const [n, w, , , , , , set] = list[0], im = new THREE.InstancedMesh((set || PEG)[n], WOODS[w], list.length);
+    list.forEach(([, , x, y, z, ry, s], i) => { q.setFromAxisAngle(up, ry); m4.compose(V.set(x, y, z), q, new THREE.Vector3(s, s, s)); im.setMatrixAt(i, m4) });
+    im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im) }
+}
 if (MINIS) {   // ---------- the miniatures: placed with their own random numbers, so the town itself doesn't change
   const G = await minisP; let sd = 11; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(R() * a.length)];
   const PL = {}, add = (n, x, y, z, ry, s = 1) => (PL[n] ||= []).push([x, y, z, ry, s]), V = new THREE.Vector3();
@@ -379,6 +411,11 @@ if (DIO) { const vw = document.getElementById('views'); vw.hidden = false;
       ['Paper relief', 0, 3, .01, ...U(S.uSurfStr)], ['Paper colour spots', 0, .5, .005, ...U(S.uSurfMot)], ['Watercolour wash', 0, 3, .01, ...U(S.uWash)],
       ['Flecks', 0, 3, .01, ...U(S.uFleck)], ['Felt grass', 0, 1.5, .01, ...U(S.uFelt)]];
     const all = [];
+    // Kyle's settings from the phone (2026-12-14), the starting values until he changes them again
+    const KYLE = { 'Brightness': .55, 'Contrast': .91, 'Soft contrast (S-curve)': 1, 'Saturation': .8, 'Warm / cool': -.34, 'Green / magenta': 0, 'Lift the blacks': 0, 'Dark corners': .59,
+      'Blur (depth of field)': .054, 'Lamp': .33, 'Sharp light (long shadows)': 2.15, 'Back light (cool)': 3.15, 'Side fill (warm)': 1.55, 'Room light': .09, 'Shade in corners': .74,
+      'Shadow softness': 0, 'Paper relief': .65, 'Paper colour spots': .03, 'Watercolour wash': 1.46, 'Flecks': 1, 'Felt grass': .33 };
+    if (LAMP && !Q.has('oldlook')) SETS.forEach(([n, lo, , , , set]) => { if (lo !== undefined && KYLE[n] !== undefined) set(KYLE[n]) }); shadows();
     SETS.forEach(([n, lo, hi, st, get, set]) => { if (lo === undefined) { const h = document.createElement('h4'); h.textContent = n; pn.append(h); return }
       const r = document.createElement('div'); r.className = 'sl'; const t = document.createElement('span'), sl = document.createElement('input'), d = get();
       sl.type = 'range'; sl.min = lo; sl.max = hi; sl.step = st; sl.value = d;
