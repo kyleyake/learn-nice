@@ -233,7 +233,7 @@ if (LAMP) {
   // one big soft lamp low at the front left rakes across the façades, a weak warm room light keeps the shade readable,
   // a cool light from behind outlines roofs and edges; filmic tone mapping rolls the pale walls off instead of clipping them
   bounce.intensity = 0; scene.environmentIntensity = .12;
-  scene.children.filter(o => o.isHemisphereLight).forEach(h => { h.intensity = .3; h.color.set('#a89880'); h.groundColor.set('#1e1610') });
+  scene.children.filter(o => o.isHemisphereLight).forEach(h => { h.intensity = .24; h.color.set('#a89880'); h.groundColor.set('#1e1610') });
   scene.background = new THREE.Color('#0a0705'); scene.fog = null;
   scene.traverse(o => { if (o.userData.table) o.visible = false });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .7;
@@ -243,7 +243,7 @@ if (LAMP) {
   // (Kyle: still flat close up) small things need their own shadows: balconies, fins, cornices, window recesses. One shadow map
   // over the whole table can't draw them, so the lamp's direction also drives the sun light whose shadow box follows the view
   // (sharp, fine shadows at any zoom); the spotlight adds the falloff and the lampshade pattern, with only broad soft shadows of its own
-  key.color.set('#ffe6c4'); key.intensity = 2.6; kOff.copy(LP).sub(LT).normalize(); key.shadow.radius = 4; key.shadow.normalBias = .04; key.shadow.bias = -.0003;
+  key.color.set('#ffe6c4'); key.intensity = 2.6; kOff.set(-200, 135, 95).normalize();   /* lower than the spotlight: long shadows across the streets, so the model reads in depth from afar (Kyle) */ key.shadow.radius = 4; key.shadow.normalBias = .04; key.shadow.bias = -.0003;
   const lamp = new THREE.SpotLight('#ffe6c4', 2.9 * LD * LD, 0, 1.05, .9, 2); lamp.position.copy(LP); lamp.target.position.copy(LT); lamp.castShadow = true;
   lamp.map = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
     g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512);

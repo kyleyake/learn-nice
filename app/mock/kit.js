@@ -96,5 +96,6 @@ export async function polish(renderer, scene, camera, opt = {}) {
           vec2 d = (vUv - vec2(.5, .52)) * vec2(1., 1.25); c *= mix(.45, 1., smoothstep(.95, .3, length(d))); gl_FragColor = vec4(c, 1.); }` }));
   }
   addEventListener('resize', () => comp.setSize(innerWidth, innerHeight));
-  return (target) => { if (bokeh && target) { const d = camera.position.distanceTo(target); bokeh.uniforms.focus.value = d; bokeh.uniforms.aperture.value = opt.dof / d * Math.min(1, Math.max(.12, 70 / d)) /* less blur as you pull back */ } comp.render() };
+  return (target) => { if (opt.grade && ao && target) ao.updateGtaoMaterial({ radius: Math.min(6, Math.max(1.8, camera.position.distanceTo(target) * .02)) });   /* lamp: the darkening between buildings grows as you pull back, so it still shows from afar */
+    if (bokeh && target) { const d = camera.position.distanceTo(target); bokeh.uniforms.focus.value = d; bokeh.uniforms.aperture.value = opt.dof / d * Math.min(1, Math.max(.12, 70 / d)) /* less blur as you pull back */ } comp.render() };
 }
