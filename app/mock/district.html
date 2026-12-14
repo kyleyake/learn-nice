@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Paper district</title>
+<style>
+html,body{margin:0;height:100%;background:#efe6d6;overflow:hidden}
+canvas{display:block;touch-action:none}
+#note{position:fixed;left:12px;right:12px;bottom:14px;font:13px/1.35 Georgia,serif;color:#5a4630;text-align:center;pointer-events:none;text-shadow:0 0 6px #efe6d6}
+</style>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+</head>
+<body>
+<div id="note">A made-up corner of Nice in card, to judge the whole look. Drag to turn, pinch to zoom.</div>
+<script type="module">
+// A made-up district of Nice at true scale, built from the catalog (buildings.js) with paper streets, trees, a park and
+// the Promenade, to judge how the buildings look together from the map's usual height (Kyle, 2026-12-14: "I can't tell
+// if they're together on the map, if the map will look sad, faded and gray? Also we would need to model the roads,
+// plants and parks"). Each block is baked into a few big meshes, as the map will need.
+import { THREE, T, rnd, jit, card, rect, hole, disc, scallops, put, face, edge, stage } from './kit.js';
+import { building, TYPES, bake, palm } from './buildings.js';
+import { OrbitControls } from './OrbitControls.js';
+
+const Q = new URLSearchParams(location.search), t0 = performance.now();
+const { renderer, scene, camera, key } = stage({ shadowSize: 170 });
+const flat = (par, x, z, w, d, col, y, t = .06, wob = .2) => { const m = card(rect(0, 0, w, d), col, t, wob); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z + d); par.add(m); return m };
+
+// ---------- the ground: asphalt everywhere, blocks laid on it as pavements with kerbs
+const B = 44, ST = 14, P = B + ST, cols = [-P, 0, P], rows = [-P, 0, P];
+const city = new THREE.Group(); scene.add(city);
+flat(city, -130, -120, 260, 220, '#7f8189', 0, .05, .1);                               // asphalt, a little blue so the buildings stand out
+// lane markings: dashed centre lines and zebra crossings
+[-P / 2, P / 2].forEach(c => { for (let s = -118; s < 84; s += 6) { if (Math.abs(((s + 3) - P / 2 + 400) % P - P / 2) < 12 && Math.abs(s + 3) < 100) continue; flat(city, c - .1, s, .2, 3, '#f4f1ea', .07, .01); flat(city, s, c - .1, 3, .2, '#f4f1ea', .07, .01) } });
+[-P / 2, P / 2].forEach(cx => [-P / 2, P / 2].forEach(cz => [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(([dx, dz]) => {
+  for (let i = -5; i <= 5; i++) { const ox = cx + dx * 10.5, oz = cz + dz * 10.5; if (dx) flat(city, ox - 1.2, oz + i * 1.1 - .3, 2.4, .55, '#f4f1ea', .07, .01); else flat(city, ox + i * 1.1 - .3, oz - 1.2, .55, 2.4, '#f4f1ea', .07, .01) } })));
+function pavement(cx, cz, w, d) {
+  flat(city, cx - w / 2 - 4, cz - d / 2 - 4, w + 8, d + 8, '#e4cfb2', .16, .16);
+  [[0, -1], [0, 1], [1, 0], [-1, 0]].forEach(([dx, dz]) => { const L = (dx ? d : w) + 8.3, k = card(rect(-L / 2, 0, L, .17), '#e9e1d2', .22); k.position.set(cx + dx * (w / 2 + 4.1), 0, cz + dz * (d / 2 + 4.1)); k.rotation.y = dx ? Math.PI / 2 : 0; city.add(k) });
+}
+
+// ---------- trees: a plane tree is two crossed cards, a trunk and a lumpy crown
+function tree(par, x, z, h = 7, r = 2.6, cols = ['#6f9a52', '#5f8a47']) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rnd() * 3; par.add(g);
+  const crown = new THREE.Shape(), n = 14; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, rr = r * (.85 + .15 * Math.sin(i * 2.7 + x)); i ? crown.lineTo(Math.cos(a) * rr, h - r * .9 + Math.sin(a) * rr * .85) : crown.moveTo(Math.cos(a) * rr, h - r * .9 + Math.sin(a) * rr * .85) }
+  const trunk = new THREE.Shape(); trunk.moveTo(-.18, 0); trunk.lineTo(.18, 0); trunk.lineTo(.12, h - r); trunk.lineTo(.5, h - r * .6); trunk.lineTo(-.5, h - r * .6); trunk.lineTo(-.12, h - r); trunk.closePath();
+  [0, Math.PI / 2].forEach((a, i) => { const s = new THREE.Group(); s.rotation.y = a; g.add(s); put(s, card(trunk, '#9a8466', .06)); put(s, card(crown, cols[i], .06), 0, 0, .05 * (i ? -1 : 1)) });
+  const top = card(disc(r * .8), cols[0], .05); top.rotation.x = -Math.PI / 2; top.position.y = h - r * .9; g.add(top);
+}
+function car(par, x, z, ry, col) {
+  const g = new THREE.Group(); g.position.set(x, .06, z); g.rotation.y = ry; par.add(g);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(1.8, .8, 4.1), face(col)); b.position.y = .55; const c = new THREE.Mesh(new THREE.BoxGeometry(1.6, .65, 2.1), face('#3e4650')); c.position.set(0, 1.25, -.2);
+  [b, c].forEach(m => { m.castShadow = m.receiveShadow = true; g.add(m) });
+}
+
+// ---------- blocks: rows of catalog buildings along each edge, facing the street; corners turn
+const pick = (t, i) => TYPES[t].vars[i % TYPES[t].vars.length];
+function fit(spec, w, d, sides) { const per = spec.w / spec.bays; return { ...spec, w, d, bays: Math.max(1, Math.round(w / per)), sbays: Math.max(1, Math.round(d / per)), sides, after: spec.palmless ? null : spec.after } }
+function row(par, L, ry, list, D = 11) {                // list: [type, variant, width]; laid from left to right along the edge
+  const g = new THREE.Group(); g.rotation.y = ry; par.add(g); let x = -L / 2;
+  list.forEach(([t, v, w], i) => { const s = fit(pick(t, v), w, D, [1, i === list.length - 1 ? 1 : 0, 0, i === 0 ? 1 : 0]); const b = building(s); b.position.set(x + w / 2, 0, B / 2 - D / 2); g.add(b); x += w });
+}
+function block(cx, cz, sides) {                          // sides: south, east, north, west lists
+  pavement(cx, cz, B, B);
+  const g = new THREE.Group(); g.position.set(cx, .16, cz);
+  const yard = card(rect(-B / 2 + 10, -B / 2 + 10, B - 20, B - 20), '#9cc47a', .05); yard.rotation.x = -Math.PI / 2; g.add(yard);
+  [[B, 0, sides[0]], [B - 22, Math.PI / 2, sides[1]], [B, Math.PI, sides[2]], [B - 22, -Math.PI / 2, sides[3]]].forEach(([L, ry, list]) => list && row(g, L, ry, list));
+  const baked = bake(g); baked.position.copy(g.position); city.add(baked);
+  for (let k = 0; k < 4; k++) tree(city, cx - 7 + (k % 2) * 14, cz - 7 + (k >> 1) * 14, 6 + k, 2.6, k % 2 ? ['#7aa35a', '#6a9150'] : ['#5f8f4f', '#557f46']);    // a garden in the courtyard
+}
+const W7 = (t, v, n) => Array.from({ length: n }, (_, i) => [t, v + i, B / n]);
+// north-west: old town; north: Belle Époque; north-east: plain blocks and a chapel; west: arcades; east: Art Deco and modern
+block(cols[0], rows[0], [W7('vieux', 0, 6), [['vieux', 1, 8], ['popular', 0, 8], ['vieux', 2, 8]], W7('vieux', 2, 6), [['terrace', 0, 12], ['vieux', 3, 10]]]);
+block(cols[1], rows[0], [[['belle', 0, 14], ['belle', 1, 14], ['corner', 0, 16]], [['belle', 2, 22]], [['belle', 3, 15], ['belle', 0, 14], ['belle', 1, 15]], [['popular', 1, 22]]]);
+block(cols[2], rows[0], [[['popular', 2, 10], ['chapel', 0, 12], ['popular', 0, 11], ['popular', 3, 11]], [['popular', 1, 22]], W7('popular', 0, 4), [['shed', 1, 22]]]);
+block(cols[0], rows[1], [[['sarde', 3, 22], ['sarde', 3, 22]], [['sarde', 0, 22]], [['sarde', 1, 22], ['sarde', 2, 22]], [['public', 0, 22]]]);
+block(cols[2], rows[1], [[['deco', 0, 11], ['modern', 0, 22], ['deco', 2, 11]], [['deco', 1, 22]], [['modern', 1, 22], ['deco', 3, 22]], [['contemporary', 0, 22]]]);
+// the sea front: palace hotels, a rounded corner, an Art Deco block
+block(cols[0], rows[2], [[['palace', 0, 22], ['palace', 2, 22]], [['corner', 3, 22]], [['popular', 3, 22], ['vieux', 0, 22]], [['belle', 1, 22]]]);
+block(cols[1], rows[2], [[['palace', 1, 26], ['deco', 0, 18]], [['belle', 0, 22]], [['modern', 2, 22], ['popular', 2, 22]], [['tower', 1, 22]]]);
+block(cols[2], rows[2], [[['corner', 1, 14], ['palace', 3, 30]], [['modern', 3, 22]], [['contemporary', 2, 22], ['belle', 3, 22]], [['popular', 0, 22]]]);
+
+// ---------- the park: lawns, gravel paths, a fountain, a bandstand, flower beds, benches, trees
+{ const cx = cols[1], cz = rows[1]; pavement(cx, cz, B, B); const g = new THREE.Group(); g.position.set(cx, .16, cz); city.add(g);
+  flat(g, -B / 2, -B / 2, B, B, '#e6dcc6', 0, .04);                                                        // gravel
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const q = card(rect(0, 0, 17, 17), '#8fbf6a', .08); q.rotation.x = -Math.PI / 2; q.position.set(sx > 0 ? 3.5 : -20.5, .08, sz > 0 ? 20.5 : -3.5); g.add(q);
+    const bed = card(disc(2.6), '#d9564a', .1); bed.rotation.x = -Math.PI / 2; bed.position.set(sx * 12, .16, sz * 12); g.add(bed); const bed2 = card(disc(1.6), '#f0c445', .1); bed2.rotation.x = -Math.PI / 2; bed2.position.set(sx * 12, .24, sz * 12); g.add(bed2);
+    [[3, 19], [19, 3], [19, 19]].forEach(([a, b]) => tree(g, sx * a, sz * b, 8 + rnd() * 2, 3)) });
+  const fo = new THREE.Group(); g.add(fo);
+  [[5, .5, '#e9e1d2'], [4.6, .45, '#6fb3d8'], [1.2, 1.6, '#e9e1d2'], [1.6, .2, '#e9e1d2'], [.9, .3, '#6fb3d8']].forEach(([r, h, c], i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 24), face(c)); m.position.y = [.25, .3, .8, 1.7, 1.9][i]; m.castShadow = m.receiveShadow = true; fo.add(m) });
+  const ks = new THREE.Group(); ks.position.set(-12, 0, 12); g.add(ks);                                       // bandstand
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.6, .8, 8), face('#e9e1d2')); base.position.y = .4; ks.add(base);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, p = new THREE.Mesh(new THREE.BoxGeometry(.18, 3, .18), face('#2e5a45')); p.position.set(Math.cos(a) * 3, 2.3, Math.sin(a) * 3); p.castShadow = true; ks.add(p) }
+  const rf = new THREE.Mesh(new THREE.ConeGeometry(4, 1.6, 8), face('#2e5a45')); rf.position.y = 4.6; rf.castShadow = true; ks.add(rf); ks.children.forEach(c => c.receiveShadow = true);
+  for (let i = 0; i < 8; i++) { const b = new THREE.Group(); const a = i / 8 * Math.PI * 2 + .4; b.position.set(Math.cos(a) * 8, 0, Math.sin(a) * 8); b.rotation.y = -a + Math.PI / 2; g.add(b); put(b, card(rect(-.9, .45, 1.8, .1), '#3f6b4a', .45), 0, 0, .3); put(b, card(rect(-.9, .6, 1.8, .45), '#3f6b4a', .05), 0, 0, -.1) }
+}
+// plane trees along the cross streets, cars parked and driving
+for (let x = -128; x < 128; x += 9) { if (Math.abs(((x + 400) % P) - P / 2) < 9) continue; [-P / 2, P / 2].forEach(c => { tree(city, x, c - 5.6, 7.5, 2.6); tree(city, x, c + 5.6, 7.5, 2.6) }) }
+for (let z = -118; z < 80; z += 9) { if (Math.abs(((z + 400) % P) - P / 2) < 9) continue; [-P / 2, P / 2].forEach(c => { tree(city, c - 5.6, z, 7, 2.4, ['#7aa35a', '#6a9150']); tree(city, c + 5.6, z, 7, 2.4, ['#7aa35a', '#6a9150']) }) }
+const CARS = ['#c8282e', '#f4f1ea', '#2f5d7c', '#e0a73a', '#3e4650', '#7fa6c4', '#f4f1ea'];
+for (let i = 0; i < 22; i++) { const vert = i % 2, lane = (rnd() < .5 ? -1 : 1) * 3.2, s = -110 + rnd() * 180, c = [-P / 2, P / 2][i % 4 < 2 ? 0 : 1]; if (vert) car(city, c + lane, s, lane > 0 ? 0 : Math.PI, CARS[i % CARS.length]); else car(city, s, c + lane, lane > 0 ? Math.PI / 2 : -Math.PI / 2, CARS[i % CARS.length]) }
+
+// ---------- the Promenade: road, a pink walk with white rail, palms and the blue chairs, the pebble beach, the sea
+const z0 = P + B / 2 + 4;
+flat(city, -130, z0 + 14, 260, 12, '#c9b3ab', .1, .1);                                                       // the walk
+put(city, card(rect(-130, 0, 260, .12), '#ffffff', .12), 0, .95, z0 + 26.1); for (let x = -129; x < 130; x += 2.5) put(city, card(rect(x, .1, .12, .9), '#ffffff', .12), 0, 0, z0 + 26.1);
+for (let x = -124; x < 128; x += 14) palm(city, x, z0 + 14.8, 8 + rnd() * 3);
+for (let x = -122; x < 126; x += 4.2) { if (rnd() < .35) continue; const ch = new THREE.Group(); ch.position.set(x + jit(.6), .1, z0 + 23.5 + jit(.8)); ch.rotation.y = Math.PI + jit(.5); city.add(ch);
+  put(ch, card(rect(-.3, .42, .6, .06), '#2f6fb3', .55), 0, 0, .3); const bk = card(rect(-.3, .45, .6, .7), '#2f6fb3', .04); bk.rotation.x = -.35; put(ch, bk, 0, 0, -.25); [-1, 1].forEach(sd => { const l = card(rect(-.02, 0, .05, .45), '#2f6fb3', .55); put(ch, l, sd * .28, 0, .3) }) }
+flat(city, -130, z0 + 26.2, 260, 18, '#ddd6ca', .04, .06);                                                   // pebbles
+for (let i = 0; i < 400; i++) { const p = card(disc(.15 + rnd() * .2), ['#cfc7b9', '#e8e2d7', '#bdb5a7'][i % 3], .03, .1); p.rotation.x = -Math.PI / 2; p.position.set(-128 + rnd() * 256, .1, z0 + 27 + rnd() * 16); city.add(p) }
+flat(city, -130, z0 + 44, 260, 120, '#3f8cc4', .02, .05);                                                    // the sea
+for (let k = 0; k < 5; k++) { const L = 260, sc = card(scallops(L, .6, .9), ['#e9f3f8', '#9fcbe6', '#7fb6dc', '#5fa2d2', '#4f97c9'][k], .02, .3); sc.rotation.x = -Math.PI / 2; sc.position.set(-130, .04 + k * .005, z0 + 44.4 + k * 2.2); city.add(sc) }
+const board = new THREE.Mesh(new THREE.BoxGeometry(600, .1, 600), face('#ebe2d1')); board.position.y = -.08; board.receiveShadow = true; scene.add(board);
+
+// ---------- light and view
+const bounce = new THREE.DirectionalLight('#ffd7a8', .35); bounce.position.set(60, 20, 80); scene.add(bounce);
+key.position.set(-110, 170, 120); key.target.position.set(0, 0, 10); key.shadow.camera.far = 600; key.shadow.camera.updateProjectionMatrix();
+const controls = new OrbitControls(camera, renderer.domElement);
+const v = (Q.get('v') || '70,210,250').split(',').map(Number), tg = (Q.get('tg') || '0,0,15').split(',').map(Number);
+camera.far = 3000; camera.updateProjectionMatrix();
+controls.target.set(...tg); controls.enableDamping = true; controls.maxPolarAngle = 1.5; controls.minDistance = 5; controls.maxDistance = 900;
+camera.position.set(...v); controls.update();
+let meshes = 0; scene.traverse(o => o.isMesh && meshes++);
+console.log('built in', Math.round(performance.now() - t0), 'ms,', meshes, 'meshes');
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera) });
+window.__ready = true;
+</script>
+</body>
+</html>

@@ -400,3 +400,26 @@ H4('public', { w: 18, d: 12, G: 4.4, F: 3.8, n: 2, bays: 7, sbays: 4, ww: 1.2, w
   { wall: '#e9bfa8', trim: '#fbeee4' },
 ], { gap: 4, label: 'Public building (school, post office)', street: 'RUE GIOFFREDO', where: 'schools, post offices, mairies annexes, barracks, across the city' });
 export const ORDER = ['vieux', 'sarde', 'popular', 'belle', 'corner', 'palace', 'deco', 'modern', 'tower', 'contemporary', 'villa', 'pavillon', 'terrace', 'shed', 'public', 'chapel'];
+
+// bake a group of card models into one mesh per material: every piece keeps its place, the iPhone draws a few big meshes
+export function bake(root) {
+  root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), buckets = new Map(), m4 = new THREE.Matrix4(), nm = new THREE.Matrix3();
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry; m4.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m4);
+    const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, mats = Array.isArray(o.material) ? o.material : [o.material];
+    const groups = g.groups.length ? g.groups : [{ start: 0, count: P.count, materialIndex: 0 }], v = new THREE.Vector3();
+    groups.forEach(gr => {
+      const mat = mats[gr.materialIndex] || mats[0]; let b = buckets.get(mat); if (!b) buckets.set(mat, b = { p: [], n: [], u: [] });
+      for (let i = gr.start; i < gr.start + gr.count; i++) {
+        v.fromBufferAttribute(P, i).applyMatrix4(m4); b.p.push(v.x, v.y, v.z);
+        if (N) { v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); b.n.push(v.x, v.y, v.z) } else b.n.push(0, 1, 0);
+        if (U) b.u.push(U.getX(i), U.getY(i)); else b.u.push(0, 0);
+      }
+    });
+  });
+  const out = new THREE.Group();
+  buckets.forEach((b, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2));
+    const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; out.add(m) });
+  return out;
+}
