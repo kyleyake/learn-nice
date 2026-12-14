@@ -36,5 +36,5 @@ export function applySurface(root, tex, { scale = .16, strength = 1, mottle = .1
 // the table: real wood grain (three.js example parquet, tinted to dark oak), its height map as bump, its roughness map
 export function woodTable(mesh, repeat = [2, 3]) {
   const L = new THREE.TextureLoader(), tx = (f, srgb) => { const t = L.load('tex/' + f); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); t.anisotropy = 8; return t };
-  mesh.material = new THREE.MeshStandardMaterial({ map: tx('wood.jpg', true), color: '#6a4630', bumpMap: tx('wood_bump.jpg'), bumpScale: 3, roughnessMap: tx('wood_rough.jpg'), roughness: 1, metalness: 0, envMapIntensity: 0 });
+  mesh.material = new THREE.MeshStandardMaterial({ map: tx('wood.jpg', true), color: '#5c4a3a', bumpMap: tx('wood_bump.jpg'), bumpScale: 3, roughnessMap: tx('wood_rough.jpg'), roughness: 1, metalness: 0, envMapIntensity: 0 });
 }

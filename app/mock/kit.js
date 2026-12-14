@@ -87,7 +87,18 @@ export async function polish(renderer, scene, camera, opt = {}) {
   comp.addPass(ao);
   let bokeh = null;                                                // ?dio: depth of field focused on what you look at, like a macro photo of a model
   if (opt.dof) { const { BokehPass } = await import('./addons/postprocessing/BokehPass.js'); bokeh = new BokehPass(scene, camera, { focus: 100, aperture: .0001, maxblur: .006 }); // the blur reads the depth the shading pass already drew, instead of drawing the whole city again for it
-    bokeh.materialBokeh.defines.DEPTH_PACKING = 0; bokeh.materialBokeh.needsUpdate = true; bokeh.uniforms.tDepth.value = ao.normalRenderTarget.depthTexture;
+    bokeh.materialBokeh.defines.DEPTH_PACKING = 0;
+    // autofocus (Kyle: what I look at is blurry): focus on the nearest surface around the middle of the screen, read from the
+    // depth right here on the GPU, not on the orbit point (often the ground behind the buildings facing you); falls back to it on empty sky.
+    // The blur also eases off as that distance grows, so the whole model stays readable from afar
+    bokeh.materialBokeh.fragmentShader = bokeh.materialBokeh.fragmentShader.replace('float factor = ( focus + viewZ );', `
+      float fz = 1e9;
+      for (int i = 0; i < 9; i++) { vec2 o = vec2(float(i % 3) - 1., float(i / 3) - 1.) * vec2(.12, .08);
+        float d = getDepth(vec2(.5, .48) + o); if (d < .9999) fz = min(fz, -getViewZ(d)); }
+      float F = fz < 1e8 ? fz : focus;
+      float ap = aperture / F * clamp(70. / F, .12, 1.);
+      float factor = ( F + viewZ ) * ap / max(aperture, 1e-6);`);
+    bokeh.materialBokeh.needsUpdate = true; bokeh.uniforms.tDepth.value = ao.normalRenderTarget.depthTexture;
     bokeh.render = function (renderer, writeBuffer, readBuffer) { this.uniforms.tColor.value = readBuffer.texture; this.uniforms.nearClip.value = this.camera.near; this.uniforms.farClip.value = this.camera.far;
       renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); if (!this.renderToScreen) renderer.clear(); this.fsQuad.render(renderer) };
     comp.addPass(bokeh) }
@@ -102,5 +113,5 @@ export async function polish(renderer, scene, camera, opt = {}) {
   }
   addEventListener('resize', () => comp.setSize(innerWidth, innerHeight));
   return (target) => { if (opt.grade && ao && target) ao.updateGtaoMaterial({ radius: Math.min(6, Math.max(1.8, camera.position.distanceTo(target) * .02)) });   /* lamp: the darkening between buildings grows as you pull back, so it still shows from afar */
-    if (bokeh && target) { const d = camera.position.distanceTo(target); bokeh.uniforms.focus.value = d; bokeh.uniforms.aperture.value = opt.dof / d * Math.min(1, Math.max(.12, 70 / d)) /* less blur as you pull back */ } comp.render() };
+    if (bokeh && target) { const d = camera.position.distanceTo(target); bokeh.uniforms.focus.value = d; bokeh.uniforms.aperture.value = opt.dof /* scaled in the shader by the focus distance */ } comp.render() };
 }

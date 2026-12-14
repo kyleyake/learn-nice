@@ -232,7 +232,7 @@ console.log('built in', Math.round(performance.now() - t0), 'ms,', meshes, 'mesh
 const draw = await polish(renderer, scene, camera, { dof: DIO && !Q.has('nodof') ? (Q.has('lamp') ? .05 : .02) : 0, grade: Q.has('lamp') });
 const kOff = key.position.clone().sub(key.target.position).normalize();
 // ?lamp (Kyle, 2026-12-14): the model on a table in a dark room, lit by one lamp above it
-const LAMP = Q.has('lamp'), TEX = new Set((Q.get('tex') || '').split(','));
+const LAMP = Q.has('lamp'), TEX = new Set((Q.get('tex') || (Q.has('lamp') ? 'paper,wood' : '')).split(','));   // Kyle chose fine paper and dark oak (2026-12-14); ?tex=none for smooth
 if (LAMP) {
   // (Kyle, 2026-12-14: moody but clear; every view should show the shapes: lit faces, shaded faces, soft shadows, nothing blown out)
   // one big soft lamp low at the front left rakes across the façades, a weak warm room light keeps the shade readable,
@@ -280,7 +280,7 @@ if (LAMP && DIO) {
 // has moved enough to need a new box: turning the model costs no shadow work
 renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; let sbox = null;
 // ?tex=paper,paint,wood (Kyle, 2026-12-14): surface texture on the cards and real grain on the table; tries before the whole district
-if (TEX.has('paper') || TEX.has('paint')) applySurface(scene, surfaceTexture(TEX), { scale: +(Q.get('ts') || .16), strength: +(Q.get('tstr') || 1), mottle: +(Q.get('tmot') || (TEX.has('paint') ? .14 : .08)) });
+if (TEX.has('paper') || TEX.has('paint')) applySurface(scene, surfaceTexture(TEX), { scale: +(Q.get('ts') || (TEX.has('paint') ? .16 : .3)), strength: +(Q.get('tstr') || (TEX.has('paint') ? 1 : .65)), mottle: +(Q.get('tmot') || (TEX.has('paint') ? .14 : .08)) });
 function sun() {
   const r0 = Math.max(25, Math.min(170, camera.position.distanceTo(controls.target) * .9)), t = controls.target;
   if (sbox && Math.abs(Math.log(r0 * 1.1 / sbox.r)) < .18 && Math.hypot(t.x - sbox.x, t.z - sbox.z) < sbox.r * .2 && Math.abs(t.y - sbox.y) < sbox.r * .2) return;
