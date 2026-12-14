@@ -83,9 +83,14 @@ export async function polish(renderer, scene, camera, opt = {}) {
   const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio(), { samples: 4, type: THREE.HalfFloatType }));   // keep antialiasing through the passes
   comp.addPass(new RenderPass(scene, camera));
   const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: .9, distanceExponent: 1.5, thickness: 1.2, scale: 1, samples: 16 }); ao.updatePdMaterial({ radius: 8, rings: 3, samples: 16 }); ao.blendIntensity = .85; if (opt.grade) { ao.updateGtaoMaterial({ radius: 1.8, distanceExponent: 1.5, thickness: 2, scale: 1.2, samples: 16 }); ao.blendIntensity = 1 }   /* lamp: deeper darkening in recesses and corners, so faces in shade still show their shape */   // gentler, smoother: no speckled black lines in thin joints
+  if (PHONE) { const ss = ao.setSize.bind(ao); ao.setSize = (w, h) => ss(Math.ceil(w / 2), Math.ceil(h / 2)) }   // half-size shading pass on the phone (it's soft anyway)
   comp.addPass(ao);
   let bokeh = null;                                                // ?dio: depth of field focused on what you look at, like a macro photo of a model
-  if (opt.dof) { const { BokehPass } = await import('./addons/postprocessing/BokehPass.js'); bokeh = new BokehPass(scene, camera, { focus: 100, aperture: .0001, maxblur: .006 }); comp.addPass(bokeh) }
+  if (opt.dof) { const { BokehPass } = await import('./addons/postprocessing/BokehPass.js'); bokeh = new BokehPass(scene, camera, { focus: 100, aperture: .0001, maxblur: .006 }); // the blur reads the depth the shading pass already drew, instead of drawing the whole city again for it
+    bokeh.materialBokeh.defines.DEPTH_PACKING = 0; bokeh.materialBokeh.needsUpdate = true; bokeh.uniforms.tDepth.value = ao.normalRenderTarget.depthTexture;
+    bokeh.render = function (renderer, writeBuffer, readBuffer) { this.uniforms.tColor.value = readBuffer.texture; this.uniforms.nearClip.value = this.camera.near; this.uniforms.farClip.value = this.camera.far;
+      renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); if (!this.renderToScreen) renderer.clear(); this.fsQuad.render(renderer) };
+    comp.addPass(bokeh) }
   comp.addPass(new OutputPass());
   if (opt.grade) {                                                 // ?lamp: a model photographed under one lamp: warm, a little muted, contrast, the corners falling to black
     const { ShaderPass } = await import('./addons/postprocessing/ShaderPass.js');

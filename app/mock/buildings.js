@@ -567,6 +567,12 @@ H4('public', { w: 18, d: 12, G: 4.4, F: 3.8, n: 2, bays: 7, sbays: 4, ww: 1.2, w
 export const ORDER = ['vieux', 'sarde', 'popular', 'belle', 'corner', 'palace', 'deco', 'modern', 'tower', 'contemporary', 'villa', 'pavillon', 'terrace', 'shed', 'public', 'chapel'];
 
 // bake a group of card models into one mesh per material: every piece keeps its place, the iPhone draws a few big meshes
+// move n vertices (positions and normals) by a matrix straight in the arrays: several times faster than three's per-vertex helpers
+function xform(p, q, m4, nm, P, N, k, n) { const e = m4.elements, f = nm.elements;
+  for (let i = 0, j = k * 3; i < n * 3; i += 3, j += 3) { const x = p[i], y = p[i + 1], z = p[i + 2];
+    P[j] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[j + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[j + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+    const a = q[i], b = q[i + 1], c = q[i + 2]; let nx = f[0] * a + f[3] * b + f[6] * c, ny = f[1] * a + f[4] * b + f[7] * c, nz = f[2] * a + f[5] * b + f[8] * c;
+    const l = Math.hypot(nx, ny, nz) || 1; N[j] = nx / l; N[j + 1] = ny / l; N[j + 2] = nz / l } }
 export function bake(root) {                                     // merge every mesh under root into one mesh per material, in typed arrays
   root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), m4 = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3(), items = [], size = new Map();
   root.traverse(o => { if (!o.isMesh) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, mats = Array.isArray(o.material) ? o.material : [o.material];
@@ -574,6 +580,8 @@ export function bake(root) {                                     // merge every 
     groups.forEach(gr => { const mat = mats[gr.materialIndex] || mats[0]; size.set(mat, (size.get(mat) || 0) + gr.count); items.push([o, g, gr, mat]) }) });
   const buf = new Map(); size.forEach((n, mat) => buf.set(mat, { p: new Float32Array(n * 3), n: new Float32Array(n * 3), u: mat.map ? new Float32Array(n * 2) : null, k: 0 }));
   items.forEach(([o, g, gr, mat]) => { m4.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m4); const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, b = buf.get(mat);
+    if (N && !P.isInterleavedBufferAttribute && !N.isInterleavedBufferAttribute) { xform(P.array.subarray(gr.start * 3), N.array.subarray(gr.start * 3), m4, nm, b.p, b.n, b.k, gr.count);
+      if (b.u && U) b.u.set(U.array.subarray(gr.start * 2, (gr.start + gr.count) * 2), b.k * 2); b.k += gr.count; return }
     for (let i = gr.start; i < gr.start + gr.count; i++, b.k++) { v.fromBufferAttribute(P, i).applyMatrix4(m4); b.p.set([v.x, v.y, v.z], b.k * 3);
       if (N) { v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); b.n.set([v.x, v.y, v.z], b.k * 3) } else b.n[b.k * 3 + 1] = 1;
       if (b.u && U) { b.u[b.k * 2] = U.getX(i); b.u[b.k * 2 + 1] = U.getY(i) } } });
@@ -581,4 +589,34 @@ export function bake(root) {                                     // merge every 
   buf.forEach((b, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(b.n, 3)); if (b.u) g.setAttribute('uv', new THREE.BufferAttribute(b.u, 2));
     const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; out.add(m) });
   return out;
+}
+
+// one mesh per look for the whole city (Kyle: laggy). Materials made per building often match: same colour, roughness, texture...
+// those are merged, so the phone sends a few hundred draw calls a pass, not thousands. Sources are freed as each look is merged.
+export function mergeAll(root, cell = 60) {
+  root.updateMatrixWorld(true); const v0 = new THREE.Vector3();
+  const custom = m => m.onBeforeCompile && m.onBeforeCompile.toString() !== THREE.Material.prototype.onBeforeCompile.toString();
+  // colour is left out of the key: it goes into a per-vertex colour, so buildings that differ only in colour share one mesh
+  const key = m => custom(m) || m.vertexColors ? m.uuid
+    : [m.type, m.emissive?.getHexString(), m.emissiveIntensity, Math.round(m.roughness * 20), Math.round(m.metalness * 20), m.map?.uuid, m.side, m.transparent, m.opacity, m.flatShading, m.alphaTest, m.depthWrite].join('|');
+  const groups = new Map(), keep = [];
+  root.traverse(o => { if (!o.isMesh) return; const g = o.geometry; if (!o.visible || o.userData.table || g.index || Array.isArray(o.material) || !g.attributes.normal) { keep.push(o); return }
+    if (!g.boundingSphere) g.computeBoundingSphere(); v0.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);   // and by block of the city, so what's off screen (or outside a shadow) is skipped
+    const k = key(o.material) + (g.attributes.uv ? '|uv' : '') + '|' + Math.floor(v0.x / cell) + ',' + Math.floor(v0.z / cell); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o) });
+  const out = new THREE.Group(), v = new THREE.Vector3(), nm = new THREE.Matrix3();
+  groups.forEach(list => {
+    if (list.length === 1) { keep.push(list[0]); return }
+    const c0 = list[0].material.color, tint = c0 && list.some(o => !o.material.color.equals(c0));
+    let n = 0; list.forEach(o => n += o.geometry.attributes.position.count);
+    const P = new Float32Array(n * 3), N = new Float32Array(n * 3), uv = list[0].geometry.attributes.uv ? new Float32Array(n * 2) : null, C = tint ? new Uint16Array(n * 3) : null; let k = 0;
+    list.forEach(o => { const g = o.geometry, p = g.attributes.position, q = g.attributes.normal, u = g.attributes.uv, m = o.matrixWorld, col = o.material.color; nm.getNormalMatrix(m);
+      const cr = tint ? Math.round(Math.min(1, col.r) * 65535) : 0, cg = tint ? Math.round(Math.min(1, col.g) * 65535) : 0, cb = tint ? Math.round(Math.min(1, col.b) * 65535) : 0;
+      xform(p.array, q.array, m, nm, P, N, k, p.count); if (uv) uv.set(u.array.subarray(0, p.count * 2), k * 2);
+      if (C) for (let i = k * 3, e = (k + p.count) * 3; i < e; i += 3) { C[i] = cr; C[i + 1] = cg; C[i + 2] = cb }
+      k += p.count;
+      g.dispose(); o.parent && o.parent.remove(o) });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    let mat = list[0].material; if (C) { g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); mat = mat.clone(); mat.vertexColors = true; mat.color.set(1, 1, 1) }
+    g.computeBoundingSphere(); const mesh = new THREE.Mesh(g, mat); mesh.castShadow = list.some(o => o.castShadow); mesh.receiveShadow = list.some(o => o.receiveShadow); out.add(mesh) });
+  return { merged: out, kept: keep.length };
 }

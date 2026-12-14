@@ -29,7 +29,7 @@ body.clean #show{display:block}
 // if they're together on the map, if the map will look sad, faded and gray? Also we would need to model the roads,
 // plants and parks"). Each block is baked into a few big meshes, as the map will need.
 import { THREE, T, rnd, jit, card, rect, hole, disc, scallops, put, face, edge, stage, POP, SOFT, PHONE, polish } from './kit.js';
-import { building, TYPES, bake, palm } from './buildings.js';
+import { building, TYPES, bake, palm, mergeAll } from './buildings.js';
 import { OrbitControls } from './OrbitControls.js';
 
 const Q = new URLSearchParams(location.search), t0 = performance.now();
@@ -212,7 +212,11 @@ if (DIO) {                                                              // the p
 const board = new THREE.Mesh(new THREE.BoxGeometry(600, .1, 600), face(Q.get('pop') === 'soft' ? '#b4c99a' : POP ? '#8fc867' : '#ebe2d1')); board.position.y = -.08; board.receiveShadow = true; scene.add(board);
 }
 
-{ const rest = city.children.filter(c => !c.userData.baked), g = new THREE.Group(); rest.forEach(c => g.add(c)); const b = bake(g); city.add(b) }   // trees, palms, pebbles, cars: merged too, so the phone holds a few big meshes, not thousands
+{ const rest = city.children.filter(c => !c.userData.baked), g = new THREE.Group(); rest.forEach(c => g.add(c)); const b = bake(g); city.add(b) }
+{ const { merged, kept } = mergeAll(city); scene.add(merged); console.log('merged into', merged.children.length, 'meshes; kept', kept) }
+// once on the GPU, the city's vertex arrays aren't needed in JavaScript: let them go, so the phone holds the city once, not twice
+function drop() { this.array = new this.array.constructor(0) }
+scene.traverse(o => { if (o.isMesh && !o.userData.table) { o.geometry.computeBoundingSphere(); Object.values(o.geometry.attributes).forEach(a => a.onUpload(drop)); if (o.geometry.index) o.geometry.index.onUpload(drop) } });   // the whole city, one mesh per look (Kyle: laggy)   // trees, palms, pebbles, cars: merged too, so the phone holds a few big meshes, not thousands
 await tick();
 // ---------- light and view
 const bounce = new THREE.DirectionalLight('#ffd7a8', .35); bounce.position.set(60, 20, 80); scene.add(bounce);
@@ -270,8 +274,14 @@ if (LAMP && DIO) {
   const top = new THREE.Mesh(new THREE.BoxGeometry(2 * XA + 260, 6, ZEND - ZN + 320), new THREE.MeshStandardMaterial({ map: wood, roughness: 1, metalness: 0, envMapIntensity: 0 }));
   top.position.set(0, -5.32 - 3, (ZN + ZEND) / 2 + 40); top.receiveShadow = true; scene.add(top);
 }
-function sun() {                                                      // the sun's shadow box follows the view, so close views get crisp shadows
-  const r = Math.max(25, Math.min(170, camera.position.distanceTo(controls.target) * .9)), sc = key.shadow.camera;
+// the sun's shadow box follows the view, so close views get crisp shadows; shadows are drawn again only when the view
+// has moved enough to need a new box: turning the model costs no shadow work
+renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; let sbox = null;
+function sun() {
+  const r0 = Math.max(25, Math.min(170, camera.position.distanceTo(controls.target) * .9)), t = controls.target;
+  if (sbox && Math.abs(Math.log(r0 * 1.1 / sbox.r)) < .18 && Math.hypot(t.x - sbox.x, t.z - sbox.z) < sbox.r * .2 && Math.abs(t.y - sbox.y) < sbox.r * .2) return;
+  sbox = { r: r0 * 1.1, x: t.x, y: t.y, z: t.z }; renderer.shadowMap.needsUpdate = true;   // a little larger than needed, so small moves stay inside it
+  const r = sbox.r, sc = key.shadow.camera;
   key.target.position.copy(controls.target); key.position.copy(controls.target).addScaledVector(kOff, 300);
   if (sc.right !== r) { sc.left = sc.bottom = -r; sc.right = sc.top = r; sc.near = 50; sc.far = 600; sc.updateProjectionMatrix() }
   const rim = window.__rim; if (rim) { const rc = rim.shadow.camera, d = rim.position.clone().sub(rim.target.position).normalize();
@@ -285,9 +295,11 @@ if (DIO) { const vw = document.getElementById('views'); vw.hidden = false;
   Object.entries(VIEWS).forEach(([n, [p, t]]) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { fly = { t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(), p: new THREE.Vector3(...p), q: new THREE.Vector3(...t) } }; vw.append(b) });
   const h = document.createElement('button'); h.textContent = 'Hide'; h.onclick = () => document.body.classList.add('clean'); vw.append(h);
   document.getElementById('note').textContent = 'One finger turns, two fingers zoom and move. Hide clears the screen for a screenshot; the faint Show button in the corner brings the buttons back.' }
+let frames = 0; addEventListener('resize', () => frames = 0);
 renderer.setAnimationLoop(() => {
   if (fly) { const k = Math.min(1, (performance.now() - fly.t0) / 1400), e = k * k * (3 - 2 * k); camera.position.lerpVectors(fly.p0, fly.p, e); controls.target.lerpVectors(fly.q0, fly.q, e); if (k === 1) fly = null }
-  controls.update(); sun(); draw(controls.target) });
+  // draw only while something moves (the view, a fly, the first frames while textures arrive): a still model costs nothing
+  const moved = controls.update() || fly || frames < 40; frames++; if (!moved) return; sun(); draw(controls.target) });
 document.getElementById('load').remove();
 window.__scene = scene; window.__cam = { camera, controls }; window.__ready = true;
 </script>
