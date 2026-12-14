@@ -57,7 +57,7 @@ function car(par, x, z, ry, col) {
 const pick = (t, i) => TYPES[t].vars[i % TYPES[t].vars.length];
 // ?chunky=1.7: map-scale simplification, same building size but fewer, bigger bays and storeys
 const CH = +(Q.get('chunky') || 1);
-function chunk(s) { if (CH === 1) return s; const n = Math.max(1, Math.round(s.n / CH)); return { ...s, n, F: s.F * s.n / n, w: s.w, bays: Math.max(1, s.bays / CH), ww: s.ww * CH * .8, wh: s.wh * Math.min(CH, 1.5) * .9 } }
+function chunk(s) { if (CH === 1) return s; const n = Math.max(1, Math.round(s.n / CH)); const fl = a => a && [...new Set(a.map(i => Math.min(n - 1, Math.round(i / CH))))]; return { ...s, n, F: s.F * s.n / n, w: s.w, balc: fl(s.balc), long: fl(s.long), iron: fl(s.iron), bays: Math.max(1, s.bays / CH), ww: s.ww * CH * .8, wh: s.wh * Math.min(CH, 1.5) * .9 } }
 function fit(spec, w, d, sides) { spec = chunk(spec); const per = spec.w / spec.bays; return { ...spec, w, d, bays: Math.max(1, Math.round(w / per)), sbays: Math.max(1, Math.round(d / per)), sides, after: spec.palmless ? null : spec.after } }
 function row(par, L, ry, list, D = 11) {                // list: [type, variant, width]; laid from left to right along the edge
   const g = new THREE.Group(); g.rotation.y = ry; par.add(g); let x = -L / 2;
