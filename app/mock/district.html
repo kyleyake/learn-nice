@@ -75,6 +75,10 @@ block(cols[1], rows[0], [[['belle', 0, 14], ['belle', 1, 14], ['corner', 0, 16]]
 block(cols[2], rows[0], [[['popular', 2, 10], ['chapel', 0, 12], ['popular', 0, 11], ['popular', 3, 11]], [['popular', 1, 22]], W7('popular', 0, 4), [['shed', 1, 22]]]);
 block(cols[0], rows[1], [[['sarde', 3, 22], ['sarde', 3, 22]], [['sarde', 0, 22]], [['sarde', 1, 22], ['sarde', 2, 22]], [['public', 0, 22]]]);
 block(cols[2], rows[1], [[['deco', 0, 11], ['modern', 0, 22], ['deco', 2, 11]], [['deco', 1, 22]], [['modern', 1, 22], ['deco', 3, 22]], [['contemporary', 0, 22]]]);
+// a further row to the north, so the district does not end on bare board
+block(cols[0], -2 * P, [[['vieux', 2, 22], ['vieux', 1, 22]], [['vieux', 0, 22]], [['popular', 1, 22], ['vieux', 3, 22]], [['vieux', 2, 22]]]);
+block(cols[1], -2 * P, [[['belle', 3, 22], ['popular', 2, 22]], [['belle', 0, 22]], [['popular', 0, 22], ['belle', 2, 22]], [['sarde', 1, 22]]]);
+block(cols[2], -2 * P, [[['popular', 3, 22], ['modern', 0, 22]], [['popular', 2, 22]], [['villa', 0, 22], ['villa', 2, 22]], [['popular', 1, 22]]]);
 // the sea front: palace hotels, a rounded corner, an Art Deco block
 block(cols[0], rows[2], [[['palace', 0, 22], ['palace', 2, 22]], [['corner', 3, 22]], [['popular', 3, 22], ['vieux', 0, 22]], [['belle', 1, 22]]]);
 block(cols[1], rows[2], [[['palace', 1, 26], ['deco', 0, 18]], [['belle', 0, 22]], [['modern', 2, 22], ['popular', 2, 22]], [['tower', 1, 22]]]);
