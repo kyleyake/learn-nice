@@ -5,6 +5,7 @@ import * as THREE from './three.module.min.js';
 export { THREE };
 // ?pop: full colour, white cut edges, neutral tone mapping, a sky (the toy-diorama trial); ?pop=soft: the softer version Kyle is shaping
 export const POP = new URLSearchParams(location.search).has('pop'), SOFT = POP && new URLSearchParams(location.search).get('pop') === 'soft';
+export const PHONE = matchMedia('(pointer: coarse)').matches;   // phones: lighter settings so Safari keeps the page
 export const T = SOFT ? .06 : .035;                // soft: chunkier card (Kyle, 2026-12-14: layering, chunkiness, imperfection)
 let seed = 7; export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; export const jit = a => (rnd() - .5) * 2 * a;
 
@@ -24,7 +25,8 @@ export const edge = col => { const c = new THREE.Color(col).lerp(new THREE.Color
 
 const WB = SOFT ? .022 : .014;                     // how unevenly each card is cut
 export function card(shape, col, depth = T, wobble = 1) {
-  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 10 });
+  let nE = 0; (Array.isArray(shape) ? shape : [shape]).forEach(sh => [sh, ...(sh.holes || [])].forEach(c => c.curves.forEach(k => k.isEllipseCurve && nE++)));
+  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: PHONE ? (nE > 6 ? 2 : 4) : nE > 40 ? 2 : nE > 6 ? 3 : 6 });   // arcs get points by how many there are: tile rows and railings were ~90M vertices and crashed the phone
   g.translate(0, 0, -depth);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i);
@@ -55,7 +57,7 @@ export const put = (parent, m, x = 0, y = 0, z = 0) => { m.position.set(x + jit(
 // a standard scene: renderer with soft shadows, warm key light from the upper left, sky fill
 export function stage({ bg = '#efe6d6', shadowSize = 60 } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.5 : 2)); renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = POP ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = SOFT ? 1 : POP ? 1 : 1.05;
   document.body.appendChild(renderer.domElement);
@@ -64,7 +66,7 @@ export function stage({ bg = '#efe6d6', shadowSize = 60 } = {}) {
   scene.add(SOFT ? new THREE.HemisphereLight('#cfe0f5', '#d6c09c', .55) : new THREE.HemisphereLight('#dfe9f2', '#c7ae8c', POP ? .8 : .5));
   const key = new THREE.DirectionalLight(SOFT ? '#fff4ea' : '#ffe2bd', SOFT ? 3.1 : POP ? 2.8 : 3.6); key.castShadow = true;
   Object.assign(key.shadow.camera, { left: -shadowSize, right: shadowSize, top: shadowSize, bottom: -shadowSize, near: 1, far: shadowSize * 6 });
-  key.shadow.mapSize.set(4096, 4096); key.shadow.bias = SOFT ? -.0006 : -.0003; key.shadow.normalBias = SOFT ? .09 : .03;   // soft: no striped acne on the ground and thin layers key.shadow.radius = SOFT ? 2.5 : 4;
+  key.shadow.mapSize.set(PHONE ? 2048 : 4096, PHONE ? 2048 : 4096); key.shadow.bias = SOFT ? -.0006 : -.0003; key.shadow.normalBias = SOFT ? .09 : .03;   // soft: no striped acne on the ground and thin layers key.shadow.radius = SOFT ? 2.5 : 4;
   scene.add(key, key.target);
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) });
   return { renderer, scene, camera, key };

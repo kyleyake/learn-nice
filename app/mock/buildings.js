@@ -15,13 +15,15 @@ function leaf(f, s, lx, y, w, h, mode) {            // one louvred shutter leaf:
   const g = new THREE.Group(), lw = w / 2 + .02;
   put(g, card(rect(0, 0, lw, h), s.shut));
   put(g, card(ringS(.05, .05, lw - .1, h - .1, .05), s.shut), 0, 0, T);
-  for (let k = 0, NS = Math.round(h / .15); k < NS; k++) { const sl = card(rect(0, 0, lw - .2, .11), s.shut); sl.rotation.x = -.55; put(g, sl, .1, .12 + k * (h - .3) / NS, 2 * T + .03) }
+  for (let k = 0, NS = Math.round(h / (LITE ? .28 : .15)); k < NS; k++) { const sl = card(rect(0, 0, lw - .2, .11), s.shut); sl.rotation.x = -.55; put(g, sl, .1, .12 + k * (h - .3) / NS, 2 * T + .03) }
   g.position.set(lx, y, mode ? 2 * T : 3 * T); f.add(g); return g;
 }
 // ?face=v2 (Kyle's pick, 2026-12-14): shutters carry the colour (mostly closed or half-closed, three tints per building),
 // openings set deep with shaded reveals, and life on the façades: flower boxes, pots on balconies, laundry, the odd lit room
 export const V2 = new URLSearchParams(location.search).get('face') === 'v2';
-const LAMP = new URLSearchParams(location.search).has('lamp');   // ?lamp: the model in a dark room, so more rooms are lit
+const LAMP = new URLSearchParams(location.search).has('lamp');
+// lite (phones, or ?lite): fewer tile rows, simpler railings, fewer stone blocks, so Safari can hold a whole district
+const LITE = new URLSearchParams(location.search).has('lite') || matchMedia('(pointer: coarse)').matches && !new URLSearchParams(location.search).has('full');   // ?lamp: the model in a dark room, so more rooms are lit
 const ROOM = '#4b423b', LIT = '#ffd98a', FLOWERS = ['#d8453b', '#e8739a', '#f2f0e6', '#e0a03a'];
 const WAWN = ['#b8463a', '#3f7a4f', '#2f5d7c', '#d0742f', '#9b6b4a', '#b8463a'];
 const CURTAIN = ['#f3eee2', '#efe6d0', '#e9dcc6'], BLIND = ['#e8e2d4', '#c9b79a', '#d9a77a', '#8fa6a3'];
@@ -50,9 +52,9 @@ function layers(f, L, H, s, o, xs, open, w, h, wy, wall) {
   xs.forEach((cx, j) => { for (let i = 0; i < s.n; i++) if (!s.skip?.(j, i, o.front)) rs.push([cx - w / 2 - .3, cx + w / 2 + .3, wy(i) - .65, wy(i) + h + .5]) });
   const tones = [tint(wall, .02), tint(wall, -.005), tint(wall, -.025)];
   if (sk === 'stone' || s.quoins && sk !== 'paint') {               // dressed stone: courses of blocks that butt end to end, each a touch
-    for (let y = .5, k = 0; y < H - .4; k++) { const ground = y < s.G, ch = ground ? .55 : .62, y1 = Math.min(y + ch, H - .2);   // proud of the next,
+    for (let y = .5, k = 0; y < H - .4; k++) { const ground = y < s.G, ch = ground ? .55 : LITE ? 1 : .62, y1 = Math.min(y + ch, H - .2);   // proud of the next,
       free(L, rs, y, y1).forEach(([u, v]) => { let x = u + (k % 2 ? 0 : -.7), q = 0;                                         // a shallow joint between courses
-        while (x < v) { const len = ground ? 1.2 + rnd() * .4 : 1.8 + rnd() * 1.2, a = Math.max(x, u), b = Math.min(x + len, v); if (b - a > .2) blk(f, a, b, y + .04, y1 - .04, ground ? (q % 2 ? .08 : .1) : (q % 2 ? .035 : .05), tones[Math.floor(rnd() * 3)]); x += len; q++ } });
+        while (x < v) { const len = (ground ? 1.2 + rnd() * .4 : 1.8 + rnd() * 1.2) * (LITE ? 1.7 : 1), a = Math.max(x, u), b = Math.min(x + len, v); if (b - a > .2) blk(f, a, b, y + .04, y1 - .04, ground ? (q % 2 ? .08 : .1) : (q % 2 ? .035 : .05), tones[Math.floor(rnd() * 3)]); x += len; q++ } });
       y = y1 }
   } else if (sk === 'paint' && s.shut) {                             // painted render: a few patches fallen away, brick showing
     const n = Math.round(L * H / 40 * rnd());
@@ -84,6 +86,7 @@ function railing(x0, y, L, h, deco) {
     if (i) sh.push(rect(a - .025, y + .07, .05, h - .15));
     if (deco) { sh.push(lozenge(c, y + h * .5, m / 2 - .04, h / 2 - .1, t)); sh.push(rect(c - .02, y + .07, .04, h - .15));
       sh.push(band2(c, y + .07, m * .28, t, 0, Math.PI)) }
+    else if (LITE) { const r = Math.min(m * .3, h * .26); sh.push(band2(c, y + h * .5, r, t, 0, Math.PI * 2)) }
     else { const r = Math.min(m * .26, h * .2); sh.push(band2(c, y + h * .66, r, t, 0, Math.PI * 2));
       [-1, 1].forEach(sd => { sh.push(band2(c + sd * m * .2, y + h * .3, m * .2, t, sd > 0 ? Math.PI * .5 : -Math.PI * .5, sd > 0 ? Math.PI * 1.5 : Math.PI * .5)) });   // a pair of C-scrolls back to back
       sh.push(rect(c - .02, y + h * .66 + r - .01, .04, h * .34 - r - .07)); sh.push(rect(c - .02, y + .07, .04, h * .66 - r - .06)) } }
@@ -243,7 +246,8 @@ function tileRow(wb, wt, h, r) {
 }
 // a sloping plane of tile rows (eave length Ls, ridge length top, slant up the slope); each row lies over the one below
 function slopePlane(par, Ls, top, slant, s, r = .17) {
-  const ROWS = Math.max(3, Math.round(slant / .38)), step = slant / ROWS, LIFT = T * 1.05;
+  if (LITE) r *= 1.6;
+  const ROWS = Math.max(3, Math.round(slant / (LITE ? .6 : .38))), step = slant / ROWS, LIFT = T * 1.05;
   for (let i = 0; i < ROWS; i++) {
     const y0 = i * step, y1 = Math.min(slant, y0 + step * 1.7), wb = Ls - (Ls - top) * y0 / slant, wt = Ls - (Ls - top) * y1 / slant;
     if (wb < .25) break;
@@ -563,24 +567,18 @@ H4('public', { w: 18, d: 12, G: 4.4, F: 3.8, n: 2, bays: 7, sbays: 4, ww: 1.2, w
 export const ORDER = ['vieux', 'sarde', 'popular', 'belle', 'corner', 'palace', 'deco', 'modern', 'tower', 'contemporary', 'villa', 'pavillon', 'terrace', 'shed', 'public', 'chapel'];
 
 // bake a group of card models into one mesh per material: every piece keeps its place, the iPhone draws a few big meshes
-export function bake(root) {
-  root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), buckets = new Map(), m4 = new THREE.Matrix4(), nm = new THREE.Matrix3();
-  root.traverse(o => {
-    if (!o.isMesh) return;
-    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry; m4.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m4);
-    const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, mats = Array.isArray(o.material) ? o.material : [o.material];
-    const groups = g.groups.length ? g.groups : [{ start: 0, count: P.count, materialIndex: 0 }], v = new THREE.Vector3();
-    groups.forEach(gr => {
-      const mat = mats[gr.materialIndex] || mats[0]; let b = buckets.get(mat); if (!b) buckets.set(mat, b = { p: [], n: [], u: [] });
-      for (let i = gr.start; i < gr.start + gr.count; i++) {
-        v.fromBufferAttribute(P, i).applyMatrix4(m4); b.p.push(v.x, v.y, v.z);
-        if (N) { v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); b.n.push(v.x, v.y, v.z) } else b.n.push(0, 1, 0);
-        if (U) b.u.push(U.getX(i), U.getY(i)); else b.u.push(0, 0);
-      }
-    });
-  });
+export function bake(root) {                                     // merge every mesh under root into one mesh per material, in typed arrays
+  root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), m4 = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3(), items = [], size = new Map();
+  root.traverse(o => { if (!o.isMesh) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, mats = Array.isArray(o.material) ? o.material : [o.material];
+    const groups = g.groups.length ? g.groups : [{ start: 0, count: g.attributes.position.count, materialIndex: 0 }];
+    groups.forEach(gr => { const mat = mats[gr.materialIndex] || mats[0]; size.set(mat, (size.get(mat) || 0) + gr.count); items.push([o, g, gr, mat]) }) });
+  const buf = new Map(); size.forEach((n, mat) => buf.set(mat, { p: new Float32Array(n * 3), n: new Float32Array(n * 3), u: mat.map ? new Float32Array(n * 2) : null, k: 0 }));
+  items.forEach(([o, g, gr, mat]) => { m4.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m4); const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, b = buf.get(mat);
+    for (let i = gr.start; i < gr.start + gr.count; i++, b.k++) { v.fromBufferAttribute(P, i).applyMatrix4(m4); b.p.set([v.x, v.y, v.z], b.k * 3);
+      if (N) { v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); b.n.set([v.x, v.y, v.z], b.k * 3) } else b.n[b.k * 3 + 1] = 1;
+      if (b.u && U) { b.u[b.k * 2] = U.getX(i); b.u[b.k * 2 + 1] = U.getY(i) } } });
   const out = new THREE.Group();
-  buckets.forEach((b, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2));
+  buf.forEach((b, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(b.n, 3)); if (b.u) g.setAttribute('uv', new THREE.BufferAttribute(b.u, 2));
     const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; out.add(m) });
   return out;
 }
