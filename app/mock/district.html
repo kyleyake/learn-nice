@@ -32,8 +32,11 @@ import { THREE, T, rnd, jit, card, rect, hole, disc, scallops, put, face, edge, 
 import { building, TYPES, bake, palm, mergeAll } from './buildings.js';
 import { OrbitControls } from './OrbitControls.js';
 import { surfaceTexture, applySurface, woodTable } from './surface.js';
+import { loadMinis, placeMinis } from './minis.js';
 
 const Q = new URLSearchParams(location.search), t0 = performance.now();
+// miniatures in lamp mode (Kyle, 2026-12-14): people, die-cast cars, foam trees, cafés; ?nominis for the paper ones. Their places are noted while the town is built
+const MINIS = Q.has('lamp') && !Q.has('nominis'), MP = { cars: [], trees: [], chairs: [], pave: [] }, minisP = MINIS ? loadMinis() : null;
 let stepN = 0; const tick = async () => { stepN++; document.querySelector('#bar i').style.width = Math.min(100, stepN / (Q.has('dio') ? 24 : 18) * 100) + '%'; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))) };   // the loading bar, and a breath between steps so the phone can tidy memory
 const { renderer, scene, camera, key } = stage({ shadowSize: 170 });
 // a big flat card whose corners have lifted a little as it dried (Kyle, 2026-12-14): the same card, made of a finer grid so it can bend
@@ -60,6 +63,7 @@ VXL.forEach(c => { for (let s = ZN + 8; s < (DIO ? z0 + 12 : 95); s += 6) { if (
 VXL.forEach(cx => (DIO ? [-1.5 * P, -P / 2, P / 2] : [-P / 2, P / 2]).forEach(cz => [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(([dx, dz]) => {
   for (let i = -6; i <= 6; i++) { const ox = cx + dx * (RH + (DIO ? 1.4 : 1.8)), oz = cz + dz * (RH + (DIO ? 1.4 : 1.8)); if (dx) flat(city, ox - 1.2, oz + i * 1.1 - .3, 2.4, .55, '#f4f1ea', .07, .01); else flat(city, ox + i * 1.1 - .3, oz - 1.2, .55, 2.4, '#f4f1ea', .07, .01) } })));
 function pavement(cx, cz, w, d) {
+  MP.pave.push([cx, cz, w, d]);
   flat(city, cx - w / 2 - SW, cz - d / 2 - SW, w + 2 * SW, d + 2 * SW, '#d9c4a6', .16, .16);
   if (Q.get('face') === 'v2') {                                    // the sidewalk laid in slabs of card, a row at a time, a little proud
     const g = new THREE.Group(), T3 = ['#ead9bd', '#e3d0b2', '#efe0c6'];
@@ -95,14 +99,14 @@ if (Q.get('face') === 'v2') { const g = new THREE.Group();
 // ---------- trees: a plane tree is two crossed cards, a trunk and a lumpy crown
 function tree(par, x, z, h = 7, r = 2.6, cols = ['#6f9a52', '#5f8a47']) {
   if (POP && Q.get('pop') !== 'soft') return popTree(par, x, z, h, r, cols);
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rnd() * 3; par.add(g);
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rnd() * 3; if (MINIS) MP.trees.push([par, x, z, h, r, g.rotation.y]); else par.add(g);
   const crown = new THREE.Shape(), n = 14; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, rr = r * (.85 + .15 * Math.sin(i * 2.7 + x)); i ? crown.lineTo(Math.cos(a) * rr, h - r * .9 + Math.sin(a) * rr * .85) : crown.moveTo(Math.cos(a) * rr, h - r * .9 + Math.sin(a) * rr * .85) }
   const trunk = new THREE.Shape(); trunk.moveTo(-.18, 0); trunk.lineTo(.18, 0); trunk.lineTo(.12, h - r); trunk.lineTo(.5, h - r * .6); trunk.lineTo(-.5, h - r * .6); trunk.lineTo(-.12, h - r); trunk.closePath();
   [0, Math.PI / 2].forEach((a, i) => { const s = new THREE.Group(); s.rotation.y = a; g.add(s); put(s, card(trunk, '#9a8466', .06)); put(s, card(crown, cols[i], .06), 0, 0, .05 * (i ? -1 : 1)) });
   const top = card(disc(r * .8), cols[0], .05); top.rotation.x = -Math.PI / 2; top.position.y = h - r * .9; g.add(top);
 }
 function car(par, x, z, ry, col) {                                  // a toy car: a rounded side profile in card, glass, wheels
-  const g = new THREE.Group(); g.position.set(x, .06, z); g.rotation.y = ry; par.add(g);
+  const g = new THREE.Group(); g.position.set(x, .06, z); g.rotation.y = ry; if (MINIS) MP.cars.push([par, x, z, ry]); else par.add(g);   // (the paper car is still cut, unused, so the town's random draws stay the same)
   const sh = new THREE.Shape(); sh.moveTo(-2.05, .35); sh.lineTo(-2.05, .85); sh.quadraticCurveTo(-2, 1.05, -1.6, 1.08); sh.lineTo(-1.05, 1.1); sh.quadraticCurveTo(-.7, 1.65, -.3, 1.66);
   sh.lineTo(.7, 1.66); sh.quadraticCurveTo(1.05, 1.62, 1.35, 1.12); sh.lineTo(1.85, 1.05); sh.quadraticCurveTo(2.08, 1, 2.08, .75); sh.lineTo(2.08, .35); sh.closePath();
   const body = card(sh, col, 1.7, 0); body.rotation.y = Math.PI / 2; body.position.x = .85; g.add(body);
@@ -200,7 +204,7 @@ await tick();
 flat(city, -XP, z0 + 14, 2 * XP, 12, '#c9b3ab', .1, .1);                                                       // the walk
 put(city, card(rect(-XP, 0, 2 * XP, .12), '#ffffff', .12), 0, .95, z0 + 26.1); for (let x = -XP + 1; x < XP; x += 2.5) put(city, card(rect(x, .1, .12, .9), '#ffffff', .12), 0, 0, z0 + 26.1);
 for (let x = -XP + 6; x < XP - 2; x += 14) palm(city, x, z0 + 14.8, 8 + rnd() * 3);
-for (let x = -XP + 8; x < XP - 4; x += 4.2) { if (rnd() < .35) continue; const ch = new THREE.Group(); ch.position.set(x + jit(.6), .1, z0 + 23.5 + jit(.8)); ch.rotation.y = Math.PI + jit(.5); city.add(ch);
+for (let x = -XP + 8; x < XP - 4; x += 4.2) { if (rnd() < .35) continue; const ch = new THREE.Group(); ch.position.set(x + jit(.6), .1, z0 + 23.5 + jit(.8)); ch.rotation.y = Math.PI + jit(.5); city.add(ch); MP.chairs.push(ch);
   put(ch, card(rect(-.3, .42, .6, .06), '#2f6fb3', .55), 0, 0, .3); const bk = card(rect(-.3, .45, .6, .7), '#2f6fb3', .04); bk.rotation.x = -.35; put(ch, bk, 0, 0, -.25); [-1, 1].forEach(sd => { const l = card(rect(-.02, 0, .05, .45), '#2f6fb3', .55); put(ch, l, sd * .28, 0, .3) }) }
 flat(city, -XP, z0 + 26.2, 2 * XP, 18, '#ddd6ca', .04, .06);                                                   // pebbles
 for (let i = 0; i < 400; i++) { const p = card(disc(.15 + rnd() * .2), ['#cfc7b9', '#e8e2d7', '#bdb5a7'][i % 3], .03, .1); p.rotation.x = -Math.PI / 2; p.position.set(-XP + 2 + rnd() * (2 * XP - 4), .1, z0 + 27 + rnd() * 16); city.add(p) }
@@ -289,6 +293,44 @@ if (LAMP && DIO) {
 // the sun's shadow box follows the view, so close views get crisp shadows; shadows are drawn again only when the view
 // has moved enough to need a new box: turning the model costs no shadow work
 renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; let sbox = null;
+if (MINIS) {   // ---------- the miniatures: placed with their own random numbers, so the town itself doesn't change
+  const G = await minisP; let sd = 11; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(R() * a.length)];
+  const PL = {}, add = (n, x, y, z, ry, s = 1) => (PL[n] ||= []).push([x, y, z, ry, s]), V = new THREE.Vector3();
+  const BODIES = ['m_casual', 'm_casual2', 'm_suit', 'm_beach', 'w_casual', 'w_formal', 'w_suit'], TOWN = BODIES.filter(b => b !== 'm_beach');
+  const person = (x, y, z, ry, pose = 'walk', bodies = TOWN) => { const b = pick(bodies); add(b + '_' + pose, x, y, z, ry, .9 + R() * .1) };
+  // cars where the paper cars were; KayKit cars are a tenth of a metre long, so scaled to about 4.2 m
+  MP.cars.forEach(([par, x, z, ry]) => { par.updateMatrixWorld(true); V.set(x, .06, z).applyMatrix4(par.matrixWorld); add(pick(['k_car_hatchback', 'k_car_sedan', 'k_car_stationwagon', 'k_car_taxi', 'k_car_sedan', 'k_car_hatchback']), V.x, V.y, V.z, ry, 4.5) });
+  // foam trees where the card trees were, as tall as they were
+  MP.trees.forEach(([par, x, z, h, r, ry]) => { par.updateMatrixWorld(true); V.set(x, 0, z).applyMatrix4(par.matrixWorld); const n = pick(['commontree_1', 'commontree_2', 'commontree_3', 'commontree_4']); add(n, V.x, V.y, V.z, ry, h / G[n].userData.size[1] * 1.05) });
+  // the Promenade: strollers both ways, a few standing in twos, people on half the blue chairs looking at the sea
+  for (let i = 0; i < 60; i++) { const x = -XP + 3 + R() * (2 * XP - 6), z = z0 + 15.5 + R() * 9; R() < .2 ? (person(x, .1, z, R() * 6.3, 'stand'), person(x + .7, .1, z + .3, R() * 6.3, 'stand')) : person(x, .1, z, R() < .5 ? Math.PI / 2 : -Math.PI / 2) }
+  MP.chairs.forEach(ch => { if (R() < .5) person(ch.position.x, .1, ch.position.z + .15, ch.rotation.y + Math.PI, 'sit') });
+  // the beach: bathers standing on the pebbles, most facing the sea
+  for (let i = 0; i < 22; i++) { const x = -XP + 4 + R() * (2 * XP - 8), z = z0 + 29 + R() * 12; person(x, .05, z, R() < .7 ? Math.PI * (.85 + R() * .3) : R() * 6.3, R() < .3 ? 'walk' : 'stand', ['m_beach', 'w_casual', 'm_beach', 'w_formal']) }
+  // pavements: people walking along every block, a few waiting at corners
+  MP.pave.forEach(([cx, cz, w, d]) => { for (let i = 0; i < 7; i++) { const side = Math.floor(R() * 4), t = (R() - .5) * ((side < 2 ? w : d) - 2), o = (side < 2 ? d : w) / 2 + SW * (.35 + R() * .4);
+      const [x, z] = side === 0 ? [cx + t, cz - o] : side === 1 ? [cx + t, cz + o] : side === 2 ? [cx - o, cz + t] : [cx + o, cz + t];
+      person(x, .23, z, (side < 2 ? Math.PI / 2 : 0) + (R() < .5 ? Math.PI : 0), R() < .8 ? 'walk' : 'stand') } });
+  // cafés on the pavement of the blocks facing the sea: round tables, parasols, people sitting round them
+  const front = Math.max(...MP.pave.map(p => p[1] + p[3] / 2)), umb = [], chairs = [];
+  MP.pave.filter(p => p[1] + p[3] / 2 > front - 1).forEach(([cx, cz, w, d]) => { for (let x = cx - w / 2 + 3; x < cx + w / 2 - 2; x += 4.5) { if (R() < .35) continue; const z = cz + d / 2 + SW * .55;
+      add('table_roundsmall', x, .23, z, R() * 6, .45); umb.push([x, z]); [0, 2.1, 4.2].forEach(a => { if (R() < .75) { person(x + Math.sin(a) * .8, .23, z + Math.cos(a) * .8, a + Math.PI, 'sit'); chairs.push([x + Math.sin(a) * .95, z + Math.cos(a) * .95, a + Math.PI]) } }) } });
+  // bins and no-parking signs here and there on the pavements
+  MP.pave.forEach(([cx, cz, w, d]) => { add(pick(['k_trash_a', 'k_trash_b']), cx + w / 2 + SW - .5, .23, cz - d / 2 + 2 + R() * 4, 0, 6); if (R() < .5) add('sign_noparking', cx - w / 2 - SW + .4, .23, cz + (R() - .5) * d * .6, Math.PI / 2, 3.2) });
+  const minis = placeMinis(G, PL, { gloss: { k_car_hatchback: .35, k_car_sedan: .35, k_car_stationwagon: .35, k_car_taxi: .35 } }); scene.add(minis);
+  if (umb.length) { const cone = new THREE.ConeGeometry(1.25, .55, 10), pole = new THREE.CylinderGeometry(.035, .035, 2.3, 6);   // parasols, cut from card like the rest
+    ['#c8443a', '#f1ece2', '#2f6b53'].forEach((c, k) => { const mine = umb.filter((u, i) => i % 3 === k); if (!mine.length) return;
+      const top = new THREE.InstancedMesh(cone, new THREE.MeshStandardMaterial({ color: c, roughness: .9 }), mine.length), st = new THREE.InstancedMesh(pole, new THREE.MeshStandardMaterial({ color: '#e9e4da', roughness: .6 }), mine.length);
+      mine.forEach(([x, z], i) => { top.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, 2.6, z)); st.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, 1.38, z)) });
+      [top, st].forEach(m => { m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); scene.add(m) }) }) }
+  if (chairs.length) {   // bistro chairs under the café sitters: a seat and a back in dark green card
+    const seat = new THREE.BoxGeometry(.46, .05, .44).translate(0, .46, 0), back = new THREE.BoxGeometry(.46, .5, .05).translate(0, .72, -.22), leg = new THREE.BoxGeometry(.04, .46, .04).translate(0, .23, 0);
+    const parts = [[seat, [0, 0]], [back, [0, 0]], [leg, [-.2, -.19]], [leg, [.2, -.19]], [leg, [-.2, .19]], [leg, [.2, .19]]], mat = new THREE.MeshStandardMaterial({ color: '#2f4a3a', roughness: .6 });
+    parts.forEach(([g, [ox, oz]]) => { const im = new THREE.InstancedMesh(g, mat, chairs.length); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+      chairs.forEach(([x, z, ry], i) => { q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry); const o = new THREE.Vector3(ox, 0, oz).applyQuaternion(q); m4.compose(new THREE.Vector3(x + o.x, .23, z + o.z), q, new THREE.Vector3(1, 1, 1)); im.setMatrixAt(i, m4) });
+      im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im) }) }
+  console.log('minis:', Object.values(PL).reduce((a, l) => a + l.length, 0), 'placed');
+}
 // paper (Kyle, 2026-12-14): the first paper on the whole district; ?tex=none for smooth
 const SURF = { wall: 1, ground: 1, other: 1, trim: 1, shut: 1, roof: 1 };   // the same everywhere (Kyle, 2026-12-14)
 if (LAMP && !TEX.has('none')) applySurface(scene, 'paper', SURF, { scale: +(Q.get('ts') || .3), strength: +(Q.get('tstr') || .65), mottle: +(Q.get('tmot') || .08) });

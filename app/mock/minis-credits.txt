@@ -1,0 +1,4 @@
+Miniatures in minis.bin (baked by pipeline/mock_minis.mjs), all CC0 (public domain):
+- People (Ultimate Modular Men / Women), trees, bushes, flowers (Ultimate Nature), round table (Ultimate House Interior),
+  no-parking sign (Street pack): Quaternius, https://quaternius.com
+- Cars, bins: KayKit City Builder Bits by Kay Lousberg, https://www.kaylousberg.com
