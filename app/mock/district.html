@@ -243,6 +243,24 @@ if (LAMP) {
   const st = document.createElement('style'); st.textContent = '#views button,#show{background:#1c1814cc;color:#e6dccb;border-color:#4a3f33}'; document.head.append(st);
   document.getElementById('note').style.color = '#d9cbb4'; document.getElementById('note').style.textShadow = '0 0 6px #000';
 }
+// the workshop around it (Kyle, 2026-12-14): blurred photos of a workshop on far walls and a wooden table under the model,
+// unlit and dimmed, so they cost nothing to draw, shift with parallax as you turn, and never take the eye. Photos: bg/credits.tsv
+if (LAMP && DIO) {
+  scene.fog = null; scene.traverse(o => { if (o.userData.table) o.visible = false });
+  const wood = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');   // a worn wooden top, soft as if out of focus
+    g.fillStyle = '#6b4a30'; g.fillRect(0, 0, 1024, 512); g.filter = 'blur(3px)';
+    for (let i = 0; i < 260; i++) { const y = rnd() * 512; g.strokeStyle = ['#5a3d27', '#7a5638', '#4e3422', '#83603f'][i % 4]; g.globalAlpha = .35; g.lineWidth = 1 + rnd() * 5; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= 1024; x += 64) g.lineTo(x, y + Math.sin(x / 140 + i) * 6 + jit(2)); g.stroke() }
+    for (let k = 0; k < 6; k++) { g.globalAlpha = .5; g.fillStyle = '#3a2618'; g.fillRect(0, k * 512 / 6, 1024, 3) }   // the joints between boards
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 3); return t })();
+  const top = new THREE.Mesh(new THREE.BoxGeometry(2 * XA + 260, 6, ZEND - ZN + 320), new THREE.MeshStandardMaterial({ map: wood, roughness: .8 }));
+  top.position.set(0, -5.32 - 3, (ZN + ZEND) / 2 + 40); top.receiveShadow = true; scene.add(top);
+  const loader = new THREE.TextureLoader(), wall = (file, w, h, x, y, z, ry, dim) => { const t = loader.load('bg/' + file); t.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(dim, dim, dim * .9), fog: false })); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m) };
+  wall('back.jpg', 1500, 1000, 0, 240, ZN - 520, 0, .42);                    // the wall behind the bench: tools, shelves
+  wall('left.jpg', 1400, 930, -XA - 620, 220, 0, Math.PI / 2, .3);            // and the room either side
+  wall('right.jpg', 1400, 930, XA + 620, 220, 60, -Math.PI / 2, .3);
+  wall('front.jpg', 1600, 1000, 0, 240, ZEND + 640, Math.PI, .25);            // behind you, seen when you turn the model round
+}
 function sun() { if (LAMP) return;                                                      // the sun's shadow box follows the view, so close views get crisp shadows
   const r = Math.max(25, Math.min(170, camera.position.distanceTo(controls.target) * .9)), sc = key.shadow.camera;
   key.target.position.copy(controls.target); key.position.copy(controls.target).addScaledVector(kOff, 300);
