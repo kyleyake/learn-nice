@@ -229,37 +229,31 @@ const kOff = key.position.clone().sub(key.target.position).normalize();
 // ?lamp (Kyle, 2026-12-14): the model on a table in a dark room, lit by one lamp above it
 const LAMP = Q.has('lamp');
 if (LAMP) {
-  // (Kyle's reference, 2026-12-14: a model in a black room, one broad lamp in front and above, light falling off to the edges, soft shadows)
-  key.intensity = 0; key.castShadow = false; bounce.intensity = 0; scene.environmentIntensity = .22;
-  scene.children.filter(o => o.isHemisphereLight).forEach(h => { h.intensity = .42; h.color.set('#b8a48a'); h.groundColor.set('#2a2018') });   // the room's own dim warm light, so nothing goes black
-  scene.background = new THREE.Color('#000000'); scene.fog = new THREE.Fog('#000000', 380, 820);
+  // (Kyle, 2026-12-14: moody but clear; every view should show the shapes: lit faces, shaded faces, soft shadows, nothing blown out)
+  // one big soft lamp low at the front left rakes across the façades, a weak warm room light keeps the shade readable,
+  // a cool light from behind outlines roofs and edges; filmic tone mapping rolls the pale walls off instead of clipping them
+  key.intensity = 0; key.castShadow = false; bounce.intensity = 0; scene.environmentIntensity = .12;
+  scene.children.filter(o => o.isHemisphereLight).forEach(h => { h.intensity = .3; h.color.set('#a89880'); h.groundColor.set('#1e1610') });
+  scene.background = new THREE.Color('#0a0705'); scene.fog = null;
   scene.traverse(o => { if (o.userData.table) o.visible = false });
-  const lamp = new THREE.SpotLight('#ffecd2', 5.5, 0, .55, 1, 0); lamp.position.set(-150, 230, 210); lamp.target.position.set(-5, 0, 10); lamp.castShadow = true;
-  const fill = new THREE.SpotLight('#cfd8e6', 1.2, 0, .6, 1, 0); fill.position.set(-260, 120, -120); fill.target.position.set(0, 0, 0); scene.add(fill, fill.target);   // a faint cool light from behind, to pick out the roofs' edges
-  [[55, 0, -45, 4, '#ffe2bf'], [-70, 0, 60, 3.2, '#fff0dc'], [10, 0, 75, 2.6, '#ffe9cc'], [-40, 0, -80, 3, '#ffdcb5']].forEach(([x, y, z, i, c]) => {   // pools of softer light here and there, like light through a window or off a second lamp
-    const p = new THREE.SpotLight(c, i, 0, .2, 1, 0); p.position.set(x + 30, 200, z + 60); p.target.position.set(x, y, z); scene.add(p, p.target) });
-  lamp.shadow.mapSize.set(PHONE ? 2048 : 4096, PHONE ? 2048 : 4096); lamp.shadow.bias = -.0004; lamp.shadow.normalBias = .09; lamp.shadow.radius = 10; lamp.shadow.blurSamples = 20; lamp.shadow.camera.near = 150; lamp.shadow.camera.far = 650;
-  scene.add(lamp, lamp.target); renderer.toneMappingExposure = 1;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .8;
+  const lamp = new THREE.SpotLight('#ffe6c4', 7.5, 0, .7, .8, 0); lamp.position.set(-250, 170, 70); lamp.target.position.set(20, 0, 10); lamp.castShadow = true;
+  lamp.shadow.mapSize.set(PHONE ? 2048 : 4096, PHONE ? 2048 : 4096); lamp.shadow.bias = -.0004; lamp.shadow.normalBias = .09; lamp.shadow.radius = 7; lamp.shadow.blurSamples = 16; lamp.shadow.camera.near = 120; lamp.shadow.camera.far = 700;
+  const rim = new THREE.DirectionalLight('#b9c8de', .9); rim.position.set(160, 120, -220); rim.target.position.set(0, 0, 0);
+  const side = new THREE.DirectionalLight('#ffd9b0', .75); side.position.set(200, 70, 160);   // a little warm light off the far wall, so the shaded side isn't flat
+  scene.add(lamp, lamp.target, rim, rim.target, side, side.target);
   const st = document.createElement('style'); st.textContent = '#views button,#show{background:#1c1814cc;color:#e6dccb;border-color:#4a3f33}'; document.head.append(st);
   document.getElementById('note').style.color = '#d9cbb4'; document.getElementById('note').style.textShadow = '0 0 6px #000';
 }
-// the workshop around it (Kyle, 2026-12-14): blurred photos of a workshop on far walls and a wooden table under the model,
-// unlit and dimmed, so they cost nothing to draw, shift with parallax as you turn, and never take the eye. Photos: bg/credits.tsv
+// the table under the model (Kyle, 2026-12-14): dark oak, fading into the dark room
 if (LAMP && DIO) {
-  scene.fog = null; scene.traverse(o => { if (o.userData.table) o.visible = false });
-  const wood = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');   // a worn wooden top, soft as if out of focus
-    g.fillStyle = '#6b4a30'; g.fillRect(0, 0, 1024, 512); g.filter = 'blur(3px)';
-    for (let i = 0; i < 260; i++) { const y = rnd() * 512; g.strokeStyle = ['#5a3d27', '#7a5638', '#4e3422', '#83603f'][i % 4]; g.globalAlpha = .35; g.lineWidth = 1 + rnd() * 5; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= 1024; x += 64) g.lineTo(x, y + Math.sin(x / 140 + i) * 6 + jit(2)); g.stroke() }
-    for (let k = 0; k < 6; k++) { g.globalAlpha = .5; g.fillStyle = '#3a2618'; g.fillRect(0, k * 512 / 6, 1024, 3) }   // the joints between boards
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 3); return t })();
-  const top = new THREE.Mesh(new THREE.BoxGeometry(2 * XA + 260, 6, ZEND - ZN + 320), new THREE.MeshStandardMaterial({ map: wood, roughness: .8 }));
+  const wood = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');
+    g.fillStyle = '#3b2717'; g.fillRect(0, 0, 1024, 512); g.filter = 'blur(1.5px)';
+    for (let i = 0; i < 320; i++) { const y = rnd() * 512; g.strokeStyle = ['#2c1c10', '#4a321e', '#24170c', '#553a22'][i % 4]; g.globalAlpha = .4; g.lineWidth = .6 + rnd() * 3.5; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= 1024; x += 48) g.lineTo(x, y + Math.sin(x / 160 + i) * 5 + jit(1.5)); g.stroke() }
+    for (let k = 0; k < 6; k++) { g.globalAlpha = .6; g.fillStyle = '#140c06'; g.fillRect(0, k * 512 / 6, 1024, 2) }   // the joints between boards
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 3); t.anisotropy = 4; return t })();
+  const top = new THREE.Mesh(new THREE.BoxGeometry(2 * XA + 260, 6, ZEND - ZN + 320), new THREE.MeshStandardMaterial({ map: wood, roughness: .55 }));
   top.position.set(0, -5.32 - 3, (ZN + ZEND) / 2 + 40); top.receiveShadow = true; scene.add(top);
-  const loader = new THREE.TextureLoader(), wall = (file, w, h, x, y, z, ry, dim) => { const t = loader.load('bg/' + file); t.colorSpace = THREE.SRGBColorSpace;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(dim, dim, dim * .9), fog: false })); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m) };
-  wall('back.jpg', 1500, 1000, 0, 240, ZN - 520, 0, .8);                    // the wall behind the bench: tools, shelves
-  wall('left.jpg', 1400, 930, -XA - 620, 220, 0, Math.PI / 2, .6);            // and the room either side
-  wall('right.jpg', 1400, 930, XA + 620, 220, 60, -Math.PI / 2, .6);
-  wall('front.jpg', 1600, 1000, 0, 240, ZEND + 640, Math.PI, .5);            // behind you, seen when you turn the model round
 }
 function sun() { if (LAMP) return;                                                      // the sun's shadow box follows the view, so close views get crisp shadows
   const r = Math.max(25, Math.min(170, camera.position.distanceTo(controls.target) * .9)), sc = key.shadow.camera;
@@ -272,7 +266,7 @@ const VIEWS = { 'Whole': [[70, 190, 250], [0, 0, 10]], 'Street': [[-27, 5.5, 40]
 if (DIO) { const vw = document.getElementById('views'); vw.hidden = false;
   Object.entries(VIEWS).forEach(([n, [p, t]]) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { fly = { t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(), p: new THREE.Vector3(...p), q: new THREE.Vector3(...t) } }; vw.append(b) });
   const h = document.createElement('button'); h.textContent = 'Hide'; h.onclick = () => document.body.classList.add('clean'); vw.append(h);
-  document.getElementById('note').textContent = 'One finger turns, two fingers zoom and move. Hide clears the screen for a screenshot; the faint Show button in the corner brings the buttons back.' + (LAMP ? ' Workshop photos: Forest and Kim Starr (CC BY 3.0), Dolly442, DylanJC88, Terasaface (CC BY-SA 4.0), Wikimedia Commons.' : '') }
+  document.getElementById('note').textContent = 'One finger turns, two fingers zoom and move. Hide clears the screen for a screenshot; the faint Show button in the corner brings the buttons back.' }
 renderer.setAnimationLoop(() => {
   if (fly) { const k = Math.min(1, (performance.now() - fly.t0) / 1400), e = k * k * (3 - 2 * k); camera.position.lerpVectors(fly.p0, fly.p, e); controls.target.lerpVectors(fly.q0, fly.q, e); if (k === 1) fly = null }
   controls.update(); sun(); draw(controls.target) });
