@@ -83,6 +83,7 @@ export async function polish(renderer, scene, camera, opt = {}) {
   const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio(), { samples: 4, type: THREE.HalfFloatType }));   // keep antialiasing through the passes
   comp.addPass(new RenderPass(scene, camera));
   const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: .9, distanceExponent: 1.5, thickness: 1.2, scale: 1, samples: 16 }); ao.updatePdMaterial({ radius: 8, rings: 3, samples: 16 }); ao.blendIntensity = .85; if (opt.grade) { ao.updateGtaoMaterial({ radius: 1.8, distanceExponent: 1.5, thickness: 2, scale: 1.2, samples: 16 }); ao.blendIntensity = 1 }   /* lamp: deeper darkening in recesses and corners, so faces in shade still show their shape */   // gentler, smoother: no speckled black lines in thin joints
+  window.__ao = ao;
   if (PHONE) { const ss = ao.setSize.bind(ao); ao.setSize = (w, h) => ss(Math.ceil(w / 2), Math.ceil(h / 2)) }   // half-size shading pass on the phone (it's soft anyway)
   comp.addPass(ao);
   let bokeh = null;                                                // ?dio: depth of field focused on what you look at, like a macro photo of a model

@@ -229,7 +229,7 @@ controls.target.set(...tg); controls.enableDamping = true; controls.maxPolarAngl
 camera.position.set(...v); controls.update();
 let meshes = 0; scene.traverse(o => o.isMesh && meshes++);
 console.log('built in', Math.round(performance.now() - t0), 'ms,', meshes, 'meshes');
-const draw = await polish(renderer, scene, camera, { dof: DIO && !Q.has('nodof') ? (Q.has('lamp') ? .03 : .02) : 0, grade: Q.has('lamp') });
+const draw = await polish(renderer, scene, camera, { dof: DIO && !Q.has('nodof') ? (Q.has('lamp') ? .05 : .02) : 0, grade: Q.has('lamp') });
 const kOff = key.position.clone().sub(key.target.position).normalize();
 // ?lamp (Kyle, 2026-12-14): the model on a table in a dark room, lit by one lamp above it
 const LAMP = Q.has('lamp'), TEX = new Set((Q.get('tex') || (Q.has('lamp') ? 'wood' : '')).split(','));   // wood table by default in lamp mode; ?tex=none for smooth walls
@@ -248,7 +248,7 @@ if (LAMP) {
   // (Kyle: still flat close up) small things need their own shadows: balconies, fins, cornices, window recesses. One shadow map
   // over the whole table can't draw them, so the lamp's direction also drives the sun light whose shadow box follows the view
   // (sharp, fine shadows at any zoom); the spotlight adds the falloff and the lampshade pattern, with only broad soft shadows of its own
-  key.color.set('#ffe6c4'); key.intensity = 2.6; kOff.set(-200, 135, 95).normalize();   /* lower than the spotlight: long shadows across the streets, so the model reads in depth from afar (Kyle) */ key.shadow.radius = 4; key.shadow.normalBias = .04; key.shadow.bias = -.0003;
+  key.color.set('#ffe6c4'); key.intensity = 2.6; kOff.set(-200, 135, 95).normalize();   /* lower than the spotlight: long shadows across the streets, so the model reads in depth from afar (Kyle) */ key.shadow.radius = 4; key.shadow.normalBias = .06; key.shadow.bias = -.0005;
   const lamp = new THREE.SpotLight('#ffe6c4', 2.9 * LD * LD, 0, 1.05, .9, 2); lamp.position.copy(LP); lamp.target.position.copy(LT); lamp.castShadow = true;
   lamp.map = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
     g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512);
@@ -256,9 +256,9 @@ if (LAMP) {
     g.filter = 'blur(26px)';
     for (let i = 0; i < 14; i++) { const x = 60 + rnd() * 392, y = 60 + rnd() * 392, d = i % 3 === 0; g.globalAlpha = d ? .5 : .3; g.fillStyle = d ? '#000' : '#fff'; g.beginPath(); g.arc(x, y, 30 + rnd() * 60, 0, 7); g.fill() }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t })();
-  lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.bias = -.0006; lamp.shadow.normalBias = .15; lamp.shadow.radius = 12; lamp.shadow.blurSamples = 16; lamp.shadow.camera.near = 60; lamp.shadow.camera.far = 600;
+  lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.bias = -.005; lamp.shadow.normalBias = .15;   /* the lamp's wide soft shadow drew triangle-shaped stripes on flat faces (Kyle) with less */ lamp.shadow.radius = 12; lamp.shadow.blurSamples = 16; lamp.shadow.camera.near = 60; lamp.shadow.camera.far = 600;
   const rim = new THREE.DirectionalLight('#b9c8de', 1.1); rim.position.set(160, 120, -220); rim.target.position.set(0, 0, 0);
-  rim.castShadow = true; rim.shadow.mapSize.set(PHONE ? 1024 : 2048, PHONE ? 1024 : 2048); rim.shadow.radius = 5; rim.shadow.blurSamples = 12; rim.shadow.bias = -.0004; rim.shadow.normalBias = .05;
+  rim.castShadow = true; rim.shadow.mapSize.set(PHONE ? 1024 : 2048, PHONE ? 1024 : 2048); rim.shadow.radius = 5; rim.shadow.blurSamples = 12; rim.shadow.bias = -.0006; rim.shadow.normalBias = .08;
   window.__rim = rim;   // faces turned from the lamp get this cool light, with its own shadows, so they show their fins and balconies too
   const side = new THREE.DirectionalLight('#ffd9b0', .75); side.position.set(200, 70, 160);   // a little warm light off the far wall, so the shaded side isn't flat
   scene.add(lamp, lamp.target, rim, rim.target, side, side.target);
@@ -279,21 +279,28 @@ if (LAMP && DIO) {
 // the sun's shadow box follows the view, so close views get crisp shadows; shadows are drawn again only when the view
 // has moved enough to need a new box: turning the model costs no shadow work
 renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; let sbox = null;
-// ?tex=paper,paint,wood (Kyle, 2026-12-14): surface texture on the cards and real grain on the table; tries before the whole district
-// surfaces by role (Kyle, 2026-12-14): ?wall=cold+wash  ?ground= ?trim= ?shut= ?roof= ?other=  (each 'sides' or 'sides/tops'); ?tex=none for smooth
-const SURF = { wall: 'cold+wash/hot', ground: 'cold+sponge', trim: 'hot', shut: 'hot+acrylic', roof: 'rough', other: 'cold' };
-if (LAMP && !TEX.has('none')) applySurface(scene, Object.fromEntries(Object.entries(SURF).map(([r, d]) => [r, (Q.get(r)?.replace(/ /g, '+') || d).split('/')])),
-  { scale: +(Q.get('ts') || .3), strength: +(Q.get('tstr') || 1), mottle: +(Q.get('tmot') || .25) });
+// paper (Kyle, 2026-12-14): the first paper on everything, more on walls, less on trim, shutters and roofs; ?tex=none for smooth
+const SURF = { wall: 1, ground: .9, other: .7, trim: .5, shut: .5, roof: .35 };
+if (LAMP && !TEX.has('none')) applySurface(scene, 'paper', SURF, { scale: +(Q.get('ts') || .3), strength: +(Q.get('tstr') || .65), mottle: +(Q.get('tmot') || .08) });
+// The shadow boxes don't creep with the view (Kyle: light and shadows travelling along lines as the camera moves): the box
+// size comes in fixed steps and its centre is snapped to whole shadow-map pixels, so a shadow edge always falls on the
+// same pixels; the offsets that stop faces shading themselves (striped roofs) grow with the pixel size when zoomed out
+const SNAP = new THREE.Vector3(), LX = new THREE.Vector3(), LY = new THREE.Vector3(), LM = new THREE.Matrix4();
+function place(light, dir, r, t) {
+  const sc = light.shadow.camera, px = 2 * r / light.shadow.mapSize.x;
+  LM.lookAt(dir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)); LX.setFromMatrixColumn(LM, 0); LY.setFromMatrixColumn(LM, 1);
+  const a = t.dot(LX), b = t.dot(LY); SNAP.copy(t).addScaledVector(LX, Math.round(a / px) * px - a).addScaledVector(LY, Math.round(b / px) * px - b);
+  light.target.position.copy(SNAP); light.position.copy(SNAP).addScaledVector(dir, 300); light.target.updateMatrixWorld();
+  if (sc.right !== r) { sc.left = sc.bottom = -r; sc.right = sc.top = r; sc.near = 50; sc.far = 600; sc.updateProjectionMatrix() }
+  light.shadow.normalBias = Math.max(light.userData.nb ??= light.shadow.normalBias, px * 1.5);
+}
+const rimDir = window.__rim && window.__rim.position.clone().sub(window.__rim.target.position).normalize();
 function sun() {
   const r0 = Math.max(25, Math.min(170, camera.position.distanceTo(controls.target) * .9)), t = controls.target;
-  if (sbox && Math.abs(Math.log(r0 * 1.1 / sbox.r)) < .18 && Math.hypot(t.x - sbox.x, t.z - sbox.z) < sbox.r * .2 && Math.abs(t.y - sbox.y) < sbox.r * .2) return;
-  sbox = { r: r0 * 1.1, x: t.x, y: t.y, z: t.z }; renderer.shadowMap.needsUpdate = true;   // a little larger than needed, so small moves stay inside it
-  const r = sbox.r, sc = key.shadow.camera;
-  key.target.position.copy(controls.target); key.position.copy(controls.target).addScaledVector(kOff, 300);
-  if (sc.right !== r) { sc.left = sc.bottom = -r; sc.right = sc.top = r; sc.near = 50; sc.far = 600; sc.updateProjectionMatrix() }
-  const rim = window.__rim; if (rim) { const rc = rim.shadow.camera, d = rim.position.clone().sub(rim.target.position).normalize();
-    rim.target.position.copy(controls.target); rim.position.copy(controls.target).addScaledVector(d, 300);
-    if (rc.right !== r) { rc.left = rc.bottom = -r; rc.right = rc.top = r; rc.near = 50; rc.far = 600; rc.updateProjectionMatrix() } }
+  const r = 25 * 1.25 ** Math.ceil(Math.log(r0 * 1.1 / 25) / Math.log(1.25));   // fixed steps of size
+  if (sbox && sbox.r === r && Math.hypot(t.x - sbox.x, t.z - sbox.z) < r * .2 && Math.abs(t.y - sbox.y) < r * .2) return;
+  sbox = { r, x: t.x, y: t.y, z: t.z }; renderer.shadowMap.needsUpdate = true;
+  place(key, kOff, r, t); if (window.__rim) place(window.__rim, rimDir, r, t);
 }
 let fly = null;                                                      // view buttons: glide the camera to a preset
 const VIEWS = { 'Whole': [[70, 190, 250], [0, 0, 10]], 'Street': [[-27, 5.5, 40], [-28.5, 5, -40]], 'Palace': [[-38, 11, 100], [-62, 14, 79]], 'Roofs': [[-20, 65, 105], [-5, 16, 55]],
@@ -301,8 +308,21 @@ const VIEWS = { 'Whole': [[70, 190, 250], [0, 0, 10]], 'Street': [[-27, 5.5, 40]
 if (DIO) { const vw = document.getElementById('views'); vw.hidden = false;
   Object.entries(VIEWS).forEach(([n, [p, t]]) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { fly = { t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(), p: new THREE.Vector3(...p), q: new THREE.Vector3(...t) } }; vw.append(b) });
   const h = document.createElement('button'); h.textContent = 'Hide'; h.onclick = () => document.body.classList.add('clean'); vw.append(h);
+  if (window.__surf) {   // Surface: how much paper texture shows, live (Kyle, 2026-12-14)
+    const sb = document.createElement('button'); sb.textContent = 'Surface'; vw.append(sb);
+    const pn = document.createElement('div'); pn.id = 'surfp'; pn.hidden = true; document.body.append(pn);
+    const S = window.__surf, base = { str: S.G.uSurfStr.value, mot: S.G.uSurfMot.value };
+    const row = (title, items, pick) => { const r = document.createElement('div'); r.className = 'row'; const t = document.createElement('b'); t.textContent = title; r.append(t);
+      items.forEach(([n, v], i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { r.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); pick(v) }; r.append(b) }); pn.append(r); return r };
+    const kr = row('Paper', [['Off', 0], ['Faint', .5], ['Normal', 1], ['Strong', 2]], k => { S.G.uSurfStr.value = base.str * k; S.G.uSurfMot.value = base.mot * k; frames = 0 }); kr.querySelectorAll('button')[2].classList.add('on');
+    sb.onclick = () => { pn.hidden = !pn.hidden; document.getElementById('note').hidden = !pn.hidden };
+    const st2 = document.createElement('style'); st2.textContent = `#surfp{position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));background:#1c1814e6;border:1px solid #4a3f33;border-radius:16px;padding:8px;color:#e6dccb;font:13px Georgia,serif;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+      #surfp .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0} #surfp b{width:100%;font-weight:normal;opacity:.7}
+      #surfp button{font:13px Georgia,serif;color:#e6dccb;background:#2a241e;border:1px solid #4a3f33;border-radius:20px;min-height:44px;padding:0 12px} #surfp button.on{background:#e6dccb;color:#1c1814}
+      body.clean #surfp{display:none}`; document.head.append(st2);
+  }
   document.getElementById('note').textContent = 'One finger turns, two fingers zoom and move. Hide clears the screen for a screenshot; the faint Show button in the corner brings the buttons back.' }
-let frames = 0; addEventListener('resize', () => frames = 0);
+let frames = 0; addEventListener('resize', () => frames = 0); window.__redraw = () => frames = 0;
 renderer.setAnimationLoop(() => {
   if (fly) { const k = Math.min(1, (performance.now() - fly.t0) / 1400), e = k * k * (3 - 2 * k); camera.position.lerpVectors(fly.p0, fly.p, e); controls.target.lerpVectors(fly.q0, fly.q, e); if (k === 1) fly = null }
   // draw only while something moves (the view, a fly, the first frames while textures arrive): a still model costs nothing

@@ -2,7 +2,10 @@
 
 Papers and paints are tileable normal maps (RGB) with a colour mottle in alpha; a wall or roof uses one paper,
 optionally with one paint on top ("cold+wash"). The table is long dark-oak boards (colour, bump, roughness).
-Run: python3 pipeline/mock_textures.py   (numpy, scipy, Pillow)"""
+The mock uses one paper on everything (tex/paper.png, fibres over a cloudy formation: the first version of this
+script, commit f166c4b; Kyle, 2026-12-14: "the first paper texture was fine", only its strength varies by part).
+Run: python3 pipeline/mock_textures.py   writes the table; add 'papers' to also write the other papers and paints to try.
+(numpy, scipy, Pillow)"""
 import numpy as np
 from scipy import ndimage
 from PIL import Image
@@ -120,10 +123,11 @@ def wood():
 
 if __name__ == '__main__':
     import sys
-    P = {k: f() for k, f in PAPERS.items()}
-    for k, (h, m, s) in P.items(): save(k, norm(h), m, 4 * s)
-    for pk in ['hot', 'cold', 'rough', 'rag', 'laid']:            # paper + paint combinations to try
-        for ak, f in PAINTS.items():
-            h2, m2, s2 = f(); h, m, s = P[pk]
-            save(pk + '+' + ak, norm(h) * s + norm(h2) * s2, norm(m) * .4 + norm(m2), 4)
+    if 'papers' in sys.argv:
+      P = {k: f() for k, f in PAPERS.items()}
+      for k, (h, m, s) in P.items(): save(k, norm(h), m, 4 * s)
+      for pk in ['hot', 'cold', 'rough', 'rag', 'laid']:            # paper + paint combinations to try
+          for ak, f in PAINTS.items():
+              h2, m2, s2 = f(); h, m, s = P[pk]
+              save(pk + '+' + ak, norm(h) * s + norm(h2) * s2, norm(m) * .4 + norm(m2), 4)
     wood()

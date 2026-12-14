@@ -1,1 +1,2 @@
-wood.jpg, wood_bump.jpg, wood_rough.jpg and the paper/paint normal maps: made by pipeline/mock_textures.py.
+paper.png: the first paper (fibres over a cloudy formation), from pipeline/mock_textures.py as of commit f166c4b.
+wood.jpg, wood_bump.jpg, wood_rough.jpg: made by pipeline/mock_textures.py.
