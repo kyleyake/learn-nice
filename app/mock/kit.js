@@ -1,0 +1,68 @@
+// Paper kit: the shared pieces for card models (Kyle's style E, 2026-12-14: handmade, colours a little softened toward
+// the paper, strong light and shade). Every piece is card with a real thickness, a coloured face and a paler cut edge,
+// cut a little unevenly and laid a layer proud of what is under it.
+import * as THREE from './three.module.min.js';
+export { THREE };
+export const T = .035;
+let seed = 7; export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; export const jit = a => (rnd() - .5) * 2 * a;
+
+function fibreTex() {
+  const n = 512, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d');
+  g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 40; i++) { const x = rnd() * n, y = rnd() * n, r = 40 + rnd() * 120, gr = g.createRadialGradient(x, y, 0, x, y, r), v = rnd() < .5 ? 255 : 200;
+    gr.addColorStop(0, `rgba(${v},${v},${v},.25)`); gr.addColorStop(1, `rgba(${v},${v},${v},0)`); g.fillStyle = gr; g.fillRect(0, 0, n, n) }
+  for (let i = 0; i < n * n / 3; i++) { const v = rnd() < .5 ? 255 : 205; g.fillStyle = `rgba(${v},${v},${v},${.15 + rnd() * .2})`; g.fillRect(rnd() * n, rnd() * n, 1, 1) }
+  for (let i = 0; i < 260; i++) { g.strokeStyle = `rgba(190,190,190,${.2 + rnd() * .3})`; g.lineWidth = .7; g.beginPath(); const x = rnd() * n, y = rnd() * n, a = rnd() * 6.3, l = 6 + rnd() * 18; g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + .7) * l / 2, y + Math.sin(a + .7) * l / 2, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke() }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(.6, .6); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+let FIB; const mats = {};
+export const tone = col => new THREE.Color(col).lerp(new THREE.Color('#efe3cc'), .12);
+export const face = (col, extra = {}) => mats[col + Object.keys(extra)] ||= new THREE.MeshStandardMaterial({ color: tone(col), map: FIB ||= fibreTex(), bumpMap: FIB, bumpScale: 1.6, roughness: .95, metalness: 0, ...extra });
+export const edge = col => { const c = new THREE.Color(col).lerp(new THREE.Color('#fbf5e8'), .7); return face('#' + c.getHexString()) };
+
+export function card(shape, col, depth = T, wobble = 1) {
+  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 10 });
+  g.translate(0, 0, -depth);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i);
+    p.setXYZ(i, x + Math.sin(y * 9.1 + x * 2.3) * .014 * wobble, y + Math.sin(x * 8.3 - y * 1.7) * .014 * wobble, p.getZ(i) + Math.sin(x * .9 + 1) * Math.sin(y * .6) * .03 * wobble) }
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, [face(col), edge(col)]); m.castShadow = m.receiveShadow = true; m.rotation.z = jit(.006 * wobble); return m;
+}
+export const rect = (x, y, w, h) => { const s = new THREE.Shape(); s.moveTo(x, y); s.lineTo(x + w, y); s.lineTo(x + w, y + h); s.lineTo(x, y + h); s.closePath(); return s };
+export const hole = (x, y, w, h) => { const p = new THREE.Path(); p.moveTo(x, y); p.lineTo(x, y + h); p.lineTo(x + w, y + h); p.lineTo(x + w, y); p.closePath(); return p };
+export const archHole = (x, y, w, h) => { const p = new THREE.Path(), r = w / 2; p.moveTo(x, y); p.lineTo(x + w, y); p.lineTo(x + w, y + h - r); p.absarc(x + r, y + h - r, r, 0, Math.PI, false); p.lineTo(x, y); return p };
+export const archShape = (x, y, w, h) => { const s = new THREE.Shape(), r = w / 2; s.moveTo(x, y); s.lineTo(x + w, y); s.lineTo(x + w, y + h - r); s.absarc(x + r, y + h - r, r, 0, Math.PI, false); s.lineTo(x, y); return s };
+export const ring = (x, y, w, h, b) => { const s = rect(x - b, y - b, w + 2 * b, h + 2 * b); s.holes.push(hole(x, y, w, h)); return s };
+export const disc = (r) => { const s = new THREE.Shape(); s.absarc(0, 0, r, 0, Math.PI * 2, false); return s };
+export function scallops(L, h, r) {
+  const s = new THREE.Shape(), n = Math.max(1, Math.round(L / (2 * r))), rr = L / n / 2;
+  s.moveTo(0, h); s.lineTo(L, h); s.lineTo(L, rr);
+  for (let i = n - 1; i >= 0; i--) s.absarc((2 * i + 1) * rr, rr, rr, 0, Math.PI, true);
+  s.lineTo(0, h); return s;
+}
+// a balustrade: a strip with baluster-shaped gaps
+export function balustrade(L, h) {
+  const s = rect(0, 0, L, h), n = Math.floor(L / .28);
+  for (let i = 0; i < n; i++) { const x = .14 + i * (L - .28) / n; s.holes.push(hole(x + .04, .12, .14, h - .26)) }
+  return s;
+}
+export const put = (parent, m, x = 0, y = 0, z = 0) => { m.position.set(x + jit(.02), y + jit(.02), z); parent.add(m); return m };
+
+// a standard scene: renderer with soft shadows, warm key light from the upper left, sky fill
+export function stage({ bg = '#efe6d6', shadowSize = 60 } = {}) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(bg);
+  const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, .5, 2000);
+  scene.add(new THREE.HemisphereLight('#dfe9f2', '#c7ae8c', .5));
+  const key = new THREE.DirectionalLight('#ffe2bd', 3.6); key.castShadow = true;
+  Object.assign(key.shadow.camera, { left: -shadowSize, right: shadowSize, top: shadowSize, bottom: -shadowSize, near: 1, far: shadowSize * 6 });
+  key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -.0003; key.shadow.normalBias = .03; key.shadow.radius = 4;
+  scene.add(key, key.target);
+  addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) });
+  return { renderer, scene, camera, key };
+}
