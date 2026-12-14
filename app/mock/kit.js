@@ -87,6 +87,14 @@ export async function polish(renderer, scene, camera, opt = {}) {
   let bokeh = null;                                                // ?dio: depth of field focused on what you look at, like a macro photo of a model
   if (opt.dof) { const { BokehPass } = await import('./addons/postprocessing/BokehPass.js'); bokeh = new BokehPass(scene, camera, { focus: 100, aperture: .0001, maxblur: .006 }); comp.addPass(bokeh) }
   comp.addPass(new OutputPass());
+  if (opt.grade) {                                                 // ?lamp: a model photographed under one lamp: warm, a little muted, contrast, the corners falling to black
+    const { ShaderPass } = await import('./addons/postprocessing/ShaderPass.js');
+    comp.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+        void main() { vec3 c = texture2D(tDiffuse, vUv).rgb; float l = dot(c, vec3(.299, .587, .114));
+          c = mix(vec3(l), c, .82) * vec3(1.05, 1.0, .9); c = clamp((c - .5) * 1.12 + .52, 0., 1.);
+          vec2 d = (vUv - vec2(.5, .52)) * vec2(1., 1.25); c *= smoothstep(.78, .22, length(d)); gl_FragColor = vec4(c, 1.); }` }));
+  }
   addEventListener('resize', () => comp.setSize(innerWidth, innerHeight));
   return (target) => { if (bokeh && target) { const d = camera.position.distanceTo(target); bokeh.uniforms.focus.value = d; bokeh.uniforms.aperture.value = opt.dof / d } comp.render() };
 }
