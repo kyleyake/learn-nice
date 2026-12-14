@@ -1,0 +1,1 @@
+wood.jpg, wood_bump.jpg, wood_rough.jpg: hardwood2_* from the three.js examples (github.com/mrdoob/three.js, examples/textures), MIT licence; resized.
