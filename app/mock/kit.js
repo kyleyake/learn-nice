@@ -28,9 +28,9 @@ export function card(shape, col, depth = T, wobble = 1) {
   let nE = 0; (Array.isArray(shape) ? shape : [shape]).forEach(sh => [sh, ...(sh.holes || [])].forEach(c => c.curves.forEach(k => k.isEllipseCurve && nE++)));
   const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: PHONE ? (nE > 6 ? 2 : 4) : nE > 40 ? 2 : nE > 6 ? 3 : 6 });   // arcs get points by how many there are: tile rows and railings were ~90M vertices and crashed the phone
   g.translate(0, 0, -depth);
-  const p = g.attributes.position;
+  const p = g.attributes.position, hs = Math.sin(p.getX(0) * 12.9898 + p.getY(0) * 78.233 + p.count) * 43758.5453, tx = ((hs - Math.floor(hs)) - .5) * .008 * wobble, ty = ((hs * 7.1 - Math.floor(hs * 7.1)) - .5) * .008 * wobble;   /* not rnd(): that would reshuffle the town */   // the card tilts a little as a whole: a bend made its square faces crease along the diagonal (Kyle)
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i);
-    p.setXYZ(i, x + Math.sin(y * 9.1 + x * 2.3) * WB * wobble, y + Math.sin(x * 8.3 - y * 1.7) * WB * wobble, p.getZ(i) + Math.sin(x * .9 + 1) * Math.sin(y * .6) * .03 * wobble) }
+    p.setXYZ(i, x + Math.sin(y * 9.1 + x * 2.3) * WB * wobble, y + Math.sin(x * 8.3 - y * 1.7) * WB * wobble, p.getZ(i) + (x * tx + y * ty)) }
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, [face(col), edge(col)]); m.castShadow = m.receiveShadow = true; m.rotation.z = jit((SOFT ? .014 : .006) * wobble); return m;
 }
@@ -82,7 +82,7 @@ export async function polish(renderer, scene, camera, opt = {}) {
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .35;
   const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio(), { samples: 4, type: THREE.HalfFloatType }));   // keep antialiasing through the passes
   comp.addPass(new RenderPass(scene, camera));
-  const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: .9, distanceExponent: 1.5, thickness: 1.2, scale: 1, samples: 16 }); ao.updatePdMaterial({ radius: 8, rings: 3, samples: 16 }); ao.blendIntensity = .85; if (opt.grade) { ao.updateGtaoMaterial({ radius: 1.8, distanceExponent: 1.5, thickness: 2, scale: 1.2, samples: 16 }); ao.blendIntensity = 1 }   /* lamp: deeper darkening in recesses and corners, so faces in shade still show their shape */   // gentler, smoother: no speckled black lines in thin joints
+  const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: .9, distanceExponent: 1.5, thickness: 1.2, scale: 1, samples: 16 }); ao.updatePdMaterial({ radius: 8, rings: 3, samples: 16 }); ao.blendIntensity = .85; if (opt.grade) { ao.updateGtaoMaterial({ radius: 1.8, distanceExponent: 1.5, thickness: 2, scale: 1.2, samples: 16 }); ao.updatePdMaterial({ radius: 14, rings: 4, samples: 24, lumaPhi: 10, depthPhi: 2, normalPhi: 3 }); ao.blendIntensity = .9 }   /* smoothed wider: its speckle crawled along the creases as the view moved */   /* lamp: deeper darkening in recesses and corners, so faces in shade still show their shape */   // gentler, smoother: no speckled black lines in thin joints
   window.__ao = ao;
   if (PHONE) { const ss = ao.setSize.bind(ao); ao.setSize = (w, h) => ss(Math.ceil(w / 2), Math.ceil(h / 2)) }   // half-size shading pass on the phone (it's soft anyway)
   comp.addPass(ao);

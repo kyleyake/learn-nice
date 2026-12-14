@@ -31,10 +31,12 @@ export function applySurface(root, name, amount, { scale = .3, strength = .65, m
       sh.fragmentShader = 'uniform sampler2D tSurf; uniform float uSurfScale, uSurfStr, uSurfMot, uSurfK; varying vec3 vSWP; varying vec3 vSWN;\n' + sh.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
           vec3 sN = normalize(vSWN) * (gl_FrontFacing ? 1. : -1.), sB = pow(abs(sN), vec3(4.)); sB /= sB.x + sB.y + sB.z;
-          vec4 sX = texture2D(tSurf, vSWP.zy * uSurfScale), sY = texture2D(tSurf, vSWP.xz * uSurfScale + .37), sZ = texture2D(tSurf, vSWP.xy * uSurfScale + .71);
+          // two samples at unrelated sizes, so the paper never shows a repeating tile (Kyle: no repeated patterns)
+          #define SURF2(p) (texture2D(tSurf, (p) * uSurfScale) * .55 + texture2D(tSurf, mat2(.8, -.6, .6, .8) * (p) * uSurfScale * .41 + .29) * .45)
+          vec4 sX = SURF2(vSWP.zy), sY = SURF2(vSWP.xz + .37), sZ = SURF2(vSWP.xy + .71);
           float sM = sX.a * sB.x + sY.a * sB.y + sZ.a * sB.z;
           float sFoot = length(fwidth(vSWP)) * uSurfScale * 512.;           // paper texels under one screen pixel
-          float sAmt = uSurfK * (1. - smoothstep(1., 4., sFoot));
+          float sAmt = uSurfK * (1. - smoothstep(3., 12., sFoot));
           diffuseColor.rgb *= 1. + (sM - .5) * 2. * uSurfMot * uSurfK;`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor + (sM - .5) * .25 * uSurfK, .05, 1.);')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>

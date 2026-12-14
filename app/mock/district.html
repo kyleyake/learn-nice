@@ -262,6 +262,9 @@ if (LAMP) {
   window.__rim = rim;   // faces turned from the lamp get this cool light, with its own shadows, so they show their fins and balconies too
   const side = new THREE.DirectionalLight('#ffd9b0', .75); side.position.set(200, 70, 160);   // a little warm light off the far wall, so the shaded side isn't flat
   scene.add(lamp, lamp.target, rim, rim.target, side, side.target);
+  // soft shadows by blurring the shadow map (VSM): the filtered shadows (PCF with a wide radius) laid a grid of shifted copies
+  // of each shadow edge, the blotchy repeated pattern on roads and roofs (Kyle, 2026-12-14)
+  renderer.shadowMap.type = THREE.VSMShadowMap;
   const st = document.createElement('style'); st.textContent = '#views button,#show{background:#1c1814cc;color:#e6dccb;border-color:#4a3f33}'; document.head.append(st);
   document.getElementById('note').style.color = '#d9cbb4'; document.getElementById('note').style.textShadow = '0 0 6px #000';
 }
@@ -314,7 +317,7 @@ if (DIO) { const vw = document.getElementById('views'); vw.hidden = false;
     const S = window.__surf, base = { str: S.G.uSurfStr.value, mot: S.G.uSurfMot.value };
     const row = (title, items, pick) => { const r = document.createElement('div'); r.className = 'row'; const t = document.createElement('b'); t.textContent = title; r.append(t);
       items.forEach(([n, v], i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { r.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); pick(v) }; r.append(b) }); pn.append(r); return r };
-    const kr = row('Paper', [['Off', 0], ['Faint', .5], ['Normal', 1], ['Strong', 2]], k => { S.G.uSurfStr.value = base.str * k; S.G.uSurfMot.value = base.mot * k; frames = 0 }); kr.querySelectorAll('button')[2].classList.add('on');
+    const kr = row('Paper', [['Off', 0], ['Faint', .5], ['Normal', 1], ['Strong', 2.5]], k => { S.G.uSurfStr.value = base.str * k; S.G.uSurfMot.value = base.mot * k; frames = 0 }); kr.querySelectorAll('button')[2].classList.add('on');
     sb.onclick = () => { pn.hidden = !pn.hidden; document.getElementById('note').hidden = !pn.hidden };
     const st2 = document.createElement('style'); st2.textContent = `#surfp{position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));background:#1c1814e6;border:1px solid #4a3f33;border-radius:16px;padding:8px;color:#e6dccb;font:13px Georgia,serif;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
       #surfp .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0} #surfp b{width:100%;font-weight:normal;opacity:.7}
