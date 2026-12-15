@@ -30,7 +30,8 @@ body.clean #show{display:block}
   addEventListener('unhandledrejection', e => say('Error: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason)));
   const ce = console.error.bind(console); console.error = (...a) => { say(a.join(' ')); ce(...a) };
   const cw = console.warn.bind(console); console.warn = (...a) => { if (/THREE|WebGL|shader/i.test(a.join(' '))) say(a.join(' ')); cw(...a) };
-  const t = setInterval(() => { const c = document.querySelector('canvas'); if (c) { clearInterval(t); c.addEventListener('webglcontextlost', () => say('WebGL context lost (out of graphics memory?)')) } }, 200);
+  addEventListener('pageshow', e => { if (e.persisted) location.reload() });   // Safari restores the tab from memory with a dead canvas: draw it again
+  const t = setInterval(() => { const c = document.querySelector('canvas'); if (c) { clearInterval(t); c.addEventListener('webglcontextlost', e => { e.preventDefault(); say('WebGL context lost (out of graphics memory?). Reloading…'); setTimeout(() => location.reload(), 1500) }) } }, 200);
 })();</script>
 <script type="module">
 // A made-up district of Nice at true scale, built from the catalog (buildings.js) with paper streets, trees, a park and
