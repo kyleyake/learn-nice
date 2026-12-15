@@ -654,7 +654,7 @@ function goHome(){document.querySelectorAll('.cross').forEach(e=>e.remove());
   const rv=new Set([...due(),...mis]).size,pr=practiceIds();
   // Kyle, 2026-12-15: Practice first (clear what's due), everything else folded; rewards in their own section
   render(
-   rankLine()+
+   rankBox()+
    '<button class="grpbtn" id="practice"'+(pr.length?'':' disabled')+'><b>Practice'+(rv?' <span class="cnt">('+rv+')</span>':'')+'</b><span>'+(rv?rv+' place'+(rv>1?'s':'')+' to clear: due today, then the ones you missed':pr.length?'All clear. Practise the places you’re still learning':'Read a chapter first')+'</span></button>'+
    '<p class="todayline">Today <b>'+Math.min(t,g)+' / '+g+'</b> answers'+(st?' · '+st+'-day streak':'')+(t>=g?' · goal reached':'')+'</p>'+
    (bm?'<div class="bookmark"><small>'+(bm.k>=0?'Continue reading':'Next chapter')+'</small><b>'+chap(bm.li)+': '+esc(M.lessons[bm.li].t)+'</b>'+(bm.k>=0?'<span class="mute">page '+(bm.k+1)+' of '+M.lessons[bm.li].items.length+'</span>':'')+'<button class="btn wide" data-learn="'+bm.li+'" data-k="'+bm.k+'">'+(bm.k>=0?'Open at the bookmark':'Begin')+'</button></div>':'')+
