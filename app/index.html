@@ -194,7 +194,7 @@ details.part summary .mute{font-weight:400;font-size:13px;margin-left:auto}
 .titlepage h2{font-size:28px;margin:0 0 8px}
 .story::first-letter{float:left;font-size:2.7em;line-height:.85;margin:4px 6px 0 0;color:var(--acc);font-family:'IM Fell English',Georgia,serif}
 .seal{width:46px;height:46px;display:block;margin:0 auto 4px;filter:drop-shadow(0 1px 1px #0004)}
-.rank{display:flex;gap:12px;align-items:center;margin:0 0 12px}.rank .sigil{width:54px;height:64px;flex:none;filter:drop-shadow(0 1px 1px #0003)}.rcard .sigil{width:150px;height:180px;filter:drop-shadow(0 3px 4px #0004)}.sigil.r4{animation:glint 3s ease-in-out infinite}@keyframes glint{50%{filter:drop-shadow(0 0 8px #f2c94c) drop-shadow(0 3px 4px #0004)}}.rank>div{flex:1}.rank small{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.grpbtn{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:44px;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;color:inherit;font:inherit;cursor:pointer}.grpbtn b{font-size:17px}.grpbtn span{font-size:13px;color:var(--mute)}.grpbtn:disabled{opacity:.55}
+.rank{display:flex;gap:12px;align-items:center;margin:0 0 12px}.rank .sigil{width:54px;height:64px;flex:none;filter:drop-shadow(0 1px 1px #0003)}.rcard .sigil{width:150px;height:180px;filter:drop-shadow(0 3px 4px #0004)}.sigil.r4{animation:glint 3s ease-in-out infinite}@keyframes glint{50%{filter:drop-shadow(0 0 8px #f2c94c) drop-shadow(0 3px 4px #0004)}}.rank>div{flex:1}.rank.mini{gap:8px;margin:0 0 4px}.rank.mini .sigil{width:26px;height:31px}.rank.mini b{display:inline;font-size:16px}.rank.mini span{display:inline;margin:0 0 0 auto}.rank small{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.grpbtn{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:44px;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;color:inherit;font:inherit;cursor:pointer}.grpbtn b{font-size:17px}.grpbtn span{font-size:13px;color:var(--mute)}.grpbtn:disabled{opacity:.55}
 .qtl .qt{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.qt .seal{width:40px;height:40px;flex:none}.qt>div{flex:1}.qt b{display:block}.qt span{font-size:13px;color:var(--mute)}
 .pinl{list-style:none;padding:0;margin:0 0 10px}.pinl li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.pinl li>div{flex:1}.pinl b,.pinl span{display:block}
 .cross{position:fixed;width:44px;height:44px;margin:-22px 0 0 -22px;z-index:3;pointer-events:none;background:linear-gradient(var(--ink),var(--ink)) center/2px 100% no-repeat,linear-gradient(var(--ink),var(--ink)) center/100% 2px no-repeat;border-radius:50%;box-shadow:0 0 0 3px #fbf6eaaa}
@@ -310,6 +310,8 @@ function sigil(r){
   const cid='shc'+(++sigil.n);
   return '<svg viewBox="0 -4 120 144" class="sigil r'+r+'" aria-hidden="true"><defs><clipPath id="'+cid+'"><path d="'+SH+'"/></clipPath></defs>'+under+'<g clip-path="url(#'+cid+')">'+inner+'</g>'+'<path d="'+SH+'" fill="none" stroke="'+frame+'" stroke-width="'+fw+'"/>'+extra+'</svg>'}
 sigil.n=0;
+function rankLine(){const n=bookKnown(),r=rankOf(n),R=RANKS[r],nx=RANKS[r+1];   // compact rank at the top of home (Kyle, 2026-12-15)
+  return '<div class="rank mini">'+sigil(r)+'<b>'+esc(R[1])+'</b><span class="mute small">'+(nx?(nx[0]-n)+' to '+esc(nx[1]):'Top rank')+'</span></div>'}
 function rankBox(){const n=bookKnown(),N=book().length,r=rankOf(n),R=RANKS[r],nx=RANKS[r+1];
   const hi=nx?nx[0]:N;
   return '<div class="rank">'+sigil(r)+'<div><small>Your rank</small><b>'+esc(R[1])+'</b><span class="mute small">'+
@@ -652,6 +654,7 @@ function goHome(){document.querySelectorAll('.cross').forEach(e=>e.remove());
   const rv=new Set([...due(),...mis]).size,pr=practiceIds();
   // Kyle, 2026-12-15: Practice first (clear what's due), everything else folded; rewards in their own section
   render(
+   rankLine()+
    '<button class="grpbtn" id="practice"'+(pr.length?'':' disabled')+'><b>Practice'+(rv?' <span class="cnt">('+rv+')</span>':'')+'</b><span>'+(rv?rv+' place'+(rv>1?'s':'')+' to clear: due today, then the ones you missed':pr.length?'All clear. Practise the places you’re still learning':'Read a chapter first')+'</span></button>'+
    '<p class="todayline">Today <b>'+Math.min(t,g)+' / '+g+'</b> answers'+(st?' · '+st+'-day streak':'')+(t>=g?' · goal reached':'')+'</p>'+
    (bm?'<div class="bookmark"><small>'+(bm.k>=0?'Continue reading':'Next chapter')+'</small><b>'+chap(bm.li)+': '+esc(M.lessons[bm.li].t)+'</b>'+(bm.k>=0?'<span class="mute">page '+(bm.k+1)+' of '+M.lessons[bm.li].items.length+'</span>':'')+'<button class="btn wide" data-learn="'+bm.li+'" data-k="'+bm.k+'">'+(bm.k>=0?'Open at the bookmark':'Begin')+'</button></div>':'')+
@@ -659,7 +662,7 @@ function goHome(){document.querySelectorAll('.cross').forEach(e=>e.remove());
    '<details class="part grp"><summary>Games</summary><div class="modes">'+
    '<button class="mode" data-free="route"><b>Lost tourist</b><span>Give the whole way there, street by street</span></button>'+
    '<button class="mode" data-free="qtests"><b>Quartier tests</b><span>No hints. Pass to earn the quartier’s seal ('+Object.keys(DAYS.s||{}).length+' of '+(window.BOOKQ||[]).length+')</span></button></div></details>'+
-   '<details class="part grp"><summary>Rewards</summary>'+rankBox()+'<div class="modes">'+
+   '<details class="part grp"><summary>Rewards</summary><div class="modes">'+
    '<button class="mode" data-free="cards"><b>Postcards</b><span>'+pcIds().filter(known).length+' of '+pcIds().length+' landmarks collected</span></button></div></details>'+
    '<details class="part grp"><summary>Map and progress</summary><div class="modes">'+
    '<button class="mode" data-free="explore"><b>Explore</b><span>Tap, search or walk any street</span></button>'+
