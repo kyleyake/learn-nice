@@ -1,0 +1,1 @@
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python /private/tmp/claude-502/s/977834780994/scratchpad/blend/mould.py -- /private/tmp/claude-502/s/977834780994/scratchpad/scans/glb/$1.glb /private/tmp/claude-502/s/977834780994/scratchpad/blend/raw/$2.blend $3 $4 $5 2>&1 | grep -E 'OBJ|MOULDED|Error|line '

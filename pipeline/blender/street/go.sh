@@ -1,0 +1,1 @@
+B=/Applications/Blender.app/Contents/MacOS/Blender; for v in $1; do $B -b --factory-startup --python street.py -- $v ${2:-1} 2>&1 | grep -E 'SHOT|Error|line ' & done; wait

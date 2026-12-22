@@ -1,0 +1,5 @@
+# heavy models live on the branch miniature-models; fetch them with ../get-models.sh
+*.blend
+*.blend1
+verdi/mini/
+__pycache__/

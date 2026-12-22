@@ -2,6 +2,8 @@
 
 A phone-first web app for memorising every street, quartier and landmark of Nice, France, on a 3D map. Owner: Kyle, who lives in Nice and is learning French. Mostly used on an iPhone.
 
+**Working on the miniature town, the threat/route game or anything in `pipeline/blender/`? Read `docs/MINIATURE.md` first** (look, Kyle's decisions, open questions, how to render).
+
 ## Current state (v1)
 
 - `app/` is a static site: `index.html` (all UI and logic), MapLibre GL JS 5.24 and pmtiles.js bundled locally, `data/*.json`, basemap `nice.pmtiles` (vector, z10-15), terrain `terrain.pmtiles` (terrarium WebP, z8-13), glyphs `fonts/*/*.pbf`, Outfit font self-hosted. Needs an HTTP server with Range requests (GitHub Pages has them; `python -m http.server` does not, use `npx http-server`).
