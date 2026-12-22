@@ -35,6 +35,7 @@ Proposed loop: **study table** (whole map and note cards, no clock) -> a destina
 - Streets and neighbourhoods look too alike. Idea: keep the real layout, exaggerate the look: one main colour or material per quartier, one oversized landmark per street.
 - Only seven figures. No sound. How a safe place looks. Speed on a phone is untested.
 - Flaws: in v4 picture 5 the woman in red stands partly inside the car; the model board's corner shows at the lower right of picture 6.
+- Tests (2026-12-22): `sim`, `sync` and `shots_home2` pass. `shots`, `shots6` and `shots_rewards` stop on hidden or missing home-screen buttons, and did so before this work too (same on commit cbe7533): the scripts need updating to the folded home screen. `shots_games` does all its checks without errors but never exits. The screenshot tests need `playwright`, which `tests/run.sh` doesn't install.
 - `app/mock/railway*` and `pipeline/railway_kit.mjs` are the first, rejected plastic look. Kept for reference; not linked from the app.
 - Plan for scale: far away = simple painted blocks; neighbourhood = façades photographed from the Blender models (`app/paperlayer.js` + `pipeline/paper_bake.py` already do this with paper ones); street = light real 3D near you.
 
